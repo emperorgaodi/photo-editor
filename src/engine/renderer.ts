@@ -9,6 +9,7 @@ import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/g
 import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
 import { Pipeline } from '@/engine/pipeline';
+import { createRenderTarget, deleteRenderTarget, readRgba8 } from '@/engine/renderTarget';
 import { uvTransform, type Size, type View } from '@/engine/view';
 
 /** An sRGB-encoded colour, each channel 0..1. */
@@ -142,6 +143,43 @@ export class Renderer {
         },
       ],
     });
+  }
+
+  /**
+   * Renders the photo at its full loaded resolution, ignoring zoom, and reads it
+   * back as 8-bit sRGB pixels, top row first. The target is freed before returning
+   * (ARCHITECTURE §4: exports never reuse preview buffers).
+   *
+   * @throws {Error} If no photo is loaded or the context is lost.
+   * @throws {FramebufferError} If the full-size target cannot be allocated.
+   */
+  readImage(): ImageData {
+    const resources = this.requireResources();
+    const source = resources.source.current;
+    if (!source || !this.image) throw new Error('There is no photo to export.');
+
+    const { gl } = resources.context;
+    const target = createRenderTarget(gl, source.width, source.height, 'rgba8');
+    try {
+      resources.pipeline.render({
+        source: source.texture,
+        width: source.width,
+        height: source.height,
+        output: target,
+        steps: [
+          {
+            pass: resources.passes.linearToSrgb,
+            uniforms: { u_ditherAmount: ditherAmountFor(target), u_background: [0, 0, 0] },
+          },
+        ],
+      });
+      // readPixels always allocates a plain ArrayBuffer; wrap it without copying.
+      const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
+      // Offscreen targets keep image row 0 at texture row 0, so no flip is needed.
+      return new ImageData(new Uint8ClampedArray(pixels.buffer), source.width, source.height);
+    } finally {
+      deleteRenderTarget(gl, target);
+    }
   }
 
   /** Frees all GPU resources and stops listening for context events. */
