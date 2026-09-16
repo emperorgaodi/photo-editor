@@ -12,6 +12,8 @@ export type ImageFormat = 'jpeg' | 'png' | 'webp';
 interface FormatSignature {
   format: ImageFormat;
   label: string;
+  /** Used only as a file-picker hint; detection never trusts it. */
+  mimeType: string;
   matches: (header: Uint8Array) => boolean;
 }
 
@@ -29,11 +31,22 @@ function hasBytesAt(bytes: Uint8Array, signature: readonly number[], offset = 0)
 }
 
 const SIGNATURES: readonly FormatSignature[] = [
-  { format: 'jpeg', label: 'JPEG', matches: (header) => hasBytesAt(header, JPEG_MAGIC) },
-  { format: 'png', label: 'PNG', matches: (header) => hasBytesAt(header, PNG_MAGIC) },
+  {
+    format: 'jpeg',
+    label: 'JPEG',
+    mimeType: 'image/jpeg',
+    matches: (header) => hasBytesAt(header, JPEG_MAGIC),
+  },
+  {
+    format: 'png',
+    label: 'PNG',
+    mimeType: 'image/png',
+    matches: (header) => hasBytesAt(header, PNG_MAGIC),
+  },
   {
     format: 'webp',
     label: 'WebP',
+    mimeType: 'image/webp',
     matches: (header) =>
       hasBytesAt(header, RIFF_MAGIC) && hasBytesAt(header, WEBP_MAGIC, WEBP_FOURCC_OFFSET),
   },
@@ -44,6 +57,9 @@ export const FORMAT_SNIFF_BYTES = 12;
 
 /** Display names of the supported formats, in detection order. */
 export const SUPPORTED_FORMAT_LABELS: readonly string[] = SIGNATURES.map(({ label }) => label);
+
+/** MIME types of the supported formats, for a file input's `accept` hint. */
+export const SUPPORTED_MIME_TYPES: readonly string[] = SIGNATURES.map(({ mimeType }) => mimeType);
 
 /**
  * Identifies an image format from the first bytes of a file.

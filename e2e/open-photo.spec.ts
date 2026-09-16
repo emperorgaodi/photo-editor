@@ -1,0 +1,85 @@
+/**
+ * Opening a photo end to end: file picker and drag-and-drop, through the real
+ * worker, GPU upload and render, in the production build.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Generates a PNG in the page (red left half, blue right half) so no binary
+ * fixture has to live in the repo.
+ */
+async function makeTestPng(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(async () => {
+    // A DOM canvas rather than OffscreenCanvas: Playwright's WebKit on Windows lacks the latter.
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 48;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('2D canvas unavailable');
+    context.fillStyle = '#e02020';
+    context.fillRect(0, 0, 32, 48);
+    context.fillStyle = '#2040e0';
+    context.fillRect(32, 0, 32, 48);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('PNG encoding failed');
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  });
+  return Buffer.from(base64, 'base64');
+}
+
+const canvas = (page: Page) => page.getByRole('img', { name: 'Photo' });
+const openButton = (page: Page) => page.getByRole('button', { name: 'Open photo…' });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await expect(openButton(page)).toBeVisible();
+});
+
+test('opening a photo with the file picker renders it on the canvas', async ({ page }) => {
+  const before = await canvas(page).screenshot();
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'halves.png',
+    mimeType: 'image/png',
+    buffer: await makeTestPng(page),
+  });
+
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
+  await expect(openButton(page)).toBeHidden();
+  await expect.poll(async () => (await canvas(page).screenshot()).equals(before)).toBe(false);
+});
+
+test('dropping a photo anywhere on the app opens it', async ({ page }) => {
+  const png = await makeTestPng(page);
+  const dataTransfer = await page.evaluateHandle(
+    (bytes) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' }));
+      return transfer;
+    },
+    [...png],
+  );
+
+  await page.dispatchEvent('body', 'dragenter', { dataTransfer });
+  await page.dispatchEvent('body', 'dragover', { dataTransfer });
+  await page.dispatchEvent('body', 'drop', { dataTransfer });
+
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
+});
+
+test('an unsupported file shows an error naming it and keeps the empty state', async ({ page }) => {
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'notes.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('definitely not a jpeg'),
+  });
+
+  await expect(page.getByRole('alert')).toContainText('notes.jpg');
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'false');
+
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByRole('alert')).toBeHidden();
+});

@@ -4,13 +4,18 @@
  * Owns layout only. Module content is rendered by the Library and Develop
  * features; this file must not accumulate editing logic.
  */
+import { useEffect, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanelStub } from '@/app/BasicPanelStub';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
+import { PhotoLoader } from '@/app/photoLoader';
+import { PhotoOpener } from '@/app/PhotoOpener';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { Viewport } from '@/app/Viewport';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
+import { createDecoder } from '@/io/decoder';
+import { usePhotoStore } from '@/store/photoStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 
 export function AppShell() {
@@ -22,7 +27,21 @@ export function AppShell() {
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
   const toggleFilmstrip = useUiStore((state) => state.toggleFilmstrip);
-  const hasImage = useViewStore((state) => state.image !== null);
+  const [photoLoader] = useState(
+    () =>
+      new PhotoLoader({
+        createDecoder,
+        onImageSize: (size) => useViewStore.getState().setImageSize(size),
+        onReloadError: (error) =>
+          usePhotoStore
+            .getState()
+            .failLoading(
+              error instanceof Error ? error.message : 'The photo could not be shown again.',
+            ),
+      }),
+  );
+  // The loader recreates its decoder on demand, so StrictMode's mount/unmount/mount is safe.
+  useEffect(() => () => photoLoader.dispose(), [photoLoader]);
 
   const isCompact = useMediaQuery(`(max-width: ${COMPACT_BREAKPOINT_PX}px)`);
 
@@ -104,13 +123,13 @@ export function AppShell() {
       )}
 
       <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
-        {module === 'develop' && <Viewport />}
-        {(module === 'library' || !hasImage) && (
-          <p className={styles.centerHint}>
-            {module === 'develop'
-              ? 'No photo open. Opening and rendering images arrives in M1.'
-              : 'The photo grid arrives in M6.'}
-          </p>
+        {module === 'develop' ? (
+          <>
+            <Viewport onRendererChange={photoLoader.attachRenderer} />
+            <PhotoOpener loader={photoLoader} />
+          </>
+        ) : (
+          <p className={styles.centerHint}>The photo grid arrives in M6.</p>
         )}
       </main>
 
