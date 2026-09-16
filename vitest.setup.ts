@@ -5,5 +5,6 @@ import { afterEach } from 'vitest';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  // Tests that opt into `@vitest-environment node` have no localStorage.
+  if (typeof localStorage !== 'undefined') localStorage.clear();
 });
