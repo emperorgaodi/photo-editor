@@ -24,7 +24,8 @@
     { "title": "M6 Library", "description": "Multi-import, thumbnails, grid, EXIF, rating/flags, filters, batch export." },
     { "title": "M7 RAW & color management", "description": "libraw-wasm, camera profiles, ICC output, P3 display." },
     { "title": "M8 AI features", "description": "Subject/sky masks, denoise, auto-tone via onnxruntime-web." },
-    { "title": "M9 Polish & ship", "description": "Shortcuts, perf, a11y, PWA/offline, landing page." }
+    { "title": "M9 Polish & ship", "description": "Shortcuts, perf, a11y, PWA/offline, landing page." },
+    { "title": "M10 Desktop", "description": "Native desktop packaging (Tauri) for macOS/Windows/Linux, file associations, sidecar tools." }
   ],
   "issues": [
     {
@@ -365,6 +366,115 @@
       "milestone": "M9 Polish & ship",
       "labels": ["module:infra", "type:chore"],
       "body": "## Tasks\n- [ ] Static deploy (Netlify or GitHub Pages) with COOP/COEP headers (needed for wasm threads)\n- [ ] Landing page with a demo image so visitors can try without uploading\n- [ ] Owner picks copy and visuals — draft options, do not finalise"
+    },
+
+    {
+      "title": "M1: Proxy rendering during slider drag + dirty-stage render graph",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nSliders stay responsive on any image: drag renders at reduced resolution and settles to full preview on release; unchanged upstream passes are not re-run.\n\n## Tasks\n- [ ] `pipeline.render({ quality: 'proxy' | 'full' })`: proxy uses ½ or ¼ res FBOs (pick by `maxTextureSize` and frame time)\n- [ ] Slider `onDragStart/End` toggles quality; `requestAnimationFrame` coalescing already in place\n- [ ] Each pass declares which `EditParams` keys it reads; the pipeline caches the output FBO of every pass and re-runs only from the first pass whose inputs changed (`dirtyFrom(prevParams, nextParams)`)\n- [ ] Unit test: changing `vignetteAmount` re-runs only the effects + output passes\n\n## Acceptance\n- 24 MP image, drag exposure: ≥ 50 fps proxy on an integrated GPU\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M3: Versions — named snapshots per photo with compare and restore",
+      "milestone": "M3 Edit model",
+      "labels": ["module:edits", "module:ui", "type:feature"],
+      "body": "## Goal\nSave the current `EditState` as a named version; list, preview, restore, delete. Distinct from undo history (versions survive it).\n\n## Tasks\n- [ ] `Photo.versions: { id, name, createdAt (epoch ms), edits: EditState }[]` in IndexedDB\n- [ ] Versions popover in the top bar: create (`Ctrl+Shift+S`), rename, restore (one undo step), delete\n- [ ] Hover a version → low-res preview on the canvas\n- [ ] Auto-version 'Before AI edit' created by the AI assistant (see M8)\n\n## Depends on\n- M3: Persist photos and edits to IndexedDB"
+    },
+    {
+      "title": "M4: Looks — AgX filmic, 'Original' (no tone mapping), 3D LUT (.cube) import",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "module:io", "type:feature"],
+      "body": "## Goal\nA 'Look' is a fixed output transform applied after all adjustments and before display encoding. Selectable per photo.\n\n## Tasks\n- [ ] Look slot in the pipeline between effects and output; `EditParams.look: { kind: 'original' | 'agx' | 'lut', lutId? }`\n- [ ] `shaders/look_agx.frag`: AgX base transform (port the public reference; cite source in header)\n- [ ] `.cube` parser (`src/io/cube.ts`, unit tested on 2- and 33-point files) → 3D texture (`TEXTURE_3D`, `RGB16F`), trilinear sample in `shaders/look_lut.frag`\n- [ ] Looks panel: pick look, import .cube, LUT strength slider\n- [ ] Persist user LUTs in IndexedDB\n\n## Depends on\n- M4: Tone curve — point + parametric, RGB and per-channel"
+    },
+    {
+      "title": "M4: Color grading models — Perceptual, Classic, Light-injection",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nThe three-way wheels can drive three different blend models; user picks per photo.\n\n## Tasks\n- [ ] `EditParams.colorGrading.model: 'perceptual' | 'classic' | 'light'`\n- [ ] Perceptual: shift hue/chroma in OKLCH (or ADR-002's space) — luminance preserved\n- [ ] Classic: lift/gamma/gain style RGB offsets (traditional split-toning behaviour)\n- [ ] Light-injection: add tinted light in linear (`rgb += tint * weight`) — brightens as it tints\n- [ ] Golden tests: model 'perceptual' keeps Y within 1% for a mid-grey; 'light' increases it\n\n## Depends on\n- M4: Color grading wheels (shadows/midtones/highlights + blending)"
+    },
+    {
+      "title": "M5: Retouch tool — spot heal and clone",
+      "milestone": "M5 Local adjustments",
+      "labels": ["module:engine", "module:app", "type:feature"],
+      "body": "## Goal\nRemove sensor dust and small distractions non-destructively.\n\n## Tasks\n- [ ] `EditState.retouch: { id, kind: 'heal' | 'clone', dst: {x,y,r}, src: {x,y}, feather, opacity }[]`\n- [ ] Clone: copy source patch into destination via a masked draw (GL)\n- [ ] Heal: clone + match mean colour/luminance of the destination ring (cheap Poisson approximation); auto-pick source by searching the neighbourhood for the lowest-difference patch\n- [ ] On-canvas UI: click-drag draws a spot, draggable source handle, `H` shortcut, list in panel\n- [ ] Retouch runs on the linear source *before* all other passes so edits stack correctly\n\n## Depends on\n- M5: Brush mask (paint/erase, size/feather/flow, pressure)"
+    },
+    {
+      "title": "M6: Additional import formats — TIFF (8/16-bit), HEIC/HEIF, JPEG XL, PSD (flattened)",
+      "milestone": "M6 Library",
+      "labels": ["module:io", "module:workers", "type:feature"],
+      "body": "## Tasks\n- [ ] Format detection by magic bytes, not extension; format badge in the grid (JPEG / RAW / TIFF / HEIC / JXL / PSD) plus bit-depth\n- [ ] TIFF: `utif`-style decoder in worker; 16-bit uploads straight to `RGBA16F`\n- [ ] HEIC/HEIF: `createImageBitmap` where supported (Safari), `libheif-js` wasm fallback (lazy-loaded)\n- [ ] JPEG XL: `jxl-oxide` / `libjxl` wasm decoder (lazy-loaded)\n- [ ] PSD: read the flattened composite image only (`ag-psd`); layers out of scope\n- [ ] Each decoder is a lazy chunk; unit test each with a small fixture\n\n## Depends on\n- M6: Multi-file import + File System Access folder import"
+    },
+    {
+      "title": "M6: Blur detection and duplicate detection on import",
+      "milestone": "M6 Library",
+      "labels": ["module:library", "module:workers", "type:feature"],
+      "body": "## Tasks\n- [ ] Blur score: variance of Laplacian on the 256px thumbnail (worker); store `Photo.blurScore`; filter 'Hide blurry' with adjustable threshold\n- [ ] Near-duplicate: 8×8 dHash on the thumbnail; group photos with Hamming distance ≤ 6; 'Stacks' UI in grid with expand/collapse\n- [ ] Both run in the thumbnail worker at idle priority; unit tests on fixtures\n\n## Depends on\n- M6: Thumbnail generation worker and cache"
+    },
+    {
+      "title": "M6: Background jobs queue with progress pill",
+      "milestone": "M6 Library",
+      "labels": ["module:app", "module:workers", "type:feature"],
+      "body": "## Goal\nOne place for long-running work (import, thumbnails, export, AI inference) with a compact progress indicator and cancel.\n\n## Tasks\n- [ ] `jobStore`: `{ id, kind, label, progress 0..1, status, cancel() }`; workers report progress via postMessage\n- [ ] Pill in the top bar showing count + aggregate progress; click opens the jobs list\n- [ ] Migrate import/thumbnail/export progress UIs to it\n\n## Depends on\n- M6: Multi-file import + File System Access folder import"
+    },
+    {
+      "title": "M7: Demosaic algorithm selection (LibRaw: linear, VNG, PPG, AHD, DCB, DHT, AAHD)",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:io", "type:feature"],
+      "body": "## Goal\nUser can pick the demosaic algorithm; switching re-decodes without losing develop edits.\n\n## Tasks\n- [ ] Expose LibRaw's `user_qual` options through the wasm worker; default AHD (or DHT if speed allows)\n- [ ] Selector in the Camera panel; re-decode replaces the cached linear source texture only\n- [ ] Cache decoded result keyed by `(photoId, algorithm)`; evict LRU beyond 2 entries\n- [ ] Note in ADR-004 which algorithms the chosen build actually includes (some are GPL-gated in LibRaw)\n\n## Depends on\n- M7: RAW decode path — linear 16-bit texture, camera to working space matrix"
+    },
+    {
+      "title": "M7: DCP camera profiles — parse and apply (color matrix, HueSatMap, tone curve)",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:io", "module:engine", "type:feature"],
+      "body": "## Goal\nLoad Adobe DCP camera profiles for accurate camera colour; replaces the simple built-in profiles from 'Camera profiles and default RAW tone curve'.\n\n## Tasks\n- [ ] `src/io/dcp.ts`: parse DCP (TIFF-based) tags — ColorMatrix1/2, ForwardMatrix, ProfileHueSatMapData, ProfileToneCurve, ProfileLookTableData (unit tested on one public DCP)\n- [ ] GPU pass: matrix → HueSatMap as a 3D LUT texture → tone curve LUT\n- [ ] Camera panel: profile dropdown (built-ins + user-imported DCPs stored in IndexedDB); auto-match by camera model from EXIF\n\n## Depends on\n- M7: Camera profiles and default RAW tone curve"
+    },
+    {
+      "title": "M7: Export additions — Adobe RGB, 16-bit TIFF, ICC embedding",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:io", "type:feature"],
+      "body": "## Tasks\n- [ ] Output colour space selector: sRGB, Display P3, Adobe RGB (1998) — matrix conversion in the output pass\n- [ ] 16-bit TIFF encoder (`src/io/tiff-encode.ts`, uncompressed or deflate, unit tested) fed from `RGBA16F` readback\n- [ ] Embed the matching ICC profile bytes (ship sRGB/P3/AdobeRGB ICC in `public/icc/`) for JPEG (APP2), PNG (iCCP), TIFF (tag 34675)\n\n## Depends on\n- M7: Color management — sRGB/Display-P3 output, ICC on export"
+    },
+    {
+      "title": "M8: Spike — natural-language edit assistant architecture, output ADR-006",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "type:spike"],
+      "body": "## Goal\nDecide how 'describe the look, AI moves the sliders' works. Timebox 2 days.\n\n## Questions to answer in ADR-006\n- Provider: hosted LLM API (user supplies their own key, stored locally) vs on-device small model (WebLLM). Recommendation expected: hosted with BYO key for v1; on-device as later option\n- What the model sees: a ≤512px JPEG preview + current `EditParams` + histogram summary. Never the original file\n- Output contract: a JSON diff of `EditParams` (validated against `ranges.ts`) plus a one-line explanation; use structured output / tool-use so it cannot return free text\n- Cost/latency per request; streaming not needed\n- Privacy copy shown to the user before first use (owner writes final wording)\n\n## Depends on\n- M3: Versions — named snapshots per photo with compare and restore"
+    },
+    {
+      "title": "M8: Natural-language edit assistant — 'describe the look, AI moves the sliders'",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "module:edits", "module:ui", "type:feature"],
+      "body": "## Goal\nUser types 'warm it up and lift the shadows'; the assistant returns slider changes that are applied as visible, editable slider moves, grouped as one undo step and one auto-version.\n\n## Tasks\n- [ ] `src/ai/assistant.ts`: provider adapter per ADR-006; `proposeEdits(preview, params, prompt) → { diff: Partial<EditParams>, explanation }`\n- [ ] Validate/clamp the diff with `ranges.ts`; reject unknown keys\n- [ ] Assistant tab in the right panel: prompt box, conversation list, each reply shows the changed sliders as chips (click a chip → focuses that slider)\n- [ ] Apply = create version 'Before AI: <prompt>' + one history entry; 'Revert' button undoes the whole batch\n- [ ] Follow-up prompts see the updated params (multi-turn)\n- [ ] Settings: API key entry (stored in IndexedDB, never sent anywhere but the provider), model choice\n- [ ] Unit tests: diff validation, clamping, batch revert\n\n## Depends on\n- M8: Spike — natural-language edit assistant architecture, output ADR-006"
+    },
+    {
+      "title": "M8: AI auto-grade for flat RAW files",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "module:edits", "type:feature"],
+      "body": "## Goal\nOne click turns a flat RAW into a finished-looking starting point, as editable slider values (never a baked filter).\n\n## Tasks\n- [ ] Reuse the assistant pipeline with a fixed system prompt ('produce a balanced, natural grade') — no user text needed\n- [ ] Fallback when no provider is configured: the histogram-based auto from 'Auto tone and auto white balance' plus a mild S-curve and +10 vibrance\n- [ ] Button in Basic panel and Library batch action (sequential, uses jobs queue)\n\n## Depends on\n- M8: Natural-language edit assistant — 'describe the look, AI moves the sliders'\n- M8: Auto tone and auto white balance"
+    },
+    {
+      "title": "M9: Command palette (Ctrl/Cmd+K)",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:app", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] Palette lists every shortcut-map action, panels, presets, looks, and photos by filename; fuzzy match (write a 20-line scorer; no library)\n- [ ] `Ctrl+K` / `Cmd+K` opens; arrows + Enter; `Esc` closes; fully keyboard accessible (listbox ARIA)\n- [ ] Actions come from the central `shortcuts.ts` map so the two never drift\n\n## Depends on\n- M9: Keyboard shortcut system + cheat sheet overlay"
+    },
+    {
+      "title": "M9: Modern / Classic layout toggle",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:app", "type:feature"],
+      "body": "## Goal\nOptional. 'Modern' = single scrollable accordion edit rail (Light, Color, Curve, Detail, Grading, Crop, Mask, Retouch, Camera, Presets) with histogram pinned above it. 'Classic' = Lightroom-style separate collapsible panels.\n\n## Tasks\n- [ ] Layout setting in `uiStore`, persisted; both layouts render the same panel components\n- [ ] Owner decides whether both ship — draft screenshots of each first"
+    },
+    {
+      "title": "M10: Spike — Tauri desktop shell feasibility, output ADR-007",
+      "milestone": "M10 Desktop",
+      "labels": ["module:infra", "type:spike"],
+      "body": "## Goal\nCan the web app ship as a native desktop app (macOS/Windows/Linux) with real file-system access and native RAW decoding? Timebox 2 days.\n\n## Deliverable\nADR-007: Tauri 2 vs Electron; WebGL2 availability in each platform's webview; whether LibRaw should run natively (Rust `rawler`/`libraw-rs`) instead of wasm on desktop; installer/signing plan; sidecar-tool discovery.\n\n## Depends on\n- M9: PWA — installable, offline, model/wasm caching"
+    },
+    {
+      "title": "M10: Tauri packaging — installers, file associations, CI release pipeline",
+      "milestone": "M10 Desktop",
+      "labels": ["module:infra", "type:feature"],
+      "body": "## Tasks\n- [ ] Tauri project wrapping `dist/`; native open-folder and save dialogs replace the File System Access paths behind one `src/io/fs.ts` adapter\n- [ ] File associations for RAW/JPEG/etc.; 'Open with'\n- [ ] GitHub Actions matrix: macOS (arm64 + x64 DMG), Windows (.exe), Linux (AppImage/.deb/.rpm); unsigned builds first, signing/notarisation as a follow-up issue\n- [ ] App data path per OS; app version shown in Settings\n\n## Depends on\n- M10: Spike — Tauri desktop shell feasibility, output ADR-007"
     }
   ]
 }

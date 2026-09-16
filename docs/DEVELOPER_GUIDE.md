@@ -51,6 +51,7 @@ photo-editor/
     ui/                  ← reusable components (Slider, Panel, Histogram…)
     store/               ← Zustand stores
     workers/             ← Web Workers (decode, thumbnails, AI inference)
+    ai/                  ← on-device models (onnx) and the natural-language edit assistant (provider adapter)
   e2e/                   ← Playwright tests
 ```
 
@@ -85,7 +86,13 @@ type EditParams = {
   // Geometry
   crop: { x: number; y: number; w: number; h: number; angle: number } | null;
   flipH: boolean; flipV: boolean;
+  // Look / camera (M4, M7)
+  look: { kind: 'original' | 'agx' | 'lut'; lutId?: string; strength: number };
+  cameraProfileId: string | null;   // DCP or built-in
+  demosaic: 'ahd' | 'dht' | 'vng' | 'ppg' | 'dcb' | 'linear';
 };
+
+type RetouchSpot = { id: string; kind: 'heal' | 'clone'; dst: {x:number;y:number;r:number}; src: {x:number;y:number}; feather: number; opacity: number };
 
 type Mask =
   | { kind: 'linear'; ... } | { kind: 'radial'; ... }
@@ -99,7 +106,10 @@ type EditState = {
   version: 1;
   global: EditParams;
   locals: LocalAdjustment[];
+  retouch: RetouchSpot[];
 };
+
+type Version = { id: string; name: string; createdAt: number; edits: EditState }; // Photo.versions[]
 
 type Photo = {
   id: string;             // uuid
@@ -121,8 +131,9 @@ type Photo = {
 
 Ordered fragment-shader passes on a full-screen quad. Each pass reads the previous pass's framebuffer (ping-pong, `RGBA16F` textures).
 
-1. **decode → linear**: sRGB/RAW input → linear float texture (once per photo, cached)
-2. **geometry**: crop, rotate, flip (vertex transform, not a pass)
+1. **decode → linear**: sRGB/RAW input → linear float texture (once per photo, cached). RAW: demosaic (LibRaw, selectable algorithm) → camera matrix / DCP profile → working space
+1b. **retouch**: heal/clone spots patched into the linear source (cached until spots change)
+2. **geometry**: crop, rotate, flip, lens distortion (vertex transform + UV remap, not a pass)
 3. **white balance**: temperature/tint as channel multipliers
 4. **exposure**: `rgb * 2^exposure`
 5. **tone**: highlights/shadows (blurred-luminance guided to avoid halos), whites/blacks, contrast (sigmoid around 0.18 grey)
@@ -131,10 +142,13 @@ Ordered fragment-shader passes on a full-screen quad. Each pass reads the previo
 8. **local adjustments**: for each `LocalAdjustment`, render mask to a texture, re-run passes 3–7 with `params` and mix by mask
 9. **detail**: clarity/texture/dehaze (unsharp on a blurred copy), sharpen, noise reduction
 10. **effects**: vignette, grain
-11. **output**: linear → display (sRGB or Display-P3), dithering, draw to canvas
+11. **look**: Original (none) / AgX filmic / 3D LUT
+12. **output**: linear → display (sRGB, Display-P3, Adobe RGB on export), dithering, draw to canvas
 
 Performance rules:
 - Never re-upload the source texture on slider change. Only re-run passes.
+- Each pass declares the `EditParams` keys it reads; on change, re-run only from the first dirty pass (outputs of earlier passes are cached FBOs).
+- During a slider drag render a low-res proxy; settle to full preview resolution on release.
 - Preview at viewport resolution; full resolution only for export.
 - Any pass that needs a blur (5, 9) uses a separable two-pass blur at reduced resolution.
 
@@ -186,4 +200,5 @@ Everything a model needs is in the repo, not in chat history. If you learn somet
 - **16-bit precision**: `RGBA16F` framebuffers need `EXT_color_buffer_float`. Detect and fall back to `RGBA8` with a warning.
 - **Large images on mobile GPUs**: max texture size may be 4096. Downsample for preview, tile for export.
 - **RAW**: `libraw-wasm` is ~5 MB; lazy-load it only when a RAW is opened.
-- **Memory**: Each 24 MP float texture is ~400 MB. Never hold more than source + 2 ping-pong buffers.
+- **Memory**: Each 24 MP float texture is ~400 MB. Never hold more than source + 2 ping-pong buffers (+ per-pass caches at proxy resolution only).
+- **AI assistant** (M8): the model never receives the original file — only a ≤512px preview, the current `EditParams`, and a histogram summary. It must return a validated `Partial<EditParams>` diff (structured output), applied as real slider moves with an auto-version and one undo step. Provider goes behind `src/ai/provider.ts`; decided in ADR-006.

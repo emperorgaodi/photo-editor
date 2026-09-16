@@ -15,7 +15,10 @@ Estimates assume one part-time developer with AI assistance.
 | M6 | Library | Multi-import, thumbnails, grid, EXIF, rating/flags, filters | 3 wk |
 | M7 | RAW & color management | libraw-wasm, camera profiles, ICC output, P3 display | 4 wk |
 | M8 | AI features | Subject/sky masks, denoise, auto-tone | 4 wk+ |
-| M9 | Polish & ship | Shortcuts, perf pass, a11y, PWA/offline, landing page | 2 wk |
+| M9 | Polish & ship | Shortcuts, command palette, perf pass, a11y, PWA/offline, landing page | 2 wk |
+| M10 | Desktop | Tauri packaging for macOS/Windows/Linux, file associations, release CI | 2 wk |
+
+Inspiration: [MeraRAW](https://www.meratech.co/) — a desktop RAW editor whose headline feature is natural-language editing that moves real sliders. Its feature set is folded into the list below and into the issues.
 
 ## Feature list (complete)
 
@@ -35,7 +38,19 @@ Estimates assume one part-time developer with AI assistance.
 - Undo/redo with history panel
 - Presets: built-in set, save user preset, apply to many
 - Copy/paste settings between photos
+- Versions: named snapshots per photo, preview, restore
+- Looks: Original (no tone mapping), AgX filmic, user 3D LUTs (.cube) with strength
+- Color grading models: Perceptual, Classic, Light-injection
+- Retouch: spot heal and clone
+- Camera panel: DCP camera profiles (auto-matched by EXIF), demosaic algorithm choice
+- Lens: manual distortion/vignetting/CA
 - Auto tone (M8)
+
+### AI assistant (M8)
+- Natural-language editing: "warm it up and lift the shadows" → real, editable slider moves; one undo step; auto-version before apply; revert whole batch
+- AI auto-grade for flat RAW files
+- AI subject/sky masks, AI denoise — all on-device
+- Privacy: only a small preview + current params are sent to a hosted model (user's own API key); originals never leave the machine
 
 ### Library module
 - Import from file picker / drag-drop / folder (File System Access API)
@@ -43,13 +58,21 @@ Estimates assume one part-time developer with AI assistance.
 - EXIF panel (camera, lens, exposure, ISO, date, GPS)
 - Rating (0–5), pick/reject flags, color labels
 - Filter and sort by rating/flag/date/camera
+- Formats: JPEG, PNG, WebP, TIFF (8/16-bit), HEIC/HEIF, JPEG XL, PSD (flattened), RAW (CR2/CR3/NEF/ARW/DNG…) with format + bit-depth badges
+- Blur detection filter; near-duplicate stacks
+- Background jobs queue with progress pill and cancel
 - Batch export
 
 ### Export
-- JPEG/PNG/WebP, quality, resize (long edge / fit), sharpen for screen, metadata include/strip
+- JPEG/PNG/WebP/16-bit TIFF, quality, resize (long edge / fit), sharpen for screen, metadata include/strip
+- Colour spaces: sRGB, Display P3, Adobe RGB with embedded ICC
 - Full-resolution tiled render for images larger than max GPU texture
 
 ### Platform
+- Proxy rendering during slider drags; render graph re-runs only from the first dirty pass
+- Command palette (Ctrl/Cmd+K)
+- Modern (accordion rail) / Classic (panels) layout toggle — optional
+- Desktop app via Tauri (M10)
 - Keyboard shortcuts matching Lightroom where sensible
 - PWA installable, works offline
 - Dark theme only (v1)
