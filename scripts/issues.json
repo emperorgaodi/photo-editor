@@ -1,0 +1,370 @@
+{
+  "labels": [
+    { "name": "module:app", "color": "0E8A16", "description": "React shell, layout, panels" },
+    { "name": "module:engine", "color": "1D76DB", "description": "WebGL2 render pipeline and shaders" },
+    { "name": "module:edits", "color": "5319E7", "description": "Edit stack, undo/redo, presets, persistence" },
+    { "name": "module:library", "color": "FBCA04", "description": "Catalog, import, thumbnails, metadata" },
+    { "name": "module:io", "color": "D93F0B", "description": "Decode/encode, RAW, export" },
+    { "name": "module:ui", "color": "C5DEF5", "description": "Reusable UI components" },
+    { "name": "module:ai", "color": "B60205", "description": "On-device ML features" },
+    { "name": "module:workers", "color": "E99695", "description": "Web Worker code" },
+    { "name": "module:infra", "color": "BFD4F2", "description": "Tooling, CI, docs, DX" },
+    { "name": "type:feature", "color": "A2EEEF", "description": "New capability" },
+    { "name": "type:chore", "color": "EDEDED", "description": "Tooling, config, docs" },
+    { "name": "type:spike", "color": "F9D0C4", "description": "Research / prototype, output is an ADR" },
+    { "name": "good first issue", "color": "7057FF", "description": "Small, self-contained" }
+  ],
+  "milestones": [
+    { "title": "M0 Foundation", "description": "Repo, toolchain, CI, empty app shell with panels." },
+    { "title": "M1 Rendering core", "description": "Open a JPEG, render on WebGL2 canvas, pan/zoom, export." },
+    { "title": "M2 Basic adjustments", "description": "Exposure, contrast, WB, saturation, whites/blacks, vignette, crop." },
+    { "title": "M3 Edit model", "description": "Non-destructive edit stack, undo/redo, before/after, presets, persistence." },
+    { "title": "M4 Advanced tone & color", "description": "Highlights/shadows, tone curve, HSL, color grading, clarity/dehaze, sharpen/NR." },
+    { "title": "M5 Local adjustments", "description": "Linear/radial/brush/luminance masks with per-mask params." },
+    { "title": "M6 Library", "description": "Multi-import, thumbnails, grid, EXIF, rating/flags, filters, batch export." },
+    { "title": "M7 RAW & color management", "description": "libraw-wasm, camera profiles, ICC output, P3 display." },
+    { "title": "M8 AI features", "description": "Subject/sky masks, denoise, auto-tone via onnxruntime-web." },
+    { "title": "M9 Polish & ship", "description": "Shortcuts, perf, a11y, PWA/offline, landing page." }
+  ],
+  "issues": [
+    {
+      "title": "M0: Scaffold Vite + React + TypeScript app",
+      "milestone": "M0 Foundation",
+      "labels": ["module:infra", "type:chore", "good first issue"],
+      "body": "## Goal\nEmpty app that builds, lints, typechecks and runs tests, matching the layout in `docs/DEVELOPER_GUIDE.md` §3.\n\n## Tasks\n- [ ] `npm create vite@latest . -- --template react-ts` (React 19, TS strict)\n- [ ] Add ESLint (typescript-eslint, react-hooks) + Prettier; `npm run lint`, `npm run format`\n- [ ] Add Vitest + @testing-library/react; `npm run test`\n- [ ] Add `npm run check` = lint + `tsc --noEmit` + test\n- [ ] Create empty folders `src/{app,engine,edits,library,io,ui,store,workers}` with a `README.md` one-liner each\n- [ ] ESLint rule: no imports from `react` inside `src/engine` and `src/edits` (`no-restricted-imports` with overrides)\n\n## Acceptance\n- `npm run check` exits 0 on a fresh clone\n- `npm run dev` shows a page with the text \"photo-editor\"\n\n## Depends on\nNothing."
+    },
+    {
+      "title": "M0: GitHub Actions CI running npm run check",
+      "milestone": "M0 Foundation",
+      "labels": ["module:infra", "type:chore", "good first issue"],
+      "body": "## Goal\nEvery PR runs lint, typecheck and unit tests.\n\n## Tasks\n- [ ] `.github/workflows/ci.yml`: on `pull_request` and `push` to `main`, Node 22, `npm ci`, `npm run check`, `npm run build`\n- [ ] Cache `~/.npm`\n- [ ] Add CI badge to README\n\n## Acceptance\n- A PR with a lint error fails CI; a clean PR passes\n\n## Depends on\n- M0: Scaffold Vite + React + TypeScript app"
+    },
+    {
+      "title": "M0: Write ARCHITECTURE.md (pipeline + data model in depth)",
+      "milestone": "M0 Foundation",
+      "labels": ["module:infra", "type:chore"],
+      "body": "## Goal\n`docs/ARCHITECTURE.md` expands §4–5 of the developer guide into a document detailed enough that each M1–M5 issue can be implemented without further design discussion.\n\n## Tasks\n- [ ] Diagram of the pass order with input/output textures per pass (mermaid)\n- [ ] Framebuffer ownership: who allocates, when resized, ping-pong strategy\n- [ ] Full `EditParams` with defaults, ranges, and units for every field\n- [ ] Serialization format (`EditState` JSON, versioned) and migration strategy\n- [ ] Store shape (Zustand): `photoStore`, `editStore`, `viewStore`, `uiStore` — what lives where and why\n- [ ] Threading model: what runs in workers (decode, thumbnails, AI) vs main\n\n## Acceptance\n- Reviewed by owner; linked from DEVELOPER_GUIDE §3\n\n## Depends on\nNothing (docs only)."
+    },
+    {
+      "title": "M0: App shell — Library/Develop layout with resizable panels",
+      "milestone": "M0 Foundation",
+      "labels": ["module:app", "module:ui", "type:feature"],
+      "body": "## Goal\nThe static frame of the editor: top bar with module switch (Library | Develop), left panel, center canvas area, right panel, bottom filmstrip. Dark theme.\n\n## Tasks\n- [ ] `src/app/AppShell.tsx` with CSS grid layout; CSS variables for the dark palette in `src/app/theme.css`\n- [ ] Panels collapsible; right panel width draggable (persist to localStorage)\n- [ ] Module switch stored in `uiStore`\n- [ ] Placeholder content in each region\n- [ ] Responsive: below 900px, side panels become overlays\n\n## Acceptance\n- Screenshots at 1440px and 390px attached to PR\n- Keyboard: `Tab` reaches the module switch and panel toggles\n\n## Depends on\n- M0: Scaffold Vite + React + TypeScript app"
+    },
+    {
+      "title": "M0: Slider component (keyboard, double-click reset, fine-drag)",
+      "milestone": "M0 Foundation",
+      "labels": ["module:ui", "type:feature", "good first issue"],
+      "body": "## Goal\nThe one slider every adjustment uses. Lightroom-like behaviour.\n\n## Tasks\n- [ ] `src/ui/Slider.tsx`: props `label, value, min, max, step, defaultValue, onChange, format?`\n- [ ] Native `<input type=\"range\">` underneath for a11y; custom visuals on top\n- [ ] Double-click label/track resets to `defaultValue`\n- [ ] Shift+drag = 10× finer; arrow keys ±step, Shift+arrow ±10×step\n- [ ] Editable numeric value on click\n- [ ] Unit tests for keyboard behaviour\n\n## Acceptance\n- Works with keyboard only; screen reader announces label and value\n\n## Depends on\n- M0: Scaffold Vite + React + TypeScript app"
+    },
+
+    {
+      "title": "M1: Image decode worker (JPEG/PNG/WebP to ImageBitmap)",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:io", "module:workers", "type:feature"],
+      "body": "## Goal\nDecode a `File` off the main thread and hand back an `ImageBitmap` ready for GPU upload.\n\n## Tasks\n- [ ] `src/workers/decode.worker.ts` using `createImageBitmap` with `imageOrientation: 'from-image'` (respects EXIF orientation)\n- [ ] `src/io/decode.ts` wrapper: `decodeFile(file): Promise<{ bitmap, width, height }>`; transfers the bitmap\n- [ ] Reject unsupported types with a typed error\n- [ ] Unit test with a small fixture PNG\n\n## Acceptance\n- A 24 MP JPEG decodes without blocking UI (main thread stays responsive)\n\n## Depends on\n- M0: Scaffold Vite + React + TypeScript app"
+    },
+    {
+      "title": "M1: WebGL2 pipeline skeleton — context, quad, pass abstraction, ping-pong FBOs",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nThe engine core. Everything in M2+ is 'add a pass'.\n\n## Tasks\n- [ ] `src/engine/context.ts`: create WebGL2 context, detect `EXT_color_buffer_float`, expose `maxTextureSize`\n- [ ] `src/engine/quad.ts`: full-screen triangle VAO\n- [ ] `src/engine/pass.ts`: `class Pass { constructor(gl, fragSrc); run(input: Texture, output: Framebuffer, uniforms) }` — compile once, cache uniform locations\n- [ ] `src/engine/framebuffers.ts`: two `RGBA16F` FBOs (fallback `RGBA8`), resize on demand\n- [ ] `src/engine/pipeline.ts`: `render(sourceTex, params, passes[])` alternates FBOs, final pass draws to canvas\n- [ ] `src/engine/shaders/passthrough.frag`\n- [ ] Golden-pixel test harness: render 4×4 texture, `readPixels`, compare (vitest browser mode vs headless `gl` package — decide, document in ADR-003)\n\n## Acceptance\n- Passthrough renders an uploaded texture pixel-exact (±1/255)\n- ADR-001 already covers why raw WebGL2\n\n## Depends on\n- M0: Scaffold Vite + React + TypeScript app"
+    },
+    {
+      "title": "M1: sRGB to linear input pass and linear to sRGB output pass",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nAll math happens in linear light. Input decodes to linear once; output re-encodes.\n\n## Tasks\n- [ ] `shaders/srgb_to_linear.frag`, `shaders/linear_to_srgb.frag` (exact piecewise curve, not `pow 2.2`)\n- [ ] Cache the linear source texture per photo; only re-run on photo change\n- [ ] Output pass adds ordered dithering when framebuffer is 8-bit\n- [ ] Golden-pixel tests: 0.5 sRGB → 0.214 linear and back\n\n## Acceptance\n- Round trip is identity ±1/255\n\n## Depends on\n- M1: WebGL2 pipeline skeleton — context, quad, pass abstraction, ping-pong FBOs"
+    },
+    {
+      "title": "M1: Viewport — fit/1:1 zoom, pan, pinch, HiDPI",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:app", "module:engine", "type:feature"],
+      "body": "## Goal\nCanvas shows the image fitted; user can zoom to 100%, scroll-zoom, drag-pan, pinch on touch.\n\n## Tasks\n- [ ] `viewStore`: `{ zoom, panX, panY, fitMode }`\n- [ ] `src/app/Viewport.tsx` owns the `<canvas>`, sizes it to `devicePixelRatio`, passes a view matrix uniform to the final pass\n- [ ] Wheel = zoom about cursor; drag = pan; `Z` toggles fit/100%; pinch via Pointer Events\n- [ ] Resize observer re-fits\n\n## Acceptance\n- 100% zoom shows 1 image pixel per device pixel\n- No image re-upload on zoom/pan (check with a counter in dev)\n\n## Depends on\n- M1: WebGL2 pipeline skeleton — context, quad, pass abstraction, ping-pong FBOs"
+    },
+    {
+      "title": "M1: Open a file — picker + drag-drop, decode, render",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:app", "module:io", "type:feature"],
+      "body": "## Goal\nEnd-to-end: user drops a JPEG, sees it on the canvas.\n\n## Tasks\n- [ ] `photoStore.openFile(file)` — decode, upload texture, set as current\n- [ ] Drop zone over the whole app; `Ctrl+O` opens picker (`showOpenFilePicker` with `<input type=file>` fallback)\n- [ ] Loading state and error toast for unsupported files\n- [ ] Playwright e2e: drop fixture image, assert canvas is non-blank\n\n## Acceptance\n- e2e passes in CI\n\n## Depends on\n- M1: Image decode worker (JPEG/PNG/WebP to ImageBitmap)\n- M1: Viewport — fit/1:1 zoom, pan, pinch, HiDPI"
+    },
+    {
+      "title": "M1: Export — render full-res to JPEG/PNG/WebP and download",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:io", "module:engine", "type:feature"],
+      "body": "## Goal\nSave the rendered result at original resolution.\n\n## Tasks\n- [ ] `src/io/export.ts`: `exportPhoto(photo, { format, quality, maxLongEdge? })` renders to an offscreen FBO at full res, `readPixels`, encode via `OffscreenCanvas.convertToBlob`\n- [ ] Tiled render when width/height > `maxTextureSize` (render in 2048² tiles, stitch on CPU)\n- [ ] Export dialog: format, quality, resize\n- [ ] Download via `showSaveFilePicker` with anchor fallback\n\n## Acceptance\n- Export of an unedited image is pixel-identical to source (PNG, ±1/255)\n- A 12000×8000 test image exports on a GPU with 4096 max texture\n\n## Depends on\n- M1: sRGB to linear input pass and linear to sRGB output pass"
+    },
+    {
+      "title": "M1: Live RGB histogram + clipping indicators",
+      "milestone": "M1 Rendering core",
+      "labels": ["module:engine", "module:ui", "type:feature"],
+      "body": "## Goal\nHistogram panel updating in real time as the image changes.\n\n## Tasks\n- [ ] After the output pass, downsample to ≤256px wide FBO and `readPixels` (throttle to ~15fps)\n- [ ] Compute 3×256 bins (measure; keep <2ms, else move to worker)\n- [ ] `src/ui/Histogram.tsx` draws overlay R/G/B with additive blending on a 2D canvas\n- [ ] Clipping: `J` toggles red/blue overlay for channels ≤0 or ≥1\n\n## Acceptance\n- Histogram of a pure-white image is a single spike at 255\n\n## Depends on\n- M1: sRGB to linear input pass and linear to sRGB output pass"
+    },
+
+    {
+      "title": "M2: Edit params store wired to the pipeline",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:edits", "module:engine", "type:feature"],
+      "body": "## Goal\nChanging a value in `editStore` re-renders the image. This is the seam every slider plugs into.\n\n## Tasks\n- [ ] `src/edits/types.ts` with `EditParams`, `DEFAULT_EDITS` (per guide §4)\n- [ ] `src/edits/ranges.ts`: min/max/step/default per field, used by sliders and validation\n- [ ] `editStore` (Zustand): `params`, `setParam(key, value)` — immutable\n- [ ] `pipeline.render` subscribes outside React; requestAnimationFrame-coalesced\n- [ ] Right panel `BasicPanel.tsx` renders sliders from `ranges.ts` (data-driven, not one component per slider)\n\n## Acceptance\n- Unit test: `setParam` returns a new object, old one untouched\n\n## Depends on\n- M0: Slider component (keyboard, double-click reset, fine-drag)\n- M1: WebGL2 pipeline skeleton — context, quad, pass abstraction, ping-pong FBOs"
+    },
+    {
+      "title": "M2: Exposure and contrast pass",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nFirst real adjustments.\n\n## Tasks\n- [ ] `shaders/exposure_contrast.frag`: `rgb *= exp2(exposure)`; contrast as sigmoid around 0.18 linear grey, strength mapped from -100..100\n- [ ] Golden tests: exposure +1 doubles 0.25 → 0.5; contrast 0 is identity\n\n## Acceptance\n- Visually plausible vs Lightroom on a test image (attach before/after)\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M2: White balance — temperature/tint + eyedropper + presets",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:engine", "module:app", "type:feature"],
+      "body": "## Goal\nTemperature (blue↔yellow) and tint (green↔magenta) with a neutral-picker.\n\n## Tasks\n- [ ] `shaders/white_balance.frag`: per-channel multipliers derived from temp/tint (simple approximation; document formula in the shader header)\n- [ ] Eyedropper tool: click on canvas → read linear RGB → compute temp/tint that neutralises it\n- [ ] WB presets dropdown (As Shot, Auto, Daylight, Cloudy, Shade, Tungsten, Fluorescent)\n\n## Acceptance\n- Eyedropper on a grey patch yields R≈G≈B within 1%\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M2: Whites, blacks, vibrance, saturation",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nRemaining Basic-panel sliders (highlights/shadows are M4 — they are harder).\n\n## Tasks\n- [ ] Whites/blacks: remap the top/bottom of the tone range with a soft knee\n- [ ] Saturation: lerp toward luminance (Rec.709 weights) in linear\n- [ ] Vibrance: saturation weighted by (1 − current saturation), protects skin tones (reduced effect on hue 20–50°)\n- [ ] Golden tests for each\n\n## Depends on\n- M2: Exposure and contrast pass"
+    },
+    {
+      "title": "M2: Vignette pass",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:engine", "type:feature", "good first issue"],
+      "body": "## Goal\nPost-crop vignette with amount, midpoint, feather, roundness.\n\n## Tasks\n- [ ] `shaders/vignette.frag` in the *effects* slot (after crop, before output)\n- [ ] Negative amount darkens, positive lightens; applied in linear\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M2: Crop, straighten, rotate, flip tool",
+      "milestone": "M2 Basic adjustments",
+      "labels": ["module:app", "module:engine", "type:feature"],
+      "body": "## Goal\nNon-destructive crop overlay with handles, aspect presets, angle slider, rotate 90°, flip H/V.\n\n## Tasks\n- [ ] Geometry applied as a vertex transform + texture-coordinate remap, not a pixel pass\n- [ ] `CropTool.tsx` overlay: drag handles, rule-of-thirds grid, aspect lock (Original, 1:1, 4:3, 3:2, 16:9, Custom), angle slider −45..45 with auto-shrink to stay inside image\n- [ ] `R` enters crop mode; `Enter` commits; `Esc` cancels\n- [ ] Crop stored in normalised 0..1 coords so it survives resolution changes\n\n## Acceptance\n- Export respects crop at full resolution\n\n## Depends on\n- M1: Export — render full-res to JPEG/PNG/WebP and download\n- M2: Edit params store wired to the pipeline"
+    },
+
+    {
+      "title": "M3: Undo/redo history with history panel",
+      "milestone": "M3 Edit model",
+      "labels": ["module:edits", "module:ui", "type:feature"],
+      "body": "## Goal\nEvery param change is undoable. Slider drags coalesce into one step.\n\n## Tasks\n- [ ] `src/edits/history.ts`: pure functions `push(history, state)`, `undo`, `redo`, cap 100\n- [ ] Coalesce: changes to the same key within 300ms merge into one entry; drag end always commits\n- [ ] `Ctrl+Z` / `Ctrl+Shift+Z`\n- [ ] `HistoryPanel.tsx` listing steps with human labels (\"Exposure +0.5\"); click to jump\n- [ ] Unit tests for coalescing and cap\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M3: Before/after — toggle and split view",
+      "milestone": "M3 Edit model",
+      "labels": ["module:app", "module:engine", "type:feature", "good first issue"],
+      "body": "## Goal\n`\\\\` toggles the unedited original; `Y` shows a draggable split.\n\n## Tasks\n- [ ] Before = render with `DEFAULT_EDITS` but keep crop (Lightroom behaviour)\n- [ ] Split: output pass takes `splitX` uniform and samples before/after textures\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M3: Persist photos and edits to IndexedDB",
+      "milestone": "M3 Edit model",
+      "labels": ["module:edits", "module:library", "type:feature"],
+      "body": "## Goal\nReload the tab and everything is still there.\n\n## Tasks\n- [ ] `src/library/db.ts` with `idb`: stores `photos` (metadata + `EditState`) and `blobs` (original bytes)\n- [ ] Debounced autosave of `EditState` (500ms)\n- [ ] `EditState.version` + `src/edits/migrate.ts` (v1 → identity for now; test the mechanism)\n- [ ] Storage-quota check; warn at 80%\n- [ ] Unit tests with `fake-indexeddb`\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M3: Presets — built-in set, save/apply/delete user presets",
+      "milestone": "M3 Edit model",
+      "labels": ["module:edits", "module:ui", "type:feature"],
+      "body": "## Goal\nPreset = a `Partial<EditParams>` with a name. Applying merges over current params (one undo step).\n\n## Tasks\n- [ ] `src/edits/presets.ts`: types, `applyPreset`, 8 built-ins (e.g. Punch, Matte, B&W, Warm, Cool…)\n- [ ] Presets panel with hover preview (render preview at low res on hover)\n- [ ] Save current as preset (dialog: name, which groups to include)\n- [ ] Persist user presets in IndexedDB\n\n## Depends on\n- M3: Undo/redo history with history panel\n- M3: Persist photos and edits to IndexedDB"
+    },
+    {
+      "title": "M3: Copy/paste settings and reset",
+      "milestone": "M3 Edit model",
+      "labels": ["module:edits", "type:feature", "good first issue"],
+      "body": "## Tasks\n- [ ] `Ctrl+Shift+C` copy (dialog to choose groups), `Ctrl+Shift+V` paste onto current/selected photos\n- [ ] Reset all / reset panel / reset slider (double-click)\n\n## Depends on\n- M3: Presets — built-in set, save/apply/delete user presets"
+    },
+
+    {
+      "title": "M4: Spike — color space for HSL and grading (HSL vs OKLCH), output ADR-002",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:spike"],
+      "body": "## Goal\nDecide once. Prototype both in a shader, compare on skin tones and saturated blues.\n\n## Deliverable\n`docs/adr/002-color-space-for-hsl.md` with screenshots and the shader cost delta. Timebox: 1 day.\n\n## Depends on\n- M2: Whites, blacks, vibrance, saturation"
+    },
+    {
+      "title": "M4: Highlights and shadows (halo-free)",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Goal\nThe two most-used sliders. Must not halo around high-contrast edges.\n\n## Approach\nCompute a blurred luminance guide (separable Gaussian at ¼ res, radius ~2% of long edge). Weight the adjustment by a smoothstep of the *blurred* luminance so edges are preserved. Read: 'guided filter' if halos remain.\n\n## Tasks\n- [ ] `shaders/blur_h.frag`, `blur_v.frag` (reusable; also used by clarity/dehaze)\n- [ ] `shaders/tone_hs.frag` consuming the guide texture\n- [ ] Golden tests on a step-edge image: no overshoot beyond 2/255 on either side\n- [ ] Attach before/after on a backlit test image\n\n## Depends on\n- M2: Whites, blacks, vibrance, saturation"
+    },
+    {
+      "title": "M4: Tone curve — point + parametric, RGB and per-channel",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] `src/edits/curve.ts`: monotone cubic interpolation of control points → 256-entry `Float32Array` (unit tested)\n- [ ] Upload as a 256×4 `R16F` LUT texture; `shaders/curve.frag` samples it per channel\n- [ ] `CurveEditor.tsx` (SVG): drag points, add on click, delete on double-click, channel tabs\n- [ ] Parametric mode: Highlights/Lights/Darks/Shadows sliders generate the points\n\n## Depends on\n- M2: Edit params store wired to the pipeline"
+    },
+    {
+      "title": "M4: HSL panel — hue/sat/lum per 8 color bands",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] Implement in the color space chosen by ADR-002\n- [ ] Band weights: smooth overlapping windows centred on red, orange, yellow, green, aqua, blue, purple, magenta\n- [ ] Targeted-adjustment tool: click-drag on image adjusts the band under the cursor\n- [ ] Golden test: hue shift of pure red by +30 lands on orange\n\n## Depends on\n- M4: Spike — color space for HSL and grading (HSL vs OKLCH), output ADR-002"
+    },
+    {
+      "title": "M4: Color grading wheels (shadows/midtones/highlights + blending)",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] `ColorWheel.tsx` hue/sat picker with luminance slider\n- [ ] Shader: three tinted lifts weighted by luminance windows; `blending` controls window overlap, `balance` shifts midpoint\n\n## Depends on\n- M4: Spike — color space for HSL and grading (HSL vs OKLCH), output ADR-002"
+    },
+    {
+      "title": "M4: Texture, clarity, dehaze",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Clarity = local-contrast: unsharp mask on the luminance guide with large radius, midtone-weighted\n- [ ] Texture = same at small radius (2–3 px)\n- [ ] Dehaze = dark-channel-prior approximation: estimate haze from blurred min-channel, subtract with strength\n- [ ] Reuse blur passes from highlights/shadows\n\n## Depends on\n- M4: Highlights and shadows (halo-free)"
+    },
+    {
+      "title": "M4: Sharpening and noise reduction",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Sharpen: unsharp mask with amount/radius/detail/masking (masking = edge mask from Sobel; `Alt`-drag shows the mask)\n- [ ] Luma NR: bilateral filter (5×5 window, single pass) on luminance only\n- [ ] Color NR: chroma blur in the chosen color space\n- [ ] Preview-vs-export parity: these passes are resolution dependent; scale radii by `previewScale`\n\n## Depends on\n- M4: Highlights and shadows (halo-free)"
+    },
+    {
+      "title": "M4: Grain",
+      "milestone": "M4 Advanced tone & color",
+      "labels": ["module:engine", "type:feature", "good first issue"],
+      "body": "## Tasks\n- [ ] Value-noise texture (seeded, tileable) scaled by `size`, blended by `amount`, contrast by `roughness`\n- [ ] Seed fixed per photo so export matches preview\n\n## Depends on\n- M2: Vignette pass"
+    },
+
+    {
+      "title": "M5: Local adjustment data model + pipeline integration",
+      "milestone": "M5 Local adjustments",
+      "labels": ["module:edits", "module:engine", "type:feature"],
+      "body": "## Goal\n`LocalAdjustment[]` in `EditState`; each renders its mask to a texture, then the adjustable passes run with the local params and are mixed by the mask.\n\n## Tasks\n- [ ] Types per guide §4; undo/persistence/presets cover locals automatically (verify with tests)\n- [ ] `engine/masks/` — each mask kind → `R8` texture at preview res\n- [ ] Pipeline: after global color pass, loop locals: `mix(base, adjusted, mask)`\n- [ ] Masks panel: list, add, delete, invert, show-overlay (`O`)\n\n## Depends on\n- M4: HSL panel — hue/sat/lum per 8 color bands"
+    },
+    {
+      "title": "M5: Linear and radial gradient masks",
+      "milestone": "M5 Local adjustments",
+      "labels": ["module:engine", "module:app", "type:feature"],
+      "body": "## Tasks\n- [ ] Linear: two draggable points + feather; shader computes smoothstep along the axis\n- [ ] Radial: centre, radii, rotation, feather; inside/outside toggle\n- [ ] Overlay handles in `Viewport` that stay correct under zoom/pan/crop\n\n## Depends on\n- M5: Local adjustment data model + pipeline integration"
+    },
+    {
+      "title": "M5: Brush mask (paint/erase, size/feather/flow, pressure)",
+      "milestone": "M5 Local adjustments",
+      "labels": ["module:engine", "module:app", "type:feature"],
+      "body": "## Tasks\n- [ ] Strokes stored as point arrays in image-normalised coords; rasterised to the mask texture with a soft round brush via GL (draw quads, additive)\n- [ ] Erase = subtractive; `Alt` toggles\n- [ ] Pointer pressure → size/flow when available\n- [ ] Auto-mask option: only paint pixels within a color distance of the start pixel\n\n## Depends on\n- M5: Local adjustment data model + pipeline integration"
+    },
+    {
+      "title": "M5: Luminance and color range masks",
+      "milestone": "M5 Local adjustments",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Luminance: range [lo, hi] with feather, computed from the *pre-adjustment* linear image\n- [ ] Color range: eyedropper picks a color; mask = distance in chosen color space with tolerance\n- [ ] Both can intersect with a gradient/brush mask (mask = product; per-mask setting)\n\n## Depends on\n- M5: Local adjustment data model + pipeline integration"
+    },
+
+    {
+      "title": "M6: Multi-file import + File System Access folder import",
+      "milestone": "M6 Library",
+      "labels": ["module:library", "module:io", "type:feature"],
+      "body": "## Tasks\n- [ ] Import N files: queue, progress, cancel; decode in worker pool (`navigator.hardwareConcurrency − 1`)\n- [ ] `showDirectoryPicker` import with permission persistence; fall back to multi-file input\n- [ ] Duplicate detection by (name, size, lastModified)\n\n## Depends on\n- M3: Persist photos and edits to IndexedDB"
+    },
+    {
+      "title": "M6: Thumbnail generation worker and cache",
+      "milestone": "M6 Library",
+      "labels": ["module:library", "module:workers", "type:feature"],
+      "body": "## Tasks\n- [ ] 256px and 1024px thumbnails via `OffscreenCanvas` in a worker; stored as WebP blobs in IndexedDB\n- [ ] Regenerate when edits change (debounced, low priority via `requestIdleCallback`)\n- [ ] Thumbnails show the *edited* state, so they render through an offscreen pipeline instance at low res\n\n## Depends on\n- M6: Multi-file import + File System Access folder import"
+    },
+    {
+      "title": "M6: Grid view (virtualised) and loupe view",
+      "milestone": "M6 Library",
+      "labels": ["module:app", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] Virtualised grid (write it: ~80 lines with `ResizeObserver`; no library)\n- [ ] Thumbnail size slider; selection (click, Shift, Ctrl); double-click → Develop\n- [ ] Filmstrip at bottom of Develop reuses the same list\n- [ ] Loupe: `E` shows single image with 1024px preview, arrow keys navigate\n\n## Acceptance\n- 5,000 photos scroll at 60fps (perf trace attached)\n\n## Depends on\n- M6: Thumbnail generation worker and cache"
+    },
+    {
+      "title": "M6: EXIF/metadata panel",
+      "milestone": "M6 Library",
+      "labels": ["module:library", "module:io", "type:feature", "good first issue"],
+      "body": "## Tasks\n- [ ] Parse with `exifr` (handles JPEG/HEIC/RAW headers) in the decode worker\n- [ ] Store `ExifSummary { make, model, lens, focalLength, fNumber, exposureTime, iso, dateTaken (ISO 8601 string), gps? }`\n- [ ] Info panel in Library; `dateTaken` used for sort\n\n## Depends on\n- M6: Multi-file import + File System Access folder import"
+    },
+    {
+      "title": "M6: Rating, flags, color labels, filter bar, sort",
+      "milestone": "M6 Library",
+      "labels": ["module:library", "module:ui", "type:feature"],
+      "body": "## Tasks\n- [ ] Keys `0–5` rating, `P` pick, `X` reject, `U` unflag, `6–9` color labels\n- [ ] Filter bar: rating ≥, flag, label, camera, date range; sort by date/name/rating\n- [ ] Filters are a pure function over the photo list (unit tested)\n\n## Depends on\n- M6: Grid view (virtualised) and loupe view"
+    },
+    {
+      "title": "M6: Batch export with queue",
+      "milestone": "M6 Library",
+      "labels": ["module:io", "type:feature"],
+      "body": "## Tasks\n- [ ] Export selected: reuse `exportPhoto`, sequential to bound GPU memory, progress + cancel\n- [ ] Filename template (`{name}-{seq}`), save to a picked directory via File System Access, zip fallback\n\n## Depends on\n- M6: Rating, flags, color labels, filter bar, sort\n- M1: Export — render full-res to JPEG/PNG/WebP and download"
+    },
+
+    {
+      "title": "M7: Spike — RAW decoding via libraw-wasm, output ADR-004",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:io", "type:spike"],
+      "body": "## Goal\nProve `libraw-wasm` decodes CR3/NEF/ARW/DNG to 16-bit linear camera RGB in a worker with acceptable time and memory. Timebox 2 days.\n\n## Deliverable\nADR-004: chosen package/version, lazy-load strategy, decode time on 3 sample files, memory peak, fallback for unsupported cameras.\n\n## Depends on\n- M1: Image decode worker (JPEG/PNG/WebP to ImageBitmap)"
+    },
+    {
+      "title": "M7: RAW decode path — linear 16-bit texture, camera to working space matrix",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:io", "module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Worker decodes to `Uint16Array` RGB; upload as `RGBA16F` (skip sRGB→linear pass for RAW)\n- [ ] Apply camera matrix (from libraw `cam_xyz`) → linear working space (decide in ADR-004)\n- [ ] As-shot white balance multipliers become the WB defaults\n- [ ] Highlight recovery headroom: keep values >1.0; whites/highlights sliders can pull them back\n- [ ] Embedded JPEG preview shown instantly while RAW decodes\n\n## Depends on\n- M7: Spike — RAW decoding via libraw-wasm, output ADR-004"
+    },
+    {
+      "title": "M7: Camera profiles and default RAW tone curve",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] A default base tone curve applied to RAW only (so RAW does not look flat on open)\n- [ ] Profile dropdown: Standard, Neutral, Vivid, Monochrome (simple matrices + curves in JSON)\n\n## Depends on\n- M7: RAW decode path — linear 16-bit texture, camera to working space matrix"
+    },
+    {
+      "title": "M7: Color management — sRGB/Display-P3 output, ICC on export",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:engine", "module:io", "type:feature"],
+      "body": "## Tasks\n- [ ] Detect wide-gamut display (`matchMedia('(color-gamut: p3)')`); create canvas with `colorSpace: 'display-p3'` and convert in the output pass\n- [ ] Export: embed sRGB or P3 ICC via canvas `colorSpace` for PNG/JPEG encode; verify with a P3 test image\n- [ ] Soft-proof toggle (sRGB preview on a P3 display)\n\n## Depends on\n- M7: RAW decode path — linear 16-bit texture, camera to working space matrix"
+    },
+    {
+      "title": "M7: Lens corrections — distortion, vignetting, CA (manual first)",
+      "milestone": "M7 RAW & color management",
+      "labels": ["module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Manual sliders: distortion (k1), vignetting, CA red/cyan + blue/yellow — as texture-coordinate remap in the geometry stage\n- [ ] Read embedded lens correction from DNG opcodes when present (stretch)\n- [ ] Automatic profiles from lensfun DB is out of scope for v1 — note in ROADMAP\n\n## Depends on\n- M7: RAW decode path — linear 16-bit texture, camera to working space matrix"
+    },
+
+    {
+      "title": "M8: Spike — onnxruntime-web setup + model loading strategy, output ADR-005",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "type:spike"],
+      "body": "## Goal\nRun one segmentation model client-side (WebGPU EP, WASM fallback) in a worker. Timebox 2 days.\n\n## Deliverable\nADR-005: chosen runtime version, model hosting (repo vs CDN vs user download), lazy-loading, inference time on a mid laptop, memory.\n\n## Depends on\n- M5: Local adjustment data model + pipeline integration"
+    },
+    {
+      "title": "M8: AI subject and sky masks",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "module:engine", "type:feature"],
+      "body": "## Tasks\n- [ ] Subject: MobileSAM or a small salient-object model (e.g. RMBG / U²-Net-lite) → alpha mask\n- [ ] Sky: small semantic segmentation model\n- [ ] Mask kinds `ai-subject`/`ai-sky` store the mask blob in IndexedDB; refinable with brush add/subtract\n- [ ] Progress UI; results cached per photo\n\n## Depends on\n- M8: Spike — onnxruntime-web setup + model loading strategy, output ADR-005"
+    },
+    {
+      "title": "M8: AI denoise",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "type:feature"],
+      "body": "## Tasks\n- [ ] Tiled inference (512² tiles with overlap) with a lightweight denoise model; output stored as a derived blob, original untouched\n- [ ] Strength slider blends original and denoised\n\n## Depends on\n- M8: Spike — onnxruntime-web setup + model loading strategy, output ADR-005"
+    },
+    {
+      "title": "M8: Auto tone and auto white balance",
+      "milestone": "M8 AI features",
+      "labels": ["module:ai", "module:edits", "type:feature"],
+      "body": "## Tasks\n- [ ] Non-ML first: histogram-based auto (target mean luminance, clip 0.1% each end, grey-world WB) — ships in this issue\n- [ ] Stretch: small regression model predicting slider values, trained offline (document dataset + training script under `tools/`)\n\n## Depends on\n- M1: Live RGB histogram + clipping indicators"
+    },
+
+    {
+      "title": "M9: Keyboard shortcut system + cheat sheet overlay",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:app", "type:feature"],
+      "body": "## Tasks\n- [ ] Central `shortcuts.ts` map (scope-aware: library vs develop vs crop tool); all earlier ad-hoc handlers migrate here\n- [ ] `?` shows the cheat sheet\n\n## Depends on\n- M6: Rating, flags, color labels, filter bar, sort"
+    },
+    {
+      "title": "M9: Performance pass — profile and fix top 5 hotspots",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:engine", "module:app", "type:chore"],
+      "body": "## Tasks\n- [ ] Record: slider drag on 24 MP, grid scroll of 5k photos, import of 200 files\n- [ ] Targets: slider → frame < 16ms at 1440p preview; import ≥ 5 files/s\n- [ ] Merge passes that can share a shader (e.g. WB+exposure+contrast) if it measurably helps\n- [ ] Document results in `docs/PERFORMANCE.md`"
+    },
+    {
+      "title": "M9: Accessibility audit and fixes",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:ui", "type:chore"],
+      "body": "## Tasks\n- [ ] axe-core in Playwright on Library and Develop; zero serious violations\n- [ ] All panels are landmarks; sliders/curve editor/wheels keyboard-operable; focus visible\n- [ ] Reduced-motion respected"
+    },
+    {
+      "title": "M9: PWA — installable, offline, model/wasm caching",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:infra", "type:feature"],
+      "body": "## Tasks\n- [ ] `vite-plugin-pwa`; precache app shell; runtime-cache wasm/onnx assets\n- [ ] Manifest, icons, `file_handlers` so the OS can open images with the app"
+    },
+    {
+      "title": "M9: Landing page and deploy",
+      "milestone": "M9 Polish & ship",
+      "labels": ["module:infra", "type:chore"],
+      "body": "## Tasks\n- [ ] Static deploy (Netlify or GitHub Pages) with COOP/COEP headers (needed for wasm threads)\n- [ ] Landing page with a demo image so visitors can try without uploading\n- [ ] Owner picks copy and visuals — draft options, do not finalise"
+    }
+  ]
+}
