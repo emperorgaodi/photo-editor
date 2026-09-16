@@ -11,6 +11,8 @@ precision highp sampler2D;
 uniform sampler2D u_input;
 // One 8-bit step (1/255) when the output is 8-bit; 0 for float outputs.
 uniform float u_ditherAmount;
+// Shown where the view extends past the image. Already sRGB-encoded.
+uniform vec3 u_background;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -35,6 +37,11 @@ float bayer4(vec2 fragCoord) {
 }
 
 void main() {
+  bool isInsideImage = all(greaterThanEqual(v_uv, vec2(0.0))) && all(lessThanEqual(v_uv, vec2(1.0)));
+  if (!isInsideImage) {
+    outColor = vec4(u_background, 1.0);
+    return;
+  }
   vec4 color = texture(u_input, v_uv);
   vec3 encoded = encodeSrgb(color.rgb) + bayer4(gl_FragCoord.xy) * u_ditherAmount;
   outColor = vec4(encoded, color.a);

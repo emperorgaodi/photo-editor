@@ -1,0 +1,151 @@
+/**
+ * The editor canvas. Owns the GPU renderer, keeps the drawing buffer at device
+ * resolution, and wires input to the view store.
+ *
+ * Drawing is driven by a store subscription outside React (ARCHITECTURE §8):
+ * zooming and panning never re-render this component.
+ */
+import { useEffect, useRef, useState } from 'react';
+import styles from '@/app/Viewport.module.css';
+import { attachViewInput } from '@/app/viewInput';
+import { Renderer, type Rgb } from '@/engine/renderer';
+import type { Size } from '@/engine/view';
+import { useViewStore } from '@/store/viewStore';
+
+export interface ViewportProps {
+  /**
+   * Receives the renderer once the GPU context is ready — again after the context
+   * is restored (the photo must then be set again) — and `null` on unmount.
+   */
+  onRendererChange?: (renderer: Renderer | null) => void;
+}
+
+/** Used if the `--c-canvas` theme token is missing or not a `#rrggbb` colour. */
+const FALLBACK_BACKGROUND: Rgb = [0, 0, 0];
+const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+
+/** Reads the canvas background from the theme so the GPU and CSS always agree. */
+function readThemeBackground(element: Element): Rgb {
+  const match = HEX_COLOR.exec(getComputedStyle(element).getPropertyValue('--c-canvas').trim());
+  if (!match) return FALLBACK_BACKGROUND;
+  const channel = (hex: string | undefined) => parseInt(hex ?? '0', 16) / 255;
+  return [channel(match[1]), channel(match[2]), channel(match[3])];
+}
+
+/** Exact device-pixel size where supported; otherwise CSS size × devicePixelRatio. */
+function devicePixelSize(entry: ResizeObserverEntry): Size {
+  const box = entry.devicePixelContentBoxSize?.[0];
+  if (box) return { width: box.inlineSize, height: box.blockSize };
+  const ratio = window.devicePixelRatio || 1;
+  return {
+    width: Math.round(entry.contentRect.width * ratio),
+    height: Math.round(entry.contentRect.height * ratio),
+  };
+}
+
+function observeDevicePixels(observer: ResizeObserver, element: Element): void {
+  try {
+    observer.observe(element, { box: 'device-pixel-content-box' });
+  } catch {
+    // Safari does not support device-pixel-content-box; fall back to CSS pixels.
+    observer.observe(element);
+  }
+}
+
+export function Viewport({ onRendererChange }: ViewportProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onRendererChangeRef = useRef(onRendererChange);
+  const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const hasImage = useViewStore((state) => state.image !== null);
+
+  useEffect(() => {
+    onRendererChangeRef.current = onRendererChange;
+  }, [onRendererChange]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let frame = 0;
+    const background = readThemeBackground(canvas);
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer(canvas, {
+        onContextLost: () => setError('The graphics context was lost. Trying to restore it…'),
+        onContextRestored: () => {
+          setError(null);
+          onRendererChangeRef.current?.(renderer);
+          scheduleDraw();
+        },
+        onRestoreFailed: () =>
+          setError('The graphics context could not be restored. Reload the editor.'),
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The GPU renderer could not start.');
+      return;
+    }
+
+    const draw = () => renderer.render(useViewStore.getState().view, background);
+    function scheduleDraw(): void {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        draw();
+      });
+    }
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const size = devicePixelSize(entry);
+      if (canvas.width !== size.width || canvas.height !== size.height) {
+        canvas.width = size.width;
+        canvas.height = size.height;
+      }
+      useViewStore.getState().setViewportSize(size);
+      // Resizing clears the canvas; draw before this frame paints to avoid a flash.
+      draw();
+    });
+    observeDevicePixels(resizeObserver, canvas);
+
+    const unsubscribe = useViewStore.subscribe(scheduleDraw);
+    const store = useViewStore.getState();
+    const detachInput = attachViewInput(canvas, {
+      zoomAt: store.zoomAt,
+      panBy: store.panBy,
+      pinch: store.pinch,
+      toggleFitOneToOne: store.toggleFitOneToOne,
+      onDragChange: setIsDragging,
+    });
+    onRendererChangeRef.current?.(renderer);
+    scheduleDraw();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      unsubscribe();
+      detachInput();
+      resizeObserver.disconnect();
+      onRendererChangeRef.current?.(null);
+      renderer.dispose();
+    };
+  }, []);
+
+  return (
+    <div className={styles.root}>
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        data-has-image={hasImage}
+        data-dragging={isDragging}
+        aria-label="Photo"
+        role="img"
+      />
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

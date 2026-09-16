@@ -22,6 +22,9 @@ interface UniformInfo {
 /** Texture unit the pass input is bound to. */
 const INPUT_TEXTURE_UNIT = 0;
 
+/** `u_uvTransform` that samples the input 1:1 (scale 1, offset 0). */
+export const IDENTITY_UV_TRANSFORM: readonly number[] = [1, 1, 0, 0];
+
 function collectUniforms(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
@@ -90,6 +93,9 @@ export class Pass {
 
     this.setUniform('u_input', INPUT_TEXTURE_UNIT);
     this.setUniform('u_flipY', output === null);
+    // Uniforms persist per program, so reset the view transform on every draw;
+    // otherwise an export after an on-screen render would inherit the zoom.
+    this.setUniform('u_uvTransform', IDENTITY_UV_TRANSFORM);
     for (const [name, value] of Object.entries(uniforms)) this.setUniform(name, value);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);

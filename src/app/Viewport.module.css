@@ -1,0 +1,35 @@
+.root {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The canvas handles pan and pinch itself; stop the browser scrolling or zooming the page. */
+  touch-action: none;
+}
+
+.canvas[data-has-image='true'] {
+  cursor: grab;
+}
+
+.canvas[data-has-image='true'][data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.error {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--s-4));
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-danger);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  text-align: center;
+}

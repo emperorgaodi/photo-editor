@@ -32,14 +32,26 @@ export default defineConfig({
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['src/**/*.gl.test.ts'],
+          exclude: ['src/**/*.gl.test.ts', 'src/**/*.browser.test.{ts,tsx}'],
         },
       },
       {
         extends: true,
+        // Pre-bundle React with the testing library in one pass. Otherwise the
+        // browser runner can load two React copies and hooks see a null dispatcher.
+        optimizeDeps: {
+          include: [
+            'react',
+            'react-dom',
+            'react-dom/client',
+            'react/jsx-dev-runtime',
+            '@testing-library/react',
+          ],
+        },
         test: {
           name: 'gl',
-          include: ['src/**/*.gl.test.ts'],
+          // GPU tests, plus DOM tests that need real layout and pointer events.
+          include: ['src/**/*.gl.test.ts', 'src/**/*.browser.test.{ts,tsx}'],
           browser: {
             enabled: true,
             provider: 'playwright',

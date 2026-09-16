@@ -8,7 +8,9 @@ import styles from '@/app/AppShell.module.css';
 import { BasicPanelStub } from '@/app/BasicPanelStub';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { ResizeHandle } from '@/app/ResizeHandle';
+import { Viewport } from '@/app/Viewport';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
+import { useViewStore } from '@/store/viewStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 
 export function AppShell() {
@@ -20,6 +22,7 @@ export function AppShell() {
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
   const toggleFilmstrip = useUiStore((state) => state.toggleFilmstrip);
+  const hasImage = useViewStore((state) => state.image !== null);
 
   const isCompact = useMediaQuery(`(max-width: ${COMPACT_BREAKPOINT_PX}px)`);
 
@@ -101,11 +104,14 @@ export function AppShell() {
       )}
 
       <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
-        <p className={styles.centerHint}>
-          {module === 'develop'
-            ? 'No photo open. Opening and rendering images arrives in M1.'
-            : 'The photo grid arrives in M6.'}
-        </p>
+        {module === 'develop' && <Viewport />}
+        {(module === 'library' || !hasImage) && (
+          <p className={styles.centerHint}>
+            {module === 'develop'
+              ? 'No photo open. Opening and rendering images arrives in M1.'
+              : 'The photo grid arrives in M6.'}
+          </p>
+        )}
       </main>
 
       {isAnyPanelOverlaid && (

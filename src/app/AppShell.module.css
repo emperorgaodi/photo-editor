@@ -146,6 +146,8 @@
 
 .center {
   grid-area: center;
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -157,6 +159,9 @@
 }
 
 .centerHint {
+  /* Sits above the canvas without intercepting drags on it. */
+  position: relative;
+  pointer-events: none;
   color: var(--c-text-faint);
   max-width: 40ch;
 }
