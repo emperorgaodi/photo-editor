@@ -1,0 +1,56 @@
+/**
+ * The engine's built-in passes, compiled once per context and shared.
+ *
+ * Adjustment passes (exposure, tone, colour…) are added here as M2+ lands.
+ */
+import { Pass } from '@/engine/pass';
+import type { RenderTarget } from '@/engine/renderTarget';
+import { SHADERS } from '@/engine/shaders';
+
+/** One quantisation step of an 8-bit channel. */
+const EIGHT_BIT_STEP = 1 / 255;
+
+export interface StandardPasses {
+  /** Copies its input unchanged. */
+  readonly passthrough: Pass;
+  /** sRGB-encoded → linear light. Runs once per photo. */
+  readonly srgbToLinear: Pass;
+  /** Linear light → sRGB-encoded, dithered for 8-bit outputs. The last pass of every render. */
+  readonly linearToSrgb: Pass;
+  /** Frees every program. */
+  dispose(): void;
+}
+
+/**
+ * Compiles the standard passes.
+ *
+ * @throws {ShaderError} If any shader fails; passes compiled before the failure are freed.
+ */
+export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses {
+  const compiled: Pass[] = [];
+  const compile = (name: string, source: string): Pass => {
+    const pass = new Pass(gl, name, source);
+    compiled.push(pass);
+    return pass;
+  };
+
+  try {
+    return {
+      passthrough: compile('passthrough', SHADERS.passthroughFrag),
+      srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
+      linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
+      dispose: () => compiled.forEach((pass) => pass.dispose()),
+    };
+  } catch (error) {
+    compiled.forEach((pass) => pass.dispose());
+    throw error;
+  }
+}
+
+/**
+ * Dither amplitude for `linearToSrgb` given where it draws: one 8-bit step when
+ * the output quantises to 8 bits (the canvas, or an `rgba8` target), none for float.
+ */
+export function ditherAmountFor(output: RenderTarget | null): number {
+  return output === null || output.format === 'rgba8' ? EIGHT_BIT_STEP : 0;
+}

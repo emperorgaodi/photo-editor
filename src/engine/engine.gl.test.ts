@@ -4,7 +4,15 @@
  */
 import { afterEach, describe, expect, test } from 'vitest';
 import { ShaderError, TextureTooLargeError } from '@/engine/errors';
-import { createGlContext, type GlContext } from '@/engine/glContext';
+import type { GlContext } from '@/engine/glContext';
+import {
+  createTestContext,
+  expectBytesClose,
+  flipRows,
+  onCleanup,
+  releaseTestResources,
+  testPattern,
+} from '@/engine/glTestUtils';
 import { Pass } from '@/engine/pass';
 import { Pipeline } from '@/engine/pipeline';
 import { createRenderTarget, PingPong, readFloat, readRgba8 } from '@/engine/renderTarget';
@@ -12,8 +20,6 @@ import { SHADERS } from '@/engine/shaders';
 import { createTexture } from '@/engine/texture';
 
 const SIZE = 4;
-/** The tolerance the acceptance criteria allow: ±1/255. */
-const BYTE_TOLERANCE = 1;
 
 const INVERT_FRAG = `#version 300 es
 precision highp float;
@@ -37,63 +43,19 @@ void main() {
   outColor = vec4(u_vector * u_scalar, u_flag ? float(u_count) / 255.0 : 0.0);
 }`;
 
-/** A 4×4 pattern where every pixel and every channel is distinct. */
-function testPattern(): Uint8Array<ArrayBuffer> {
-  const pixels = new Uint8Array(SIZE * SIZE * 4);
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      pixels.set([10 + x * 60, 20 + y * 60, 30 + (x + y) * 25, 255], (y * SIZE + x) * 4);
-    }
-  }
-  return pixels;
-}
-
-/** Reverses row order: the canvas's row 0 is its bottom, an image's row 0 is its top. */
-function flipRows(pixels: Uint8Array, width: number, height: number): Uint8Array {
-  const flipped = new Uint8Array(pixels.length);
-  const rowBytes = width * 4;
-  for (let y = 0; y < height; y++) {
-    flipped.set(pixels.subarray(y * rowBytes, (y + 1) * rowBytes), (height - 1 - y) * rowBytes);
-  }
-  return flipped;
-}
-
-function expectBytesClose(actual: ArrayLike<number>, expected: ArrayLike<number>): void {
-  expect(actual.length).toBe(expected.length);
-  let worst = 0;
-  for (let index = 0; index < actual.length; index++) {
-    worst = Math.max(worst, Math.abs((actual[index] ?? 0) - (expected[index] ?? 0)));
-  }
-  expect(worst).toBeLessThanOrEqual(BYTE_TOLERANCE);
-}
-
-let current: GlContext | null = null;
-const disposers: Array<() => void> = [];
-
-function setup(): GlContext {
-  const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  current = createGlContext(canvas);
-  return current;
-}
+const setup = (): GlContext => createTestContext(SIZE, SIZE);
 
 function patternTexture(gl: WebGL2RenderingContext): WebGLTexture {
-  return createTexture(gl, { width: SIZE, height: SIZE, format: 'rgba8', data: testPattern() });
+  return createTexture(gl, { width: SIZE, height: SIZE, format: 'rgba8', data: testPattern(SIZE) });
 }
 
 function compile(gl: WebGL2RenderingContext, name: string, source: string): Pass {
   const pass = new Pass(gl, name, source);
-  disposers.push(() => pass.dispose());
+  onCleanup(() => pass.dispose());
   return pass;
 }
 
-afterEach(() => {
-  disposers.splice(0).forEach((dispose) => dispose());
-  // Browsers cap live contexts; release each test's context promptly.
-  current?.gl.getExtension('WEBGL_lose_context')?.loseContext();
-  current = null;
-});
+afterEach(releaseTestResources);
 
 describe('createGlContext', () => {
   test('reports usable capabilities', () => {
@@ -196,7 +158,7 @@ describe('PingPong', () => {
   test('reallocates only when the size changes', () => {
     const { gl, capabilities } = setup();
     const buffers = new PingPong(gl, capabilities.renderFormat);
-    disposers.push(() => buffers.dispose());
+    onCleanup(() => buffers.dispose());
 
     expect(buffers.ensureSize(8, 8)).toBe(true);
     expect(buffers.ensureSize(8, 8)).toBe(false);
@@ -207,7 +169,7 @@ describe('PingPong', () => {
   test('swap exchanges the read and write targets', () => {
     const { gl, capabilities } = setup();
     const buffers = new PingPong(gl, capabilities.renderFormat);
-    disposers.push(() => buffers.dispose());
+    onCleanup(() => buffers.dispose());
     buffers.ensureSize(2, 2);
     const [write, read] = [buffers.write, buffers.read];
 
@@ -228,7 +190,7 @@ describe('Pipeline', () => {
     const context = setup();
     const { gl } = context;
     const pipeline = new Pipeline(context);
-    disposers.push(() => pipeline.dispose());
+    onCleanup(() => pipeline.dispose());
     return {
       gl,
       pipeline,
