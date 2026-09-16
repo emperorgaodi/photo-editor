@@ -1,6 +1,6 @@
 # Developer Guide
 
-This is the single source of truth for the project. It is written so that **any developer or AI model with no prior context** can pick up the next issue and ship it. If you are an AI assistant reading this: read this file fully, then read `docs/ROADMAP.md`, then pick the lowest-numbered open issue in the current milestone.
+This is the single source of truth for the project. It is written so that **any developer or AI model with no prior context** can pick up the next issue and ship it. If you are an AI assistant reading this: read this file fully, then [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (it overrides issue bodies where they disagree), then `docs/ROADMAP.md`, then pick the lowest-numbered open issue in the current milestone.
 
 ## 1. What we are building
 
@@ -33,7 +33,7 @@ photo-editor/
   docs/
     DEVELOPER_GUIDE.md   ← you are here
     ROADMAP.md           ← milestones, module breakdown, feature list
-    ARCHITECTURE.md      ← render pipeline + data model in depth (written in issue "Write ARCHITECTURE.md")
+    ARCHITECTURE.md      ← pipeline, GPU memory, every EditParams range/default, stores, threading, cross-platform
     adr/                 ← architecture decision records, one per file; 000-template.md
   scripts/
     issues.json          ← the canonical list of GitHub issues
