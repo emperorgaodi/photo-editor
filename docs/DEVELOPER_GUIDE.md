@@ -6,7 +6,7 @@ This is the single source of truth for the project. It is written so that **any 
 
 A browser-based, non-destructive photo editor in the spirit of Adobe Lightroom.
 
-- **Non-destructive**: the original file is never modified. Every edit is a record in an *edit stack*; the image on screen is re-rendered from `original + edit stack` every time.
+- **Non-destructive**: the original file is never modified. Every edit is a record in an _edit stack_; the image on screen is re-rendered from `original + edit stack` every time.
 - **GPU rendered**: all pixel math runs in WebGL2 fragment shaders, in linear float color space, so sliders update in real time on 24 MP images.
 - **Local-first**: no backend. Files and edits live in the browser (IndexedDB / File System Access API). A backend/sync is explicitly out of scope until Milestone 9.
 
@@ -14,17 +14,17 @@ Non-goals (for now): mobile native apps, collaboration, cloud sync, video.
 
 ## 2. Stack
 
-| Concern | Choice | Why |
-|---|---|---|
-| Framework | React 19 + TypeScript, Vite | No SSR needed; Vite is the simplest fast toolchain for a pure client app |
-| Rendering | WebGL2 (raw, no three.js) | Full-screen quad + fragment shaders is all we need; a 3D engine is overhead (ADR-001) |
-| State | Zustand | Tiny, no boilerplate, works outside React (the render loop needs that) |
-| Storage | IndexedDB via `idb` | Blob storage for originals + JSON for edit stacks |
-| Styling | CSS Modules + CSS variables | Dark editor UI, no runtime CSS cost |
-| Tests | Vitest + Testing Library; Playwright for e2e | |
-| RAW (M7) | `libraw-wasm` | Never write a demosaicer by hand |
-| AI (M8) | `onnxruntime-web` + WebGPU/WASM backends | Run segmentation/denoise models client-side |
-| Lint/format | ESLint (typescript-eslint) + Prettier | |
+| Concern     | Choice                                       | Why                                                                                   |
+| ----------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Framework   | React 19 + TypeScript, Vite                  | No SSR needed; Vite is the simplest fast toolchain for a pure client app              |
+| Rendering   | WebGL2 (raw, no three.js)                    | Full-screen quad + fragment shaders is all we need; a 3D engine is overhead (ADR-001) |
+| State       | Zustand                                      | Tiny, no boilerplate, works outside React (the render loop needs that)                |
+| Storage     | IndexedDB via `idb`                          | Blob storage for originals + JSON for edit stacks                                     |
+| Styling     | CSS Modules + CSS variables                  | Dark editor UI, no runtime CSS cost                                                   |
+| Tests       | Vitest + Testing Library; Playwright for e2e |                                                                                       |
+| RAW (M7)    | `libraw-wasm`                                | Never write a demosaicer by hand                                                      |
+| AI (M8)     | `onnxruntime-web` + WebGPU/WASM backends     | Run segmentation/denoise models client-side                                           |
+| Lint/format | ESLint (typescript-eslint) + Prettier        |                                                                                       |
 
 ## 3. Repository layout
 
@@ -132,7 +132,7 @@ type Photo = {
 Ordered fragment-shader passes on a full-screen quad. Each pass reads the previous pass's framebuffer (ping-pong, `RGBA16F` textures).
 
 1. **decode → linear**: sRGB/RAW input → linear float texture (once per photo, cached). RAW: demosaic (LibRaw, selectable algorithm) → camera matrix / DCP profile → working space
-1b. **retouch**: heal/clone spots patched into the linear source (cached until spots change)
+   1b. **retouch**: heal/clone spots patched into the linear source (cached until spots change)
 2. **geometry**: crop, rotate, flip, lens distortion (vertex transform + UV remap, not a pass)
 3. **white balance**: temperature/tint as channel multipliers
 4. **exposure**: `rgb * 2^exposure`
@@ -146,6 +146,7 @@ Ordered fragment-shader passes on a full-screen quad. Each pass reads the previo
 12. **output**: linear → display (sRGB, Display-P3, Adobe RGB on export), dithering, draw to canvas
 
 Performance rules:
+
 - Never re-upload the source texture on slider change. Only re-run passes.
 - Each pass declares the `EditParams` keys it reads; on change, re-run only from the first dirty pass (outputs of earlier passes are cached FBOs).
 - During a slider drag render a low-res proxy; settle to full preview resolution on release.

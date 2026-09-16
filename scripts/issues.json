@@ -1,9 +1,21 @@
 {
   "labels": [
     { "name": "module:app", "color": "0E8A16", "description": "React shell, layout, panels" },
-    { "name": "module:engine", "color": "1D76DB", "description": "WebGL2 render pipeline and shaders" },
-    { "name": "module:edits", "color": "5319E7", "description": "Edit stack, undo/redo, presets, persistence" },
-    { "name": "module:library", "color": "FBCA04", "description": "Catalog, import, thumbnails, metadata" },
+    {
+      "name": "module:engine",
+      "color": "1D76DB",
+      "description": "WebGL2 render pipeline and shaders"
+    },
+    {
+      "name": "module:edits",
+      "color": "5319E7",
+      "description": "Edit stack, undo/redo, presets, persistence"
+    },
+    {
+      "name": "module:library",
+      "color": "FBCA04",
+      "description": "Catalog, import, thumbnails, metadata"
+    },
     { "name": "module:io", "color": "D93F0B", "description": "Decode/encode, RAW, export" },
     { "name": "module:ui", "color": "C5DEF5", "description": "Reusable UI components" },
     { "name": "module:ai", "color": "B60205", "description": "On-device ML features" },
@@ -11,21 +23,58 @@
     { "name": "module:infra", "color": "BFD4F2", "description": "Tooling, CI, docs, DX" },
     { "name": "type:feature", "color": "A2EEEF", "description": "New capability" },
     { "name": "type:chore", "color": "EDEDED", "description": "Tooling, config, docs" },
-    { "name": "type:spike", "color": "F9D0C4", "description": "Research / prototype, output is an ADR" },
+    {
+      "name": "type:spike",
+      "color": "F9D0C4",
+      "description": "Research / prototype, output is an ADR"
+    },
     { "name": "good first issue", "color": "7057FF", "description": "Small, self-contained" }
   ],
   "milestones": [
-    { "title": "M0 Foundation", "description": "Repo, toolchain, CI, empty app shell with panels." },
-    { "title": "M1 Rendering core", "description": "Open a JPEG, render on WebGL2 canvas, pan/zoom, export." },
-    { "title": "M2 Basic adjustments", "description": "Exposure, contrast, WB, saturation, whites/blacks, vignette, crop." },
-    { "title": "M3 Edit model", "description": "Non-destructive edit stack, undo/redo, before/after, presets, persistence." },
-    { "title": "M4 Advanced tone & color", "description": "Highlights/shadows, tone curve, HSL, color grading, clarity/dehaze, sharpen/NR." },
-    { "title": "M5 Local adjustments", "description": "Linear/radial/brush/luminance masks with per-mask params." },
-    { "title": "M6 Library", "description": "Multi-import, thumbnails, grid, EXIF, rating/flags, filters, batch export." },
-    { "title": "M7 RAW & color management", "description": "libraw-wasm, camera profiles, ICC output, P3 display." },
-    { "title": "M8 AI features", "description": "Subject/sky masks, denoise, auto-tone via onnxruntime-web." },
-    { "title": "M9 Polish & ship", "description": "Shortcuts, perf, a11y, PWA/offline, landing page." },
-    { "title": "M10 Desktop", "description": "Native desktop packaging (Tauri) for macOS/Windows/Linux, file associations, sidecar tools." }
+    {
+      "title": "M0 Foundation",
+      "description": "Repo, toolchain, CI, empty app shell with panels."
+    },
+    {
+      "title": "M1 Rendering core",
+      "description": "Open a JPEG, render on WebGL2 canvas, pan/zoom, export."
+    },
+    {
+      "title": "M2 Basic adjustments",
+      "description": "Exposure, contrast, WB, saturation, whites/blacks, vignette, crop."
+    },
+    {
+      "title": "M3 Edit model",
+      "description": "Non-destructive edit stack, undo/redo, before/after, presets, persistence."
+    },
+    {
+      "title": "M4 Advanced tone & color",
+      "description": "Highlights/shadows, tone curve, HSL, color grading, clarity/dehaze, sharpen/NR."
+    },
+    {
+      "title": "M5 Local adjustments",
+      "description": "Linear/radial/brush/luminance masks with per-mask params."
+    },
+    {
+      "title": "M6 Library",
+      "description": "Multi-import, thumbnails, grid, EXIF, rating/flags, filters, batch export."
+    },
+    {
+      "title": "M7 RAW & color management",
+      "description": "libraw-wasm, camera profiles, ICC output, P3 display."
+    },
+    {
+      "title": "M8 AI features",
+      "description": "Subject/sky masks, denoise, auto-tone via onnxruntime-web."
+    },
+    {
+      "title": "M9 Polish & ship",
+      "description": "Shortcuts, perf, a11y, PWA/offline, landing page."
+    },
+    {
+      "title": "M10 Desktop",
+      "description": "Native desktop packaging (Tauri) for macOS/Windows/Linux, file associations, sidecar tools."
+    }
   ],
   "issues": [
     {

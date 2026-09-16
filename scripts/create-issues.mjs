@@ -2,7 +2,10 @@
 // Idempotent: skips anything whose name/title already exists. Safe to re-run.
 // Usage: node scripts/create-issues.mjs [--dry]
 import { execFileSync } from 'node:child_process';
+import console from 'node:console';
 import { readFileSync } from 'node:fs';
+import process from 'node:process';
+import { URL } from 'node:url';
 
 const DRY = process.argv.includes('--dry');
 const spec = JSON.parse(readFileSync(new URL('./issues.json', import.meta.url), 'utf8'));
