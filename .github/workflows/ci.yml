@@ -26,7 +26,11 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint, typecheck and unit tests
+      # GPU tests (*.gl.test.ts) run in real headless Chromium — see docs/adr/003.
+      - name: Install Chromium for GL tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Lint, typecheck, unit and GL tests
         run: npm run check
 
       - name: Formatting

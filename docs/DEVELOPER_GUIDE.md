@@ -158,7 +158,7 @@ Performance rules:
 - TypeScript strict. No `any` without a comment.
 - Immutable updates everywhere in `edits/` and `store/`.
 - Functions < 50 lines, files < 400 lines. Split before you exceed.
-- Every non-trivial function in `engine/` and `edits/` gets a unit test. Shaders get a "golden pixel" test: render a 4×4 known texture, read back pixels, assert values ±1/255.
+- Every non-trivial function in `engine/` and `edits/` gets a unit test. Shaders get a "golden pixel" test: render a 4×4 known texture, read back pixels, assert values ±1/255. GPU tests go in `*.gl.test.ts` and run in real headless Chromium (Vitest `gl` project, ADR-003); see `src/engine/engine.gl.test.ts` for the helpers and pattern.
 - Name booleans `isX/hasX/canX`. Constants `UPPER_SNAKE`.
 - No `console.log` in committed code.
 - Commit messages: `type: why` (feat/fix/refactor/docs/test/chore). One commit per verified working unit.
