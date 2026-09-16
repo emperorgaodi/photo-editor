@@ -190,7 +190,9 @@ node scripts/create-issues.mjs   # (re)create labels, milestones, issues from sc
 
 Paste this into the new session:
 
-> Read `docs/DEVELOPER_GUIDE.md` and `docs/ROADMAP.md` in this repo. Then run `gh issue list --milestone "<current milestone>" --state open` and work on the lowest-numbered issue following section 7 of the guide. Ask me before merging or pushing to main.
+> If `HANDOFF.md` exists at the repo root, read it first and follow its resume instructions. Then read `docs/DEVELOPER_GUIDE.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`. Run `gh issue list --milestone "<current milestone>" --state open` and work on the lowest-numbered issue following section 7 of the guide. Ask me before merging or pushing to main.
+
+`HANDOFF.md` is a local, gitignored snapshot of session state — what is half-done, what is untested, environment quirks — that is not yet worth committing. It is rewritten after every unit of work. It will not exist in a fresh clone; that is expected.
 
 Everything a model needs is in the repo, not in chat history. If you learn something a future model needs, put it in this guide or an ADR — not in a chat.
 
