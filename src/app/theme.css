@@ -1,0 +1,129 @@
+/**
+ * Global theme tokens and resets.
+ *
+ * The editor is dark-only by design (v1): a neutral surround is a prerequisite
+ * for judging colour and tone, so we do not offer a light theme.
+ */
+
+:root {
+  /* Surfaces, darkest to lightest */
+  --c-canvas: #0d0d0d;
+  --c-bg: #141414;
+  --c-surface: #1c1c1c;
+  --c-surface-raised: #242424;
+  --c-border: #2e2e2e;
+  --c-border-strong: #3d3d3d;
+
+  /* Text */
+  --c-text: #e8e8e8;
+  --c-text-muted: #9a9a9a;
+  --c-text-faint: #6b6b6b;
+
+  /* Accent — used sparingly: active tool, focus ring, slider fill */
+  --c-accent: #4a9eff;
+  --c-accent-dim: #2f6fbd;
+  --c-danger: #ff5c5c;
+  --c-success: #4ec77f;
+
+  /* Spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+
+  --radius: 4px;
+  --radius-lg: 8px;
+
+  --font-ui:
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  --fs-sm: 11px;
+  --fs-base: 12px;
+  --fs-lg: 14px;
+
+  /* Layout */
+  --topbar-h: 44px;
+  --filmstrip-h: 96px;
+  --left-panel-w: 220px;
+
+  color-scheme: dark;
+}
+
+/* Touch devices need 44px hit targets, so the bars that hold them grow. */
+@media (pointer: coarse) {
+  :root {
+    --topbar-h: 52px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden; /* the app manages its own scroll regions */
+}
+
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-base);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Visible only to assistive tech. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

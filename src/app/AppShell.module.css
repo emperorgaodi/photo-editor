@@ -1,0 +1,236 @@
+.shell {
+  display: grid;
+  grid-template-areas:
+    'topbar topbar topbar'
+    'left   center right'
+    'film   film   film';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--c-bg);
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-inline: var(--s-3);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  min-width: 0;
+}
+
+.brand {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.moduleSwitch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--c-canvas);
+  border-radius: var(--radius);
+}
+
+.moduleButton {
+  padding: 4px var(--s-3);
+  border-radius: 3px;
+  color: var(--c-text-muted);
+  min-height: 28px;
+}
+
+.moduleButton:hover {
+  color: var(--c-text);
+}
+
+.moduleButton[aria-pressed='true'] {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.iconButton:hover {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.iconButton[aria-pressed='true'] {
+  color: var(--c-accent);
+}
+
+/* ---------- Panels ---------- */
+
+.leftPanel,
+.rightPanel {
+  background: var(--c-surface);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+
+.leftPanel {
+  grid-area: left;
+  width: var(--left-panel-w);
+  border-right: 1px solid var(--c-border);
+}
+
+.rightPanel {
+  grid-area: right;
+  width: var(--right-panel-w);
+  border-left: 1px solid var(--c-border);
+}
+
+.panelSection {
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.panelHeading {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+}
+
+.panelNote {
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--c-text-faint);
+  line-height: 1.4;
+}
+
+/*
+ * The resize grip is a thin hit area straddling the panel edge. It sits in the
+ * right panel's grid column and is pulled left so it overlaps the border.
+ */
+.resizeHandle {
+  grid-area: right;
+  justify-self: start;
+  width: 9px;
+  margin-left: -5px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.resizeHandle:hover,
+.resizeHandle:focus-visible {
+  background: var(--c-accent-dim);
+}
+
+/* ---------- Center ---------- */
+
+.center {
+  grid-area: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-canvas);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--s-4);
+  text-align: center;
+}
+
+.centerHint {
+  color: var(--c-text-faint);
+  max-width: 40ch;
+}
+
+/* ---------- Filmstrip ---------- */
+
+.filmstrip {
+  grid-area: film;
+  height: var(--filmstrip-h);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-inline: var(--s-3);
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
+  overflow-x: auto;
+  color: var(--c-text-faint);
+}
+
+/* ---------- Compact layout ---------- */
+
+/*
+ * Below this width the side panels float above the canvas instead of squeezing
+ * it, so the image keeps a usable size on phones and narrow windows.
+ * Keep in sync with COMPACT_BREAKPOINT_PX in store/uiStore.ts.
+ */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-areas:
+      'topbar'
+      'center'
+      'film';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .leftPanel,
+  .rightPanel {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: 0;
+    z-index: 10;
+    width: min(85vw, 320px);
+    box-shadow: 0 0 24px rgb(0 0 0 / 55%);
+  }
+
+  .leftPanel {
+    left: 0;
+  }
+
+  .rightPanel {
+    right: 0;
+  }
+
+  .resizeHandle {
+    display: none;
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset: var(--topbar-h) 0 0;
+  z-index: 9;
+  background: rgb(0 0 0 / 45%);
+  border: none;
+}
+
+/* Touch devices need 44px targets; --topbar-h grows to match (see theme.css). */
+@media (pointer: coarse) {
+  .moduleButton {
+    min-height: 44px;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}
