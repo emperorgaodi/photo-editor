@@ -261,3 +261,41 @@
     height: 44px;
   }
 }
+
+/* White-balance tools row: presets menu + eyedropper, above the WB sliders. */
+.wbTools {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+
+.wbPreset {
+  flex: 1;
+  min-width: 0;
+  padding: 4px var(--s-2);
+  min-height: 28px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  font-size: var(--fs-base);
+}
+
+.wbEyedropper {
+  padding: 4px var(--s-3);
+  min-height: 28px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.wbEyedropper:hover {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.wbEyedropper[aria-pressed='true'] {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}

@@ -8,9 +8,11 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
+import { neutralizingWhiteBalance } from '@/edits/whiteBalance';
 import { Renderer, type Rgb } from '@/engine/renderer';
-import type { Size } from '@/engine/view';
+import { imagePointAt, type Size } from '@/engine/view';
 import { useEditStore } from '@/store/editStore';
+import { useToolStore } from '@/store/toolStore';
 import { useViewStore } from '@/store/viewStore';
 
 export interface ViewportProps {
@@ -55,10 +57,12 @@ function observeDevicePixels(observer: ResizeObserver, element: Element): void {
 
 export function Viewport({ onRendererChange }: ViewportProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<Renderer | null>(null);
   const onRendererChangeRef = useRef(onRendererChange);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const hasImage = useViewStore((state) => state.image !== null);
+  const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -86,6 +90,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
       setError(caught instanceof Error ? caught.message : 'The GPU renderer could not start.');
       return;
     }
+    rendererRef.current = renderer;
 
     const draw = () => {
       const state = useViewStore.getState();
@@ -137,9 +142,36 @@ export function Viewport({ onRendererChange }: ViewportProps) {
       detachInput();
       resizeObserver.disconnect();
       onRendererChangeRef.current?.(null);
+      rendererRef.current = null;
       renderer.dispose();
     };
   }, []);
+
+  // White-balance eyedropper: while picking, a canvas click samples the source
+  // pixel there and sets the temperature/tint that neutralise it.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isPickingWhiteBalance) return;
+
+    const handlePick = (event: PointerEvent) => {
+      const renderer = rendererRef.current;
+      const { view, viewport, image } = useViewStore.getState();
+      if (!renderer || !image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return; // clicked the background
+      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      if (rgb) useEditStore.getState().setParams(neutralizingWhiteBalance(rgb));
+      useToolStore.getState().stopWhiteBalancePick();
+    };
+
+    canvas.addEventListener('pointerdown', handlePick);
+    return () => canvas.removeEventListener('pointerdown', handlePick);
+  }, [isPickingWhiteBalance]);
 
   return (
     <div className={styles.root}>
@@ -148,6 +180,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         className={styles.canvas}
         data-has-image={hasImage}
         data-dragging={isDragging}
+        data-picking={isPickingWhiteBalance}
         aria-label="Photo"
         role="img"
       />

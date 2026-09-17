@@ -19,6 +19,8 @@ export interface StandardPasses {
   readonly linearToSrgb: Pass;
   /** Exposure (EV) then contrast, in linear light. Reads `u_exposure`, `u_contrast`. */
   readonly exposureContrast: Pass;
+  /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
+  readonly whiteBalance: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -42,6 +44,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
       exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
+      whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {

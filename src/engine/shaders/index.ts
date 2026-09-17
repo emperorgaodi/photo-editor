@@ -4,6 +4,7 @@ import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
+import whiteBalanceFrag from '@/engine/shaders/white_balance.frag?raw';
 
 export const SHADERS = {
   fullscreenVert,
@@ -11,4 +12,5 @@ export const SHADERS = {
   srgbToLinearFrag,
   linearToSrgbFrag,
   exposureContrastFrag,
+  whiteBalanceFrag,
 } as const;

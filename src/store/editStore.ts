@@ -16,6 +16,8 @@ interface EditState {
   params: EditParams;
   /** Sets one field, clamped to its range. */
   setParam: (key: EditKey, value: number) => void;
+  /** Sets several fields at once (presets, eyedropper), each clamped. One update. */
+  setParams: (partial: Partial<EditParams>) => void;
   /** Restores every field to its default. */
   reset: () => void;
 }
@@ -25,5 +27,14 @@ export const useEditStore = create<EditState>()((set) => ({
   params: createDefaultEdits(false),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
+  setParams: (partial) =>
+    set((state) => {
+      const next = { ...state.params };
+      for (const key of Object.keys(partial) as EditKey[]) {
+        const value = partial[key];
+        if (value !== undefined) next[key] = clampToRange(key, value);
+      }
+      return { params: next };
+    }),
   reset: () => set({ params: createDefaultEdits(false) }),
 }));

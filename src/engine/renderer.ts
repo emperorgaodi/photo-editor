@@ -36,6 +36,13 @@ export interface RenderOptions {
 function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined): PassStep[] {
   if (!edits) return [];
   const steps: PassStep[] = [];
+  // White balance first, then exposure/contrast (ARCHITECTURE §2 pass order).
+  if (edits.temperature !== 0 || edits.tint !== 0) {
+    steps.push({
+      pass: passes.whiteBalance,
+      uniforms: { u_temperature: edits.temperature, u_tint: edits.tint },
+    });
+  }
   if (edits.exposure !== 0 || edits.contrast !== 0) {
     steps.push({
       pass: passes.exposureContrast,
@@ -268,6 +275,29 @@ export class Renderer {
     } finally {
       deleteRenderTarget(gl, target);
     }
+  }
+
+  /**
+   * Reads one pixel of the linear source (pre-adjustment) for the white-balance
+   * eyedropper. Coordinates are normalised, `(0,0)` the top-left of the image.
+   *
+   * @returns Linear RGB, or `null` if no photo is loaded or the context is lost.
+   */
+  readSourcePixel(x: number, y: number): [number, number, number] | null {
+    const resources = this.resources;
+    if (!resources || resources.context.gl.isContextLost()) return null;
+    const source = resources.source.current;
+    if (!source || !this.image) return null;
+
+    const { gl } = resources.context;
+    const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
+    const px = clamp(x * (source.width - 1), source.width - 1);
+    const py = clamp(y * (source.height - 1), source.height - 1);
+    const pixel = new Float32Array(4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, source.framebuffer);
+    gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, pixel);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return [pixel[0] ?? 0, pixel[1] ?? 0, pixel[2] ?? 0];
   }
 
   /** Frees all GPU resources and stops listening for context events. */

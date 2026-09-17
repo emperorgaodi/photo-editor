@@ -191,7 +191,7 @@ export function AppShell() {
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
-            <BasicPanel />
+            <BasicPanel renderer={renderer} />
           </aside>
         </>
       )}

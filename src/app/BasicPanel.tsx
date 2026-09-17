@@ -6,11 +6,18 @@
  * component here (ARCHITECTURE §6).
  */
 import styles from '@/app/AppShell.module.css';
+import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
+import type { Renderer } from '@/engine/renderer';
 import { useEditStore } from '@/store/editStore';
 import { Slider } from '@/ui/Slider';
 
-export function BasicPanel() {
+export interface BasicPanelProps {
+  /** Passed through to the white-balance Auto preset (samples the image). */
+  renderer: Renderer | null;
+}
+
+export function BasicPanel({ renderer }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
 
@@ -25,7 +32,10 @@ export function BasicPanel() {
           <h2 id={`${group.id}-heading`} className={styles.panelHeading}>
             {group.label}
           </h2>
-          {group.fields.map((field) => {
+          {group.id === 'whiteBalance' ? (
+            <WhiteBalanceControls fields={group.fields} renderer={renderer} />
+          ) : (
+            group.fields.map((field) => {
             const range = EDIT_RANGES[field.key];
             return (
               <Slider
@@ -40,7 +50,8 @@ export function BasicPanel() {
                 onChange={(value) => setParam(field.key, value)}
               />
             );
-          })}
+            })
+          )}
         </section>
       ))}
     </>
