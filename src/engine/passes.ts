@@ -21,6 +21,10 @@ export interface StandardPasses {
   readonly exposureContrast: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
+  /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
+  readonly whitesBlacks: Pass;
+  /** Vibrance/saturation in linear light. Reads `u_vibrance`, `u_saturation`. */
+  readonly vibranceSaturation: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -45,6 +49,8 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
       exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
+      whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
+      vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {

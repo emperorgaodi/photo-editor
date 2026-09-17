@@ -49,6 +49,18 @@ function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined):
       uniforms: { u_exposure: edits.exposure, u_contrast: edits.contrast },
     });
   }
+  if (edits.whites !== 0 || edits.blacks !== 0) {
+    steps.push({
+      pass: passes.whitesBlacks,
+      uniforms: { u_whites: edits.whites, u_blacks: edits.blacks },
+    });
+  }
+  if (edits.vibrance !== 0 || edits.saturation !== 0) {
+    steps.push({
+      pass: passes.vibranceSaturation,
+      uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation },
+    });
+  }
   return steps;
 }
 
