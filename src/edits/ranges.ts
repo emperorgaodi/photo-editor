@@ -1,0 +1,115 @@
+/**
+ * The authoritative range table for every edit parameter, transcribed from
+ * ARCHITECTURE §6. Sliders, validation and defaults all read from here, so the
+ * documented ranges and the UI cannot drift apart.
+ *
+ * Framework-free (ARCHITECTURE §1). `EDIT_RANGES` is the single source of truth;
+ * `EDIT_GROUPS` only adds display metadata (labels, formatting, panel grouping)
+ * and references the same keys.
+ */
+import type { EditKey, EditParams } from '@/edits/types';
+
+/** The numeric bounds and default for one field. */
+export interface EditRange {
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly default: number;
+}
+
+/** Display metadata for one field in a panel. */
+export interface EditFieldMeta {
+  readonly key: EditKey;
+  readonly label: string;
+  /** Formats the slider readout, e.g. `+0.50`. */
+  readonly format: (value: number) => string;
+}
+
+/** A labelled group of fields, one panel section. */
+export interface EditGroup {
+  readonly id: string;
+  readonly label: string;
+  readonly fields: readonly EditFieldMeta[];
+}
+
+/** Signed readout with `decimals` places, e.g. `+3`, `-1.50`, `0`. */
+const signed =
+  (decimals: number) =>
+  (value: number): string =>
+    `${value > 0 ? '+' : ''}${value.toFixed(decimals)}`;
+
+/**
+ * Bounds + defaults for every field. Typed as a full record, so leaving a field
+ * out is a compile error — the table can never fall behind `EditParams`.
+ */
+export const EDIT_RANGES: Record<EditKey, EditRange> = {
+  temperature: { min: -100, max: 100, step: 1, default: 0 },
+  tint: { min: -100, max: 100, step: 1, default: 0 },
+  exposure: { min: -5, max: 5, step: 0.05, default: 0 },
+  contrast: { min: -100, max: 100, step: 1, default: 0 },
+  highlights: { min: -100, max: 100, step: 1, default: 0 },
+  shadows: { min: -100, max: 100, step: 1, default: 0 },
+  whites: { min: -100, max: 100, step: 1, default: 0 },
+  blacks: { min: -100, max: 100, step: 1, default: 0 },
+  texture: { min: -100, max: 100, step: 1, default: 0 },
+  clarity: { min: -100, max: 100, step: 1, default: 0 },
+  dehaze: { min: -100, max: 100, step: 1, default: 0 },
+  vibrance: { min: -100, max: 100, step: 1, default: 0 },
+  saturation: { min: -100, max: 100, step: 1, default: 0 },
+};
+
+/** Panel layout: which fields appear, in which section, with what labels. */
+export const EDIT_GROUPS: readonly EditGroup[] = [
+  {
+    id: 'whiteBalance',
+    label: 'White balance',
+    fields: [
+      { key: 'temperature', label: 'Temperature', format: signed(0) },
+      { key: 'tint', label: 'Tint', format: signed(0) },
+    ],
+  },
+  {
+    id: 'tone',
+    label: 'Tone',
+    fields: [
+      { key: 'exposure', label: 'Exposure', format: signed(2) },
+      { key: 'contrast', label: 'Contrast', format: signed(0) },
+      { key: 'highlights', label: 'Highlights', format: signed(0) },
+      { key: 'shadows', label: 'Shadows', format: signed(0) },
+      { key: 'whites', label: 'Whites', format: signed(0) },
+      { key: 'blacks', label: 'Blacks', format: signed(0) },
+    ],
+  },
+  {
+    id: 'presence',
+    label: 'Presence',
+    fields: [
+      { key: 'texture', label: 'Texture', format: signed(0) },
+      { key: 'clarity', label: 'Clarity', format: signed(0) },
+      { key: 'dehaze', label: 'Dehaze', format: signed(0) },
+      { key: 'vibrance', label: 'Vibrance', format: signed(0) },
+      { key: 'saturation', label: 'Saturation', format: signed(0) },
+    ],
+  },
+];
+
+/** Every field key. */
+export const EDIT_KEYS = Object.keys(EDIT_RANGES) as EditKey[];
+
+/** Clamps a value to its field's bounds; validation at the store boundary. */
+export function clampToRange(key: EditKey, value: number): number {
+  const { min, max } = EDIT_RANGES[key];
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * A fresh set of default edits.
+ *
+ * @param _isRaw Reserved: RAW files get non-zero detail defaults (sharpen, colour
+ *   noise) once the Detail panel lands; the Basic fields here are 0 either way.
+ */
+export function createDefaultEdits(_isRaw: boolean): EditParams {
+  const params = {} as EditParams;
+  for (const key of EDIT_KEYS) params[key] = EDIT_RANGES[key].default;
+  return params;
+}

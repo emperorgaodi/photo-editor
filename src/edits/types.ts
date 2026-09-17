@@ -1,0 +1,45 @@
+/**
+ * The edit model: the parameters that describe how a photo is adjusted.
+ *
+ * Framework-free (ARCHITECTURE §1): no React, no store, no engine imports. This
+ * is the shared vocabulary the panels, the store and the render passes agree on.
+ *
+ * Scope note: only the M2 Basic panel fields exist here (white balance, tone,
+ * presence). Later milestones extend `EditParams` with detail, effects, tone
+ * curve, HSL, grading, geometry and look — each with its own ranges entry and
+ * panel. Serialization fills any gap on load via `{ ...createDefaultEdits(), ... }`
+ * (ARCHITECTURE §7), so growing this type needs no migration.
+ */
+
+/** Every adjustable scalar the current pipeline understands. */
+export interface EditParams {
+  /** White balance: normalised blue↔yellow, 0 = as-shot. */
+  temperature: number;
+  /** White balance: green↔magenta. */
+  tint: number;
+  /** Exposure in stops (EV). */
+  exposure: number;
+  /** Sigmoid contrast about 0.18 linear grey. */
+  contrast: number;
+  /** Guide-weighted upper tones. */
+  highlights: number;
+  /** Guide-weighted lower tones. */
+  shadows: number;
+  /** Soft-knee remap of the top of the range. */
+  whites: number;
+  /** Soft-knee remap of the bottom of the range. */
+  blacks: number;
+  /** Fine-detail unsharp mask. */
+  texture: number;
+  /** Large-radius, midtone-weighted local contrast. */
+  clarity: number;
+  /** Dark-channel-prior haze removal. */
+  dehaze: number;
+  /** Saturation weighted toward less-saturated pixels, protecting skin. */
+  vibrance: number;
+  /** Global saturation. */
+  saturation: number;
+}
+
+/** A key naming one adjustable field. */
+export type EditKey = keyof EditParams;

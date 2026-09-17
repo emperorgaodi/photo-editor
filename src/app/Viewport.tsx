@@ -10,6 +10,7 @@ import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
 import { Renderer, type Rgb } from '@/engine/renderer';
 import type { Size } from '@/engine/view';
+import { useEditStore } from '@/store/editStore';
 import { useViewStore } from '@/store/viewStore';
 
 export interface ViewportProps {
@@ -112,7 +113,9 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     });
     observeDevicePixels(resizeObserver, canvas);
 
-    const unsubscribe = useViewStore.subscribe(scheduleDraw);
+    // View changes (zoom/pan) and edit changes both trigger a coalesced redraw.
+    const unsubscribeView = useViewStore.subscribe(scheduleDraw);
+    const unsubscribeEdit = useEditStore.subscribe(scheduleDraw);
     const store = useViewStore.getState();
     const detachInput = attachViewInput(canvas, {
       zoomAt: store.zoomAt,
@@ -126,7 +129,8 @@ export function Viewport({ onRendererChange }: ViewportProps) {
 
     return () => {
       cancelAnimationFrame(frame);
-      unsubscribe();
+      unsubscribeView();
+      unsubscribeEdit();
       detachInput();
       resizeObserver.disconnect();
       onRendererChangeRef.current?.(null);

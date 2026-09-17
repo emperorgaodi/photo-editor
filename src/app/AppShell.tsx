@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { BasicPanelStub } from '@/app/BasicPanelStub';
+import { BasicPanel } from '@/app/BasicPanel';
 import { ExportDialog } from '@/app/ExportDialog';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
@@ -191,7 +191,7 @@ export function AppShell() {
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
-            <BasicPanelStub />
+            <BasicPanel />
           </aside>
         </>
       )}
