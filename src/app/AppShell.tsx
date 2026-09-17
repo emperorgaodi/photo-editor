@@ -13,6 +13,7 @@ import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
+import { PresetsPanel } from '@/app/PresetsPanel';
 import { PhotoOpener } from '@/app/PhotoOpener';
 import { isModKey } from '@/app/platform';
 import { isEditableTarget } from '@/app/viewInput';
@@ -208,12 +209,7 @@ export function AppShell() {
             </h2>
             <p className={styles.panelNote}>Zoom preview arrives with the viewport in M1.</p>
           </section>
-          <section className={styles.panelSection} aria-labelledby="presets-heading">
-            <h2 id="presets-heading" className={styles.panelHeading}>
-              Presets
-            </h2>
-            <p className={styles.panelNote}>Built-in and saved presets arrive in M3.</p>
-          </section>
+          <PresetsPanel />
         </aside>
       )}
 
