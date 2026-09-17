@@ -1,0 +1,197 @@
+/**
+ * The Export dialog: pick a format, quality (JPEG only) and an optional
+ * long-edge cap, then save the rendered photo at full resolution.
+ *
+ * A modal over the app. Reads the current frame straight off the GPU via
+ * `renderer.readImage()`, so the export reflects the edited image, never the
+ * on-screen zoom (ARCHITECTURE §5 — offscreen targets ignore the view).
+ *
+ * All user-facing wording here is draft copy awaiting the owner's approval.
+ */
+import { useEffect, useRef, useState } from 'react';
+import styles from '@/app/ExportDialog.module.css';
+import type { Renderer } from '@/engine/renderer';
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  downloadBlob,
+  encodeImage,
+  exportFileName,
+  resizeImageData,
+  type ExportFormat,
+} from '@/io/export';
+
+/** The slice of the renderer the dialog needs. */
+export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize'>;
+
+export interface ExportDialogProps {
+  renderer: ExportRenderer;
+  /** Name of the photo on screen, used to name the download. */
+  fileName: string | null;
+  onClose: () => void;
+}
+
+const TITLE_ID = 'export-dialog-title';
+/** JPEG below this looks visibly degraded; full quality is the top of the range. */
+const MIN_QUALITY = 0.5;
+const QUALITY_STEP = 0.01;
+
+export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_OPTIONS.format);
+  const [quality, setQuality] = useState(DEFAULT_EXPORT_OPTIONS.quality);
+  const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(false);
+  const imageLongEdge = longEdgeOf(renderer.imageSize);
+  const [longEdge, setLongEdge] = useState(imageLongEdge);
+  const [isExporting, setIsExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Move focus into the modal on open and restore it to the opener on close.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => previouslyFocused?.focus?.();
+  }, []);
+
+  async function handleExport(): Promise<void> {
+    setIsExporting(true);
+    setError(null);
+    try {
+      const image = renderer.readImage();
+      const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
+      const blob = await encodeImage(sized, { format, quality });
+      downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
+      onClose();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The photo could not be exported.');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent): void {
+    if (event.key === 'Escape' && !isExporting) onClose();
+  }
+
+  return (
+    <div className={styles.backdrop} onClick={() => !isExporting && onClose()}>
+      <div
+        ref={dialogRef}
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={TITLE_ID}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id={TITLE_ID} className={styles.title}>
+          Export photo
+        </h2>
+
+        <fieldset className={styles.field}>
+          <legend className={styles.legend}>Format</legend>
+          <div className={styles.formatRow}>
+            <label className={styles.radio}>
+              <input
+                type="radio"
+                name="export-format"
+                checked={format === 'jpeg'}
+                onChange={() => setFormat('jpeg')}
+              />
+              JPEG
+            </label>
+            <label className={styles.radio}>
+              <input
+                type="radio"
+                name="export-format"
+                checked={format === 'png'}
+                onChange={() => setFormat('png')}
+              />
+              PNG
+            </label>
+          </div>
+        </fieldset>
+
+        {format === 'jpeg' && (
+          <div className={styles.field}>
+            <label className={styles.rowLabel} htmlFor="export-quality">
+              <span>Quality</span>
+              <span className={styles.value}>{Math.round(quality * 100)}%</span>
+            </label>
+            <input
+              id="export-quality"
+              type="range"
+              min={MIN_QUALITY}
+              max={1}
+              step={QUALITY_STEP}
+              value={quality}
+              onChange={(event) => setQuality(Number(event.target.value))}
+            />
+          </div>
+        )}
+
+        <div className={styles.field}>
+          <label className={styles.radio}>
+            <input
+              type="checkbox"
+              checked={isLongEdgeLimited}
+              onChange={(event) => setIsLongEdgeLimited(event.target.checked)}
+            />
+            Limit long edge
+          </label>
+          {isLongEdgeLimited && (
+            <label className={styles.rowLabel} htmlFor="export-long-edge">
+              <input
+                id="export-long-edge"
+                type="number"
+                className={styles.number}
+                min={1}
+                max={imageLongEdge}
+                value={longEdge}
+                onChange={(event) => setLongEdge(clampLongEdge(event.target.value, imageLongEdge))}
+              />
+              <span className={styles.value}>px</span>
+            </label>
+          )}
+        </div>
+
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={onClose}
+            disabled={isExporting}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => void handleExport()}
+            disabled={isExporting}
+          >
+            {isExporting ? 'Exporting…' : 'Export'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Longest side of a photo, or a sensible default when its size is unknown. */
+function longEdgeOf(size: { width: number; height: number } | null): number {
+  return size ? Math.max(size.width, size.height) : 2048;
+}
+
+/** Keeps the typed long edge a whole number within 1..max. */
+function clampLongEdge(raw: string, max: number): number {
+  const value = Math.round(Number(raw));
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(max, Math.max(1, value));
+}

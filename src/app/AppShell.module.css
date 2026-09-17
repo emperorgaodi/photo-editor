@@ -58,6 +58,24 @@
   color: var(--c-text);
 }
 
+.textButton {
+  padding: 4px var(--s-3);
+  min-height: 28px;
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.textButton:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.textButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .iconButton {
   display: inline-flex;
   align-items: center;
@@ -231,6 +249,10 @@
 /* Touch devices need 44px targets; --topbar-h grows to match (see theme.css). */
 @media (pointer: coarse) {
   .moduleButton {
+    min-height: 44px;
+  }
+
+  .textButton {
     min-height: 44px;
   }
 

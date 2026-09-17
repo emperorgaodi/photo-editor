@@ -10,7 +10,7 @@ import {
   testPattern,
 } from '@/engine/glTestUtils';
 import { Renderer } from '@/engine/renderer';
-import { encodeImage, exportFileName } from '@/io/export';
+import { encodeImage, exportFileName, resizeImageData } from '@/io/export';
 
 afterEach(releaseTestResources);
 
@@ -68,6 +68,18 @@ describe('export', () => {
 
   test('readImage refuses when no photo is loaded', () => {
     expect(() => createRenderer().readImage()).toThrow(/no photo/);
+  });
+
+  test('resizeImageData caps the long edge and keeps the aspect ratio', () => {
+    const image = new ImageData(new Uint8ClampedArray(8 * 4 * 4), 8, 4);
+    const resized = resizeImageData(image, 4);
+    expect([resized.width, resized.height]).toEqual([4, 2]);
+  });
+
+  test('resizeImageData returns the input untouched when it already fits', () => {
+    const image = new ImageData(new Uint8ClampedArray(4 * 4 * 4), 4, 4);
+    expect(resizeImageData(image, 8)).toBe(image);
+    expect(resizeImageData(image, 0)).toBe(image);
   });
 
   test('exportFileName swaps or adds the extension', () => {

@@ -58,6 +58,45 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
   return blob;
 }
 
+/**
+ * Downscales pixels so the longest edge is at most `maxLongEdge`, keeping the
+ * aspect ratio. Returns the input untouched when it already fits or the cap is
+ * not positive. Never upscales — exporting larger than the source only invents
+ * detail. Uses two DOM canvases (source, then a high-quality scaled draw).
+ *
+ * @throws {Error} If the browser cannot provide a 2D context.
+ */
+export function resizeImageData(image: ImageData, maxLongEdge: number): ImageData {
+  const longEdge = Math.max(image.width, image.height);
+  if (maxLongEdge <= 0 || longEdge <= maxLongEdge) return image;
+
+  const scale = maxLongEdge / longEdge;
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+
+  const source = document.createElement('canvas');
+  source.width = image.width;
+  source.height = image.height;
+  const sourceContext = source.getContext('2d');
+  if (!sourceContext) throw new Error('This browser cannot resize images.');
+  sourceContext.putImageData(image, 0, 0);
+
+  const target = document.createElement('canvas');
+  target.width = width;
+  target.height = height;
+  const targetContext = target.getContext('2d');
+  if (!targetContext) throw new Error('This browser cannot resize images.');
+  targetContext.imageSmoothingEnabled = true;
+  targetContext.imageSmoothingQuality = 'high';
+  targetContext.drawImage(source, 0, 0, width, height);
+  const resized = targetContext.getImageData(0, 0, width, height);
+
+  // Release both backing stores now rather than at garbage collection.
+  source.width = source.height = 0;
+  target.width = target.height = 0;
+  return resized;
+}
+
 /** Saves a blob through the browser's normal download flow. */
 export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

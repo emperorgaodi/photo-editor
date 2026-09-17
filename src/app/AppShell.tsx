@@ -4,14 +4,17 @@
  * Owns layout only. Module content is rendered by the Library and Develop
  * features; this file must not accumulate editing logic.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanelStub } from '@/app/BasicPanelStub';
+import { ExportDialog } from '@/app/ExportDialog';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PhotoOpener } from '@/app/PhotoOpener';
+import { isModKey } from '@/app/platform';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { Viewport } from '@/app/Viewport';
+import type { Renderer } from '@/engine/renderer';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
@@ -42,6 +45,30 @@ export function AppShell() {
   );
   // The loader recreates its decoder on demand, so StrictMode's mount/unmount/mount is safe.
   useEffect(() => () => photoLoader.dispose(), [photoLoader]);
+
+  const [renderer, setRenderer] = useState<Renderer | null>(null);
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const hasImage = useViewStore((state) => state.image !== null);
+  const fileName = usePhotoStore((state) => state.fileName);
+
+  // The loader still owns the renderer for re-uploads; export also needs it to read pixels.
+  const handleRendererChange = useCallback(
+    (next: Renderer | null) => {
+      photoLoader.attachRenderer(next);
+      setRenderer(next);
+    },
+    [photoLoader],
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isModKey(event) || event.key.toLowerCase() !== 'e') return;
+      event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
+      if (useViewStore.getState().image !== null) setIsExportOpen(true);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const isCompact = useMediaQuery(`(max-width: ${COMPACT_BREAKPOINT_PX}px)`);
 
@@ -87,6 +114,14 @@ export function AppShell() {
         <div className={styles.spacer} />
         <button
           type="button"
+          className={styles.textButton}
+          onClick={() => setIsExportOpen(true)}
+          disabled={!hasImage}
+        >
+          Export
+        </button>
+        <button
+          type="button"
           className={styles.iconButton}
           aria-pressed={isFilmstripOpen}
           aria-label="Toggle filmstrip"
@@ -125,7 +160,7 @@ export function AppShell() {
       <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
         {module === 'develop' ? (
           <>
-            <Viewport onRendererChange={photoLoader.attachRenderer} />
+            <Viewport onRendererChange={handleRendererChange} />
             <PhotoOpener loader={photoLoader} />
           </>
         ) : (
@@ -155,6 +190,14 @@ export function AppShell() {
         <footer className={styles.filmstrip} aria-label="Filmstrip">
           <span>Imported photos appear here in M6.</span>
         </footer>
+      )}
+
+      {isExportOpen && renderer && hasImage && (
+        <ExportDialog
+          renderer={renderer}
+          fileName={fileName}
+          onClose={() => setIsExportOpen(false)}
+        />
       )}
     </div>
   );
