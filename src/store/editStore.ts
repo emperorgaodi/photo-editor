@@ -16,6 +16,7 @@ import {
   pushHistory,
   redoHistory,
   undoHistory,
+  type EditSnapshot,
   type History,
 } from '@/edits/history';
 import { clampToRange, createDefaultEdits } from '@/edits/ranges';
@@ -46,6 +47,14 @@ interface EditState {
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
   reset: () => void;
+  /** Resets everything to defaults and records it as one undo step. */
+  resetAll: () => void;
+  /** The last copied settings, or null. */
+  clipboard: EditSnapshot | null;
+  /** Copies the current params + geometry for pasting onto another photo. */
+  copySettings: () => void;
+  /** Applies the copied settings (if any) as one undo step. */
+  pasteSettings: () => void;
   /** Records the current state as an undo step. `key` coalesces repeats of one control. */
   commit: (label: string, key?: string | null) => void;
   /** Steps back/forward through history, restoring that snapshot. */
@@ -82,6 +91,34 @@ export const useEditStore = create<EditState>()((set) => ({
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
   resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
   reset: () => set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY }),
+  resetAll: () =>
+    set((state) => {
+      const params = createDefaultEdits(false);
+      const geometry = IDENTITY_GEOMETRY;
+      return {
+        params,
+        geometry,
+        history: pushHistory(state.history, { params, geometry }, 'Reset all', null, Date.now()),
+      };
+    }),
+  clipboard: null,
+  copySettings: () => set((state) => ({ clipboard: { params: state.params, geometry: state.geometry } })),
+  pasteSettings: () =>
+    set((state) => {
+      if (!state.clipboard) return state;
+      const { params, geometry } = state.clipboard;
+      return {
+        params,
+        geometry,
+        history: pushHistory(
+          state.history,
+          { params, geometry },
+          'Paste settings',
+          null,
+          Date.now(),
+        ),
+      };
+    }),
   commit: (label, key = null) =>
     set((state) => ({
       history: pushHistory(

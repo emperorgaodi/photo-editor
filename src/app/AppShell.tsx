@@ -96,6 +96,16 @@ export function AppShell() {
         useEditStore.getState().redo();
         return;
       }
+      if (isModKey(event) && event.shiftKey && key === 'c') {
+        event.preventDefault();
+        if (useViewStore.getState().image !== null) useEditStore.getState().copySettings();
+        return;
+      }
+      if (isModKey(event) && event.shiftKey && key === 'v') {
+        event.preventDefault();
+        if (useViewStore.getState().image !== null) useEditStore.getState().pasteSettings();
+        return;
+      }
       if (isModKey(event) && key === 'e') {
         event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
         if (useViewStore.getState().image !== null) setIsExportOpen(true);

@@ -21,6 +21,7 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
   const commit = useEditStore((state) => state.commit);
+  const resetAll = useEditStore((state) => state.resetAll);
 
   return (
     <>
@@ -56,6 +57,11 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
           )}
         </section>
       ))}
+      <section className={styles.panelSection}>
+        <button type="button" className={styles.textButton} onClick={resetAll}>
+          Reset all
+        </button>
+      </section>
     </>
   );
 }

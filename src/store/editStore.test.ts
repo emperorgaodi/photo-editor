@@ -44,3 +44,34 @@ describe('editStore.setParam', () => {
     );
   });
 });
+
+describe('editStore copy/paste and resetAll', () => {
+  test('copy then paste restores the copied settings', () => {
+    useEditStore.getState().setParam('exposure', 1.5);
+    useEditStore.getState().copySettings();
+    useEditStore.getState().reset();
+    expect(useEditStore.getState().params.exposure).toBe(0);
+
+    useEditStore.getState().pasteSettings();
+    expect(useEditStore.getState().params.exposure).toBe(1.5);
+    // Paste is one undo step.
+    const history = useEditStore.getState().history;
+    expect(history.entries[history.index]?.label).toBe('Paste settings');
+  });
+
+  test('paste with an empty clipboard is a no-op', () => {
+    useEditStore.setState({ clipboard: null });
+    useEditStore.getState().setParam('exposure', 0.5);
+    const before = useEditStore.getState().params;
+    useEditStore.getState().pasteSettings();
+    expect(useEditStore.getState().params).toBe(before);
+  });
+
+  test('resetAll restores defaults and records one step', () => {
+    useEditStore.getState().setParam('contrast', 40);
+    useEditStore.getState().resetAll();
+    expect(useEditStore.getState().params.contrast).toBe(0);
+    const history = useEditStore.getState().history;
+    expect(history.entries[history.index]?.label).toBe('Reset all');
+  });
+});
