@@ -199,3 +199,68 @@ describe('Renderer', () => {
     expectBytesClose(readCanvas(), testPattern(IMAGE_SIZE));
   });
 });
+
+/** A bitmap filled with a single RGBA colour. */
+async function solidBitmap(
+  rgba: readonly [number, number, number, number],
+  size = IMAGE_SIZE,
+): Promise<ImageBitmap> {
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let i = 0; i < data.length; i += 4) data.set(rgba, i);
+  const bitmap = await createImageBitmap(new ImageData(data, size, size));
+  onCleanup(() => bitmap.close());
+  return bitmap;
+}
+
+describe('readHistogramSample', () => {
+  test('returns null when no photo is loaded', () => {
+    const { renderer } = createCanvasRenderer(4, 4);
+    expect(renderer.readHistogramSample()).toBeNull();
+  });
+
+  test('reads the encoded photo back so a white image bins to 255', async () => {
+    const { renderer } = createCanvasRenderer(4, 4);
+    renderer.setImage('white', await solidBitmap([255, 255, 255, 255]));
+
+    const sample = renderer.readHistogramSample();
+
+    expect(sample).not.toBeNull();
+    if (!sample) return;
+    for (let i = 0; i < sample.data.length; i += 4) {
+      expect(Array.from(sample.data.subarray(i, i + 3))).toEqual([255, 255, 255]);
+    }
+  });
+});
+
+describe('clipping overlay', () => {
+  test('paints blown highlights red', async () => {
+    const { renderer, readCanvas } = createCanvasRenderer(IMAGE_SIZE, IMAGE_SIZE);
+    renderer.setImage('white', await solidBitmap([255, 255, 255, 255]));
+
+    renderer.render(view(1), BACKGROUND, { showClipping: true });
+
+    for (const pixel of everyPixel(readCanvas(), IMAGE_SIZE, IMAGE_SIZE))
+      expect(pixel).toEqual([255, 0, 0, 255]);
+  });
+
+  test('paints crushed shadows blue', async () => {
+    const { renderer, readCanvas } = createCanvasRenderer(IMAGE_SIZE, IMAGE_SIZE);
+    renderer.setImage('black', await solidBitmap([0, 0, 0, 255]));
+
+    renderer.render(view(1), BACKGROUND, { showClipping: true });
+
+    for (const pixel of everyPixel(readCanvas(), IMAGE_SIZE, IMAGE_SIZE))
+      expect(pixel).toEqual([0, 0, 255, 255]);
+  });
+
+  test('leaves pixels untouched when clipping is off (uniform does not leak)', async () => {
+    const { renderer, readCanvas } = createCanvasRenderer(IMAGE_SIZE, IMAGE_SIZE);
+    renderer.setImage('white', await solidBitmap([255, 255, 255, 255]));
+
+    renderer.render(view(1), BACKGROUND, { showClipping: true });
+    renderer.render(view(1), BACKGROUND, { showClipping: false });
+
+    for (const pixel of everyPixel(readCanvas(), IMAGE_SIZE, IMAGE_SIZE))
+      expect(pixel).toEqual([255, 255, 255, 255]);
+  });
+});

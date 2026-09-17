@@ -21,7 +21,8 @@ const TOGGLE_ZOOM_KEY = 'z';
 const PRIMARY_MOUSE_BUTTON = 0;
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
-function isEditableTarget(target: EventTarget | null): boolean {
+/** Whether the event target is a text field, so single-key shortcuts should be ignored. */
+export function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement && (target.isContentEditable || EDITABLE_TAGS.has(target.tagName))
   );

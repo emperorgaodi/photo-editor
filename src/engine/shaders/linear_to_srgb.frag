@@ -13,8 +13,14 @@ uniform sampler2D u_input;
 uniform float u_ditherAmount;
 // Shown where the view extends past the image. Already sRGB-encoded.
 uniform vec3 u_background;
+// When true, paint blown highlights red and crushed shadows blue (clipping preview).
+uniform bool u_showClipping;
 in vec2 v_uv;
 out vec4 outColor;
+
+// Solid markers for clipped channels; a deliberate override, never dithered.
+const vec3 CLIP_HIGHLIGHT = vec3(1.0, 0.0, 0.0);
+const vec3 CLIP_SHADOW = vec3(0.0, 0.0, 1.0);
 
 vec3 encodeSrgb(vec3 linear) {
   vec3 c = max(linear, 0.0);
@@ -44,5 +50,10 @@ void main() {
   }
   vec4 color = texture(u_input, v_uv);
   vec3 encoded = encodeSrgb(color.rgb) + bayer4(gl_FragCoord.xy) * u_ditherAmount;
+  // Clipping reads the linear value: >= 1 is blown, <= 0 is crushed, per channel.
+  if (u_showClipping) {
+    if (any(greaterThanEqual(color.rgb, vec3(1.0)))) encoded = CLIP_HIGHLIGHT;
+    else if (any(lessThanEqual(color.rgb, vec3(0.0)))) encoded = CLIP_SHADOW;
+  }
   outColor = vec4(encoded, color.a);
 }

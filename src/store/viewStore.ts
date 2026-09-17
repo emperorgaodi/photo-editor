@@ -20,6 +20,10 @@ interface ViewState {
   /** Loaded photo size in source pixels, or `null` when nothing is open. */
   image: Size | null;
   view: View;
+  /** Whether the canvas paints clipped highlights/shadows (toggled with `J`). */
+  isClippingShown: boolean;
+  /** Toggles the clipping overlay. The renderer reads this on the next draw. */
+  toggleClipping: () => void;
   /** Updates the canvas size; re-fits in fit mode, otherwise keeps the view in bounds. */
   setViewportSize: (viewport: Size) => void;
   /** Sets the photo size and fits it, or resets when `null`. */
@@ -41,6 +45,9 @@ export const useViewStore = create<ViewState>()((set) => {
     viewport: EMPTY_SIZE,
     image: null,
     view: INITIAL_VIEW,
+    isClippingShown: false,
+
+    toggleClipping: () => set((state) => ({ isClippingShown: !state.isClippingShown })),
 
     setViewportSize: (viewport) =>
       set((state) => {

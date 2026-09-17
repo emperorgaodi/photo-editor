@@ -1,0 +1,98 @@
+/**
+ * The live RGB histogram panel.
+ *
+ * The GPU downsamples the current frame (`Renderer.readHistogramSample`), this
+ * bins it (`computeHistogram`) and paints the three channels with additive
+ * blending on a 2D canvas. It resamples when the displayed photo changes.
+ *
+ * ponytail: no edit pipeline exists yet, so the only thing that changes the image
+ * is opening a new one — resampling keys on that. When M2 adds live slider edits,
+ * add a ~15fps throttled resample on parameter change (issue #12 task).
+ */
+import { useEffect, useRef } from 'react';
+import styles from '@/ui/Histogram.module.css';
+import {
+  computeHistogram,
+  HISTOGRAM_BINS,
+  peakCount,
+  type HistogramBins,
+} from '@/ui/histogramMath';
+import type { Renderer } from '@/engine/renderer';
+import { usePhotoStore } from '@/store/photoStore';
+import { useViewStore } from '@/store/viewStore';
+
+/** Drawing resolution: one column per bin; CSS stretches it to the panel width. */
+const CANVAS_WIDTH = HISTOGRAM_BINS;
+const CANVAS_HEIGHT = 120;
+
+/** Additive channel fills; overlaps brighten toward white where channels agree. */
+const CHANNELS: readonly { key: keyof HistogramBins; style: string }[] = [
+  { key: 'r', style: 'rgba(255, 70, 70, 0.72)' },
+  { key: 'g', style: 'rgba(70, 220, 90, 0.72)' },
+  { key: 'b', style: 'rgba(90, 130, 255, 0.72)' },
+];
+
+function drawHistogram(canvas: HTMLCanvasElement, bins: HistogramBins): void {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  const peak = peakCount(bins);
+  if (peak === 0) return;
+
+  context.globalCompositeOperation = 'lighter';
+  for (const { key, style } of CHANNELS) {
+    const counts = bins[key];
+    context.fillStyle = style;
+    for (let x = 0; x < HISTOGRAM_BINS; x++) {
+      const height = ((counts[x] as number) / peak) * CANVAS_HEIGHT;
+      if (height > 0) context.fillRect(x, CANVAS_HEIGHT - height, 1, height);
+    }
+  }
+  context.globalCompositeOperation = 'source-over';
+}
+
+export interface HistogramProps {
+  /** The renderer whose current frame is sampled, or `null` before it is ready. */
+  renderer: Renderer | null;
+}
+
+export function Histogram({ renderer }: HistogramProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // `image` identity changes each time a photo loads; `fileName` covers reopening.
+  const image = useViewStore((state) => state.image);
+  const fileName = usePhotoStore((state) => state.fileName);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    if (!renderer || !image) {
+      canvas.getContext('2d')?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      return;
+    }
+
+    // Defer one frame so a just-uploaded photo is on the GPU before we read it.
+    const frame = requestAnimationFrame(() => {
+      const sample = renderer.readHistogramSample();
+      if (sample) drawHistogram(canvas, computeHistogram(sample));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [renderer, image, fileName]);
+
+  return (
+    <section className={styles.root} aria-labelledby="histogram-heading">
+      <h2 id="histogram-heading" className={styles.heading}>
+        Histogram
+      </h2>
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        role="img"
+        aria-label="RGB histogram of the current photo"
+      />
+    </section>
+  );
+}

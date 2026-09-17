@@ -12,8 +12,10 @@ import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PhotoOpener } from '@/app/PhotoOpener';
 import { isModKey } from '@/app/platform';
+import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { Viewport } from '@/app/Viewport';
+import { Histogram } from '@/ui/Histogram';
 import type { Renderer } from '@/engine/renderer';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
@@ -62,9 +64,16 @@ export function AppShell() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isModKey(event) || event.key.toLowerCase() !== 'e') return;
-      event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
-      if (useViewStore.getState().image !== null) setIsExportOpen(true);
+      const key = event.key.toLowerCase();
+      if (isModKey(event) && key === 'e') {
+        event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
+        if (useViewStore.getState().image !== null) setIsExportOpen(true);
+        return;
+      }
+      // J toggles the clipping overlay — a bare key, so ignore it while typing.
+      if (key === 'j' && !isModKey(event) && !event.altKey && !isEditableTarget(event.target)) {
+        if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -181,6 +190,7 @@ export function AppShell() {
         <>
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
+            <Histogram renderer={renderer} />
             <BasicPanelStub />
           </aside>
         </>

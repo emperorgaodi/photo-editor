@@ -15,6 +15,24 @@ import { uvTransform, type Size, type View } from '@/engine/view';
 /** An sRGB-encoded colour, each channel 0..1. */
 export type Rgb = readonly [number, number, number];
 
+/** Longest edge of the histogram sample. Small enough to bin in well under a frame. */
+const HISTOGRAM_MAX_EDGE = 256;
+
+/** Optional per-frame render settings. */
+export interface RenderOptions {
+  /** Paint blown highlights red and crushed shadows blue. */
+  showClipping?: boolean;
+}
+
+/** Largest size keeping `size`'s aspect ratio whose sides fit within `maxSide`. */
+function fitWithin(size: Size, maxSide: number): Size {
+  const scale = Math.min(1, maxSide / size.width, maxSide / size.height);
+  return {
+    width: Math.max(1, Math.floor(size.width * scale)),
+    height: Math.max(1, Math.floor(size.height * scale)),
+  };
+}
+
 export interface RendererCallbacks {
   /** The GPU context was lost; drawing is paused until it is restored. */
   onContextLost?: () => void;
@@ -115,8 +133,9 @@ export class Renderer {
    *
    * @param view Zoom and position.
    * @param background Colour around the image, sRGB-encoded.
+   * @param options Optional overlays such as clipping.
    */
-  render(view: View, background: Rgb): void {
+  render(view: View, background: Rgb, options: RenderOptions = {}): void {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return;
 
@@ -139,10 +158,49 @@ export class Renderer {
             u_ditherAmount: ditherAmountFor(null),
             u_uvTransform: uvTransform(view, viewport, this.image),
             u_background: background,
+            // Set every frame; uniforms persist per program (Pass), so leaving it
+            // unset would let a previous clipping frame leak into later renders.
+            u_showClipping: options.showClipping ?? false,
           },
         },
       ],
     });
+  }
+
+  /**
+   * Renders the photo to a small (≤256px long-edge) offscreen target and reads it
+   * back, for building a live histogram without touching the on-screen canvas.
+   * Clipping and dither are off so bins reflect the true encoded values.
+   *
+   * @returns The downsampled sRGB pixels, top row first, or `null` if no photo is loaded.
+   */
+  readHistogramSample(): ImageData | null {
+    const resources = this.resources;
+    if (!resources || resources.context.gl.isContextLost()) return null;
+    const source = resources.source.current;
+    if (!source || !this.image) return null;
+
+    const { gl } = resources.context;
+    const { width, height } = fitWithin(this.image, HISTOGRAM_MAX_EDGE);
+    const target = createRenderTarget(gl, width, height, 'rgba8');
+    try {
+      resources.pipeline.render({
+        source: source.texture,
+        width: source.width,
+        height: source.height,
+        output: target,
+        steps: [
+          {
+            pass: resources.passes.linearToSrgb,
+            uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
+          },
+        ],
+      });
+      const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
+      return new ImageData(new Uint8ClampedArray(pixels.buffer), width, height);
+    } finally {
+      deleteRenderTarget(gl, target);
+    }
   }
 
   /**
@@ -169,7 +227,11 @@ export class Renderer {
         steps: [
           {
             pass: resources.passes.linearToSrgb,
-            uniforms: { u_ditherAmount: ditherAmountFor(target), u_background: [0, 0, 0] },
+            uniforms: {
+              u_ditherAmount: ditherAmountFor(target),
+              u_background: [0, 0, 0],
+              u_showClipping: false,
+            },
           },
         ],
       });
