@@ -10,6 +10,7 @@ import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { ExportDialog } from '@/app/ExportDialog';
 import { GeometryControls } from '@/app/GeometryControls';
+import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PhotoOpener } from '@/app/PhotoOpener';
@@ -84,6 +85,17 @@ export function AppShell() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
+      if (isModKey(event) && key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) useEditStore.getState().redo();
+        else useEditStore.getState().undo();
+        return;
+      }
+      if (isModKey(event) && key === 'y') {
+        event.preventDefault(); // Windows redo alias.
+        useEditStore.getState().redo();
+        return;
+      }
       if (isModKey(event) && key === 'e') {
         event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
         if (useViewStore.getState().image !== null) setIsExportOpen(true);
@@ -219,6 +231,7 @@ export function AppShell() {
             <Histogram renderer={renderer} />
             <GeometryControls />
             <BasicPanel renderer={renderer} />
+            <HistoryPanel />
           </aside>
         </>
       )}

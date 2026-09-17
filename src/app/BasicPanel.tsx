@@ -20,6 +20,7 @@ export interface BasicPanelProps {
 export function BasicPanel({ renderer }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
+  const commit = useEditStore((state) => state.commit);
 
   return (
     <>
@@ -48,6 +49,7 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
                 defaultValue={range.default}
                 format={field.format}
                 onChange={(value) => setParam(field.key, value)}
+                onCommit={(value) => commit(`${field.label} ${field.format(value)}`, field.key)}
               />
             );
             })

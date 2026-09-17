@@ -9,15 +9,28 @@
  */
 import { create } from 'zustand';
 import { addRotation, IDENTITY_GEOMETRY, type CropRect, type Geometry } from '@/edits/geometry';
+import {
+  createHistory,
+  currentSnapshot,
+  jumpToHistory,
+  pushHistory,
+  redoHistory,
+  undoHistory,
+  type History,
+} from '@/edits/history';
 import { clampToRange, createDefaultEdits } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
+
+const INITIAL_PARAMS = createDefaultEdits(false);
 
 interface EditState {
   /** The current adjustments. Replaced wholesale on every change (immutable). */
   params: EditParams;
   /** Crop, 90° rotation and flips. Separate from `params` because crop is not a scalar. */
   geometry: Geometry;
-  /** Sets one field, clamped to its range. */
+  /** Undo/redo stack. Grows on `commit`, not on every live change. */
+  history: History;
+  /** Sets one field, clamped to its range. Live; commit on the interaction boundary. */
   setParam: (key: EditKey, value: number) => void;
   /** Sets several fields at once (presets, eyedropper), each clamped. One update. */
   setParams: (partial: Partial<EditParams>) => void;
@@ -33,12 +46,20 @@ interface EditState {
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
   reset: () => void;
+  /** Records the current state as an undo step. `key` coalesces repeats of one control. */
+  commit: (label: string, key?: string | null) => void;
+  /** Steps back/forward through history, restoring that snapshot. */
+  undo: () => void;
+  redo: () => void;
+  /** Jumps to a history entry by index. */
+  jumpTo: (index: number) => void;
 }
 
 export const useEditStore = create<EditState>()((set) => ({
   // Rendered files (JPEG/PNG) are the only inputs today; RAW defaults arrive with the decoder.
-  params: createDefaultEdits(false),
+  params: INITIAL_PARAMS,
   geometry: IDENTITY_GEOMETRY,
+  history: createHistory({ params: INITIAL_PARAMS, geometry: IDENTITY_GEOMETRY }),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
   setParams: (partial) =>
@@ -61,4 +82,32 @@ export const useEditStore = create<EditState>()((set) => ({
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
   resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
   reset: () => set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY }),
+  commit: (label, key = null) =>
+    set((state) => ({
+      history: pushHistory(
+        state.history,
+        { params: state.params, geometry: state.geometry },
+        label,
+        key,
+        Date.now(),
+      ),
+    })),
+  undo: () =>
+    set((state) => {
+      const history = undoHistory(state.history);
+      const snapshot = currentSnapshot(history);
+      return { history, params: snapshot.params, geometry: snapshot.geometry };
+    }),
+  redo: () =>
+    set((state) => {
+      const history = redoHistory(state.history);
+      const snapshot = currentSnapshot(history);
+      return { history, params: snapshot.params, geometry: snapshot.geometry };
+    }),
+  jumpTo: (index) =>
+    set((state) => {
+      const history = jumpToHistory(state.history, index);
+      const snapshot = currentSnapshot(history);
+      return { history, params: snapshot.params, geometry: snapshot.geometry };
+    }),
 }));

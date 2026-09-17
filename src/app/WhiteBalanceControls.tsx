@@ -57,6 +57,7 @@ export function WhiteBalanceControls({ fields, renderer }: WhiteBalanceControlsP
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
   const setParams = useEditStore((state) => state.setParams);
+  const commit = useEditStore((state) => state.commit);
   const isPicking = useToolStore((state) => state.isPickingWhiteBalance);
   const startPick = useToolStore((state) => state.startWhiteBalancePick);
   const stopPick = useToolStore((state) => state.stopWhiteBalancePick);
@@ -64,11 +65,17 @@ export function WhiteBalanceControls({ fields, renderer }: WhiteBalanceControlsP
   function applyPreset(name: string): void {
     if (name === AUTO) {
       const auto = autoWhiteBalance(renderer, params);
-      if (auto) setParams(auto);
+      if (auto) {
+        setParams(auto);
+        commit('White balance: Auto');
+      }
       return;
     }
     const preset = WHITE_BALANCE_PRESETS[name];
-    if (preset) setParams(preset);
+    if (preset) {
+      setParams(preset);
+      commit(`White balance: ${name}`);
+    }
   }
 
   return (
@@ -112,6 +119,7 @@ export function WhiteBalanceControls({ fields, renderer }: WhiteBalanceControlsP
             defaultValue={range.default}
             format={field.format}
             onChange={(value) => setParam(field.key, value)}
+            onCommit={(value) => commit(`${field.label} ${field.format(value)}`, field.key)}
           />
         );
       })}

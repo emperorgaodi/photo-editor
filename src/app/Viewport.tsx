@@ -167,7 +167,10 @@ export function Viewport({ onRendererChange }: ViewportProps) {
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return; // clicked the background
       const rgb = renderer.readSourcePixel(uv.x, uv.y);
-      if (rgb) useEditStore.getState().setParams(neutralizingWhiteBalance(rgb));
+      if (rgb) {
+        useEditStore.getState().setParams(neutralizingWhiteBalance(rgb));
+        useEditStore.getState().commit('White balance');
+      }
       useToolStore.getState().stopWhiteBalancePick();
     };
 

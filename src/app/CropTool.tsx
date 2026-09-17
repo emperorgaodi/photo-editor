@@ -37,6 +37,7 @@ type DragTarget = CropCorner | 'move';
 export function CropTool() {
   const image = useViewStore((state) => state.image);
   const setCrop = useEditStore((state) => state.setCrop);
+  const commit = useEditStore((state) => state.commit);
   const stopCrop = useToolStore((state) => state.stopCrop);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -67,8 +68,9 @@ export function CropTool() {
     return () => observer.disconnect();
   }, []);
 
-  function commit(): void {
+  function applyCrop(): void {
     setCrop(clampCrop(cropRef.current));
+    commit('Crop');
     stopCrop();
   }
   function cancel(): void {
@@ -81,6 +83,7 @@ export function CropTool() {
       // Read the latest crop via the ref, so the listener never goes stale.
       if (event.key === 'Enter') {
         setCrop(clampCrop(cropRef.current));
+        commit('Crop');
         stopCrop();
       } else if (event.key === 'Escape') {
         setCrop(priorCropRef.current);
@@ -89,7 +92,7 @@ export function CropTool() {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [setCrop, stopCrop]);
+  }, [setCrop, commit, stopCrop]);
 
   const imageBox =
     image && container.width > 0
@@ -170,7 +173,7 @@ export function CropTool() {
         <button type="button" className={styles.cancel} onClick={cancel}>
           Cancel
         </button>
-        <button type="button" className={styles.apply} onClick={commit}>
+        <button type="button" className={styles.apply} onClick={applyCrop}>
           Apply crop
         </button>
       </div>

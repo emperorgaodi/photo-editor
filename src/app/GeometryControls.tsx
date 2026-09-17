@@ -14,7 +14,17 @@ export function GeometryControls() {
   const toggleFlipH = useEditStore((state) => state.toggleFlipH);
   const toggleFlipV = useEditStore((state) => state.toggleFlipV);
   const resetGeometry = useEditStore((state) => state.resetGeometry);
+  const commit = useEditStore((state) => state.commit);
   const startCrop = useToolStore((state) => state.startCrop);
+
+  const rotate = (turns: number, label: string) => {
+    rotateBy(turns);
+    commit(label);
+  };
+  const flip = (toggle: () => void, label: string) => {
+    toggle();
+    commit(label);
+  };
   const canReset = !isIdentityGeometry(geometry);
   // The overlay maps 1:1 only on an upright image; rotate/flip disable Crop for now.
   const canCrop = geometry.rotate90 === 0 && !geometry.flipH && !geometry.flipV;
@@ -28,7 +38,7 @@ export function GeometryControls() {
         <button
           type="button"
           className={styles.geoButton}
-          onClick={() => rotateBy(-1)}
+          onClick={() => rotate(-1, 'Rotate left')}
           aria-label="Rotate left"
           title="Rotate left"
         >
@@ -37,7 +47,7 @@ export function GeometryControls() {
         <button
           type="button"
           className={styles.geoButton}
-          onClick={() => rotateBy(1)}
+          onClick={() => rotate(1, 'Rotate right')}
           aria-label="Rotate right"
           title="Rotate right"
         >
@@ -47,7 +57,7 @@ export function GeometryControls() {
           type="button"
           className={styles.geoButton}
           aria-pressed={geometry.flipH}
-          onClick={toggleFlipH}
+          onClick={() => flip(toggleFlipH, 'Flip horizontal')}
           aria-label="Flip horizontal"
           title="Flip horizontal"
         >
@@ -57,7 +67,7 @@ export function GeometryControls() {
           type="button"
           className={styles.geoButton}
           aria-pressed={geometry.flipV}
-          onClick={toggleFlipV}
+          onClick={() => flip(toggleFlipV, 'Flip vertical')}
           aria-label="Flip vertical"
           title="Flip vertical"
         >
@@ -66,7 +76,10 @@ export function GeometryControls() {
         <button
           type="button"
           className={styles.geoButton}
-          onClick={resetGeometry}
+          onClick={() => {
+            resetGeometry();
+            commit('Reset crop & rotate');
+          }}
           disabled={!canReset}
         >
           Reset
