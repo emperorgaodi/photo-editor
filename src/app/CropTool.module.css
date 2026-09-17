@@ -1,0 +1,100 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+}
+
+.rect {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  /* Darken everything outside the crop. */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  cursor: move;
+}
+
+.thirdV,
+.thirdH {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.thirdV {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.thirdH {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--c-accent);
+  border: 1px solid #fff;
+  border-radius: 2px;
+}
+
+.nw {
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+
+.ne {
+  right: 0;
+  top: 0;
+  transform: translate(50%, -50%);
+  cursor: nesw-resize;
+}
+
+.sw {
+  left: 0;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  cursor: nesw-resize;
+}
+
+.se {
+  right: 0;
+  bottom: 0;
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+
+.actions {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--s-2);
+}
+
+.cancel,
+.apply {
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
+  font-size: var(--fs-base);
+  border: 1px solid var(--c-border-strong);
+}
+
+.cancel {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.apply {
+  background: var(--c-accent);
+  color: #fff;
+  border-color: var(--c-accent);
+}

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
+import { CropTool } from '@/app/CropTool';
 import { ExportDialog } from '@/app/ExportDialog';
 import { GeometryControls } from '@/app/GeometryControls';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
@@ -22,6 +23,7 @@ import type { Renderer } from '@/engine/renderer';
 import type { Size } from '@/engine/view';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useEditStore } from '@/store/editStore';
+import { useToolStore } from '@/store/toolStore';
 import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
 import { usePhotoStore } from '@/store/photoStore';
@@ -66,6 +68,7 @@ export function AppShell() {
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const isCropping = useToolStore((state) => state.isCropping);
   const hasImage = useViewStore((state) => state.image !== null);
   const fileName = usePhotoStore((state) => state.fileName);
 
@@ -86,9 +89,15 @@ export function AppShell() {
         if (useViewStore.getState().image !== null) setIsExportOpen(true);
         return;
       }
-      // J toggles the clipping overlay — a bare key, so ignore it while typing.
-      if (key === 'j' && !isModKey(event) && !event.altKey && !isEditableTarget(event.target)) {
+      if (isModKey(event) || event.altKey || isEditableTarget(event.target)) return;
+      // Bare keys, so ignore them while typing.
+      if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
+      } else if (key === 'r') {
+        // Crop only an upright image for now; rotate/flip compose but the overlay maps 1:1.
+        const geo = useEditStore.getState().geometry;
+        const canCrop = geo.rotate90 === 0 && !geo.flipH && !geo.flipV;
+        if (useViewStore.getState().image !== null && canCrop) useToolStore.getState().startCrop();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -187,6 +196,7 @@ export function AppShell() {
           <>
             <Viewport onRendererChange={handleRendererChange} />
             <PhotoOpener loader={photoLoader} />
+            {isCropping && hasImage && <CropTool />}
           </>
         ) : (
           <p className={styles.centerHint}>The photo grid arrives in M6.</p>

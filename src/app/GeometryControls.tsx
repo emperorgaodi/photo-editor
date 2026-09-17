@@ -6,6 +6,7 @@
 import styles from '@/app/AppShell.module.css';
 import { isIdentityGeometry } from '@/edits/geometry';
 import { useEditStore } from '@/store/editStore';
+import { useToolStore } from '@/store/toolStore';
 
 export function GeometryControls() {
   const geometry = useEditStore((state) => state.geometry);
@@ -13,7 +14,10 @@ export function GeometryControls() {
   const toggleFlipH = useEditStore((state) => state.toggleFlipH);
   const toggleFlipV = useEditStore((state) => state.toggleFlipV);
   const resetGeometry = useEditStore((state) => state.resetGeometry);
+  const startCrop = useToolStore((state) => state.startCrop);
   const canReset = !isIdentityGeometry(geometry);
+  // The overlay maps 1:1 only on an upright image; rotate/flip disable Crop for now.
+  const canCrop = geometry.rotate90 === 0 && !geometry.flipH && !geometry.flipV;
 
   return (
     <section className={styles.panelSection} aria-labelledby="geometry-heading">
@@ -68,7 +72,17 @@ export function GeometryControls() {
           Reset
         </button>
       </div>
-      <p className={styles.panelNote}>Interactive crop handles arrive next.</p>
+      <button
+        type="button"
+        className={styles.textButton}
+        onClick={startCrop}
+        disabled={!canCrop}
+      >
+        Crop… (R)
+      </button>
+      {!canCrop && (
+        <p className={styles.panelNote}>Reset the rotation to crop.</p>
+      )}
     </section>
   );
 }

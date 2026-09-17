@@ -9,10 +9,18 @@ interface ToolState {
   isPickingWhiteBalance: boolean;
   startWhiteBalancePick: () => void;
   stopWhiteBalancePick: () => void;
+  /** True while the crop overlay is active. */
+  isCropping: boolean;
+  startCrop: () => void;
+  stopCrop: () => void;
 }
 
 export const useToolStore = create<ToolState>()((set) => ({
   isPickingWhiteBalance: false,
   startWhiteBalancePick: () => set({ isPickingWhiteBalance: true }),
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
+  isCropping: false,
+  // Cropping and the eyedropper are mutually exclusive canvas tools.
+  startCrop: () => set({ isCropping: true, isPickingWhiteBalance: false }),
+  stopCrop: () => set({ isCropping: false }),
 }));
