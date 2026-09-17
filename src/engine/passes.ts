@@ -17,6 +17,8 @@ export interface StandardPasses {
   readonly srgbToLinear: Pass;
   /** Linear light → sRGB-encoded, dithered for 8-bit outputs. The last pass of every render. */
   readonly linearToSrgb: Pass;
+  /** Exposure (EV) then contrast, in linear light. Reads `u_exposure`, `u_contrast`. */
+  readonly exposureContrast: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -39,6 +41,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       passthrough: compile('passthrough', SHADERS.passthroughFrag),
       srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
+      exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {

@@ -5,9 +5,9 @@
  * bins it (`computeHistogram`) and paints the three channels with additive
  * blending on a 2D canvas. It resamples when the displayed photo changes.
  *
- * ponytail: no edit pipeline exists yet, so the only thing that changes the image
- * is opening a new one — resampling keys on that. When M2 adds live slider edits,
- * add a ~15fps throttled resample on parameter change (issue #12 task).
+ * Resampling is driven by React deps: the loaded photo and the edit params. Each
+ * change schedules one rAF and cancels the previous, so a slider drag samples at
+ * most once per frame — cheap for a ≤256px readback, no explicit throttle needed.
  */
 import { useEffect, useRef } from 'react';
 import styles from '@/ui/Histogram.module.css';
@@ -18,6 +18,7 @@ import {
   type HistogramBins,
 } from '@/ui/histogramMath';
 import type { Renderer } from '@/engine/renderer';
+import { useEditStore } from '@/store/editStore';
 import { usePhotoStore } from '@/store/photoStore';
 import { useViewStore } from '@/store/viewStore';
 
@@ -62,6 +63,8 @@ export function Histogram({ renderer }: HistogramProps) {
   // `image` identity changes each time a photo loads; `fileName` covers reopening.
   const image = useViewStore((state) => state.image);
   const fileName = usePhotoStore((state) => state.fileName);
+  // A new `params` object on every edit re-runs the effect, so bins track edits.
+  const params = useEditStore((state) => state.params);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -74,11 +77,11 @@ export function Histogram({ renderer }: HistogramProps) {
 
     // Defer one frame so a just-uploaded photo is on the GPU before we read it.
     const frame = requestAnimationFrame(() => {
-      const sample = renderer.readHistogramSample();
+      const sample = renderer.readHistogramSample(params);
       if (sample) drawHistogram(canvas, computeHistogram(sample));
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderer, image, fileName]);
+  }, [renderer, image, fileName, params]);
 
   return (
     <section className={styles.root} aria-labelledby="histogram-heading">

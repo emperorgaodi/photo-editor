@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
 import type { Renderer } from '@/engine/renderer';
+import { useEditStore } from '@/store/editStore';
 import {
   DEFAULT_EXPORT_OPTIONS,
   downloadBlob,
@@ -56,7 +57,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     setIsExporting(true);
     setError(null);
     try {
-      const image = renderer.readImage();
+      const image = renderer.readImage(useEditStore.getState().params);
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));

@@ -5,10 +5,12 @@
  *
  * Framework-free. The app decides *when* to render; this decides *how*.
  */
+import type { EditParams } from '@/edits/types';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
 import { Pipeline } from '@/engine/pipeline';
+import type { PassStep } from '@/engine/pipeline';
 import { createRenderTarget, deleteRenderTarget, readRgba8 } from '@/engine/renderTarget';
 import { uvTransform, type Size, type View } from '@/engine/view';
 
@@ -22,6 +24,25 @@ const HISTOGRAM_MAX_EDGE = 256;
 export interface RenderOptions {
   /** Paint blown highlights red and crushed shadows blue. */
   showClipping?: boolean;
+  /** Adjustments to apply. Omitted or default values render the untouched photo. */
+  edits?: EditParams;
+}
+
+/**
+ * The linear-light adjustment passes for `edits`, in pipeline order, to run
+ * before the display encode. Empty when there is nothing to apply, so an
+ * unedited photo still renders in a single pass.
+ */
+function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined): PassStep[] {
+  if (!edits) return [];
+  const steps: PassStep[] = [];
+  if (edits.exposure !== 0 || edits.contrast !== 0) {
+    steps.push({
+      pass: passes.exposureContrast,
+      uniforms: { u_exposure: edits.exposure, u_contrast: edits.contrast },
+    });
+  }
+  return steps;
 }
 
 /** Largest size keeping `size`'s aspect ratio whose sides fit within `maxSide`. */
@@ -152,6 +173,7 @@ export class Renderer {
       width: source.width,
       height: source.height,
       steps: [
+        ...adjustmentSteps(resources.passes, options.edits),
         {
           pass: resources.passes.linearToSrgb,
           uniforms: {
@@ -172,9 +194,10 @@ export class Renderer {
    * back, for building a live histogram without touching the on-screen canvas.
    * Clipping and dither are off so bins reflect the true encoded values.
    *
+   * @param edits Adjustments to apply, so the bins reflect the edited image.
    * @returns The downsampled sRGB pixels, top row first, or `null` if no photo is loaded.
    */
-  readHistogramSample(): ImageData | null {
+  readHistogramSample(edits?: EditParams): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
     const source = resources.source.current;
@@ -190,6 +213,7 @@ export class Renderer {
         height: source.height,
         output: target,
         steps: [
+          ...adjustmentSteps(resources.passes, edits),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
@@ -208,10 +232,11 @@ export class Renderer {
    * back as 8-bit sRGB pixels, top row first. The target is freed before returning
    * (ARCHITECTURE §4: exports never reuse preview buffers).
    *
+   * @param edits Adjustments to bake in. Defaults to the untouched photo.
    * @throws {Error} If no photo is loaded or the context is lost.
    * @throws {FramebufferError} If the full-size target cannot be allocated.
    */
-  readImage(): ImageData {
+  readImage(edits?: EditParams): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
     if (!source || !this.image) throw new Error('There is no photo to export.');
@@ -225,6 +250,7 @@ export class Renderer {
         height: source.height,
         output: target,
         steps: [
+          ...adjustmentSteps(resources.passes, edits),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: {
