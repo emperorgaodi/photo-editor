@@ -56,6 +56,10 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   dehaze: { min: -100, max: 100, step: 1, default: 0 },
   vibrance: { min: -100, max: 100, step: 1, default: 0 },
   saturation: { min: -100, max: 100, step: 1, default: 0 },
+  vignetteAmount: { min: -100, max: 100, step: 1, default: 0 },
+  vignetteMidpoint: { min: 0, max: 100, step: 1, default: 50 },
+  vignetteFeather: { min: 0, max: 100, step: 1, default: 50 },
+  vignetteRoundness: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -89,6 +93,16 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'dehaze', label: 'Dehaze', format: signed(0) },
       { key: 'vibrance', label: 'Vibrance', format: signed(0) },
       { key: 'saturation', label: 'Saturation', format: signed(0) },
+    ],
+  },
+  {
+    id: 'effects',
+    label: 'Effects',
+    fields: [
+      { key: 'vignetteAmount', label: 'Vignette', format: signed(0) },
+      { key: 'vignetteMidpoint', label: 'Midpoint', format: (v) => `${v}` },
+      { key: 'vignetteFeather', label: 'Feather', format: (v) => `${v}` },
+      { key: 'vignetteRoundness', label: 'Roundness', format: signed(0) },
     ],
   },
 ];

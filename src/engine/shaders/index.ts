@@ -5,6 +5,7 @@ import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
 import vibranceSaturationFrag from '@/engine/shaders/vibrance_saturation.frag?raw';
+import vignetteFrag from '@/engine/shaders/vignette.frag?raw';
 import whiteBalanceFrag from '@/engine/shaders/white_balance.frag?raw';
 import whitesBlacksFrag from '@/engine/shaders/whites_blacks.frag?raw';
 
@@ -17,4 +18,5 @@ export const SHADERS = {
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,
+  vignetteFrag,
 } as const;

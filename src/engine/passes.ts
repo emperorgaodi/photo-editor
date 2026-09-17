@@ -25,6 +25,8 @@ export interface StandardPasses {
   readonly whitesBlacks: Pass;
   /** Vibrance/saturation in linear light. Reads `u_vibrance`, `u_saturation`. */
   readonly vibranceSaturation: Pass;
+  /** Vignette (effects slot). Reads `u_amount`, `u_midpoint`, `u_feather`, `u_roundness`. */
+  readonly vignette: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -51,6 +53,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
+      vignette: compile('vignette', SHADERS.vignetteFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {

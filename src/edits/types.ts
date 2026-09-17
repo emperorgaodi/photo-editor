@@ -39,6 +39,14 @@ export interface EditParams {
   vibrance: number;
   /** Global saturation. */
   saturation: number;
+  /** Vignette strength: negative darkens the edges, positive lightens them. */
+  vignetteAmount: number;
+  /** Radius where the vignette falloff is centred (0 = tight, 100 = wide). */
+  vignetteMidpoint: number;
+  /** Softness of the vignette transition. */
+  vignetteFeather: number;
+  /** Shape of the vignette: negative is boxier, positive rounder. */
+  vignetteRoundness: number;
 }
 
 /** A key naming one adjustable field. */

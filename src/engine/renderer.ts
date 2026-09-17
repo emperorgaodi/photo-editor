@@ -61,6 +61,18 @@ function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined):
       uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation },
     });
   }
+  // Effects last, just before the display encode.
+  if (edits.vignetteAmount !== 0) {
+    steps.push({
+      pass: passes.vignette,
+      uniforms: {
+        u_amount: edits.vignetteAmount,
+        u_midpoint: edits.vignetteMidpoint,
+        u_feather: edits.vignetteFeather,
+        u_roundness: edits.vignetteRoundness,
+      },
+    });
+  }
   return steps;
 }
 
