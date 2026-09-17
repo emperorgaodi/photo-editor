@@ -62,6 +62,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const hasImage = useViewStore((state) => state.image !== null);
+  const isShowingBefore = useViewStore((state) => state.isShowingBefore);
   const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
 
   useEffect(() => {
@@ -97,7 +98,8 @@ export function Viewport({ onRendererChange }: ViewportProps) {
       const editState = useEditStore.getState();
       renderer.render(state.view, background, {
         showClipping: state.isClippingShown,
-        edits: editState.params,
+        // Before/after: drop the adjustments (original) but keep the crop.
+        edits: state.isShowingBefore ? undefined : editState.params,
         geometry: editState.geometry,
       });
     };
@@ -189,6 +191,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         aria-label="Photo"
         role="img"
       />
+      {hasImage && isShowingBefore && <span className={styles.badge}>Before</span>}
       {error && (
         <p className={styles.error} role="alert">
           {error}

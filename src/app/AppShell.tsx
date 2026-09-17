@@ -105,6 +105,8 @@ export function AppShell() {
       // Bare keys, so ignore them while typing.
       if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
+      } else if (key === '\\') {
+        if (useViewStore.getState().image !== null) useViewStore.getState().toggleBefore();
       } else if (key === 'r') {
         // Crop only an upright image for now; rotate/flip compose but the overlay maps 1:1.
         const geo = useEditStore.getState().geometry;
