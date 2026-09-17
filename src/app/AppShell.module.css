@@ -299,3 +299,36 @@
   border-color: var(--c-accent);
   color: var(--c-accent);
 }
+
+/* Crop & rotate: a row of discrete transform buttons. */
+.geoRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.geoButton {
+  flex: 1;
+  min-width: 40px;
+  min-height: 30px;
+  padding: 4px var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  font-size: var(--fs-lg);
+}
+
+.geoButton:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.geoButton[aria-pressed='true'] {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+.geoButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

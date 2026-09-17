@@ -8,23 +8,37 @@
  * way in, so nothing downstream has to re-validate.
  */
 import { create } from 'zustand';
+import { addRotation, IDENTITY_GEOMETRY, type CropRect, type Geometry } from '@/edits/geometry';
 import { clampToRange, createDefaultEdits } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
 
 interface EditState {
   /** The current adjustments. Replaced wholesale on every change (immutable). */
   params: EditParams;
+  /** Crop, 90° rotation and flips. Separate from `params` because crop is not a scalar. */
+  geometry: Geometry;
   /** Sets one field, clamped to its range. */
   setParam: (key: EditKey, value: number) => void;
   /** Sets several fields at once (presets, eyedropper), each clamped. One update. */
   setParams: (partial: Partial<EditParams>) => void;
-  /** Restores every field to its default. */
+  /** Adds clockwise quarter turns (negative for counter-clockwise). */
+  rotateBy: (turns: number) => void;
+  /** Mirrors the image left↔right. */
+  toggleFlipH: () => void;
+  /** Mirrors the image top↔bottom. */
+  toggleFlipV: () => void;
+  /** Sets the crop rectangle (normalised 0..1 of the unrotated source). */
+  setCrop: (crop: CropRect) => void;
+  /** Clears crop, rotation and flips. */
+  resetGeometry: () => void;
+  /** Restores every adjustment and the geometry to defaults. */
   reset: () => void;
 }
 
 export const useEditStore = create<EditState>()((set) => ({
   // Rendered files (JPEG/PNG) are the only inputs today; RAW defaults arrive with the decoder.
   params: createDefaultEdits(false),
+  geometry: IDENTITY_GEOMETRY,
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
   setParams: (partial) =>
@@ -36,5 +50,15 @@ export const useEditStore = create<EditState>()((set) => ({
       }
       return { params: next };
     }),
-  reset: () => set({ params: createDefaultEdits(false) }),
+  rotateBy: (turns) =>
+    set((state) => ({
+      geometry: { ...state.geometry, rotate90: addRotation(state.geometry.rotate90, turns) },
+    })),
+  toggleFlipH: () =>
+    set((state) => ({ geometry: { ...state.geometry, flipH: !state.geometry.flipH } })),
+  toggleFlipV: () =>
+    set((state) => ({ geometry: { ...state.geometry, flipV: !state.geometry.flipV } })),
+  setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
+  resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
+  reset: () => set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY }),
 }));

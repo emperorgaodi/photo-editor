@@ -94,9 +94,11 @@ export function Viewport({ onRendererChange }: ViewportProps) {
 
     const draw = () => {
       const state = useViewStore.getState();
+      const editState = useEditStore.getState();
       renderer.render(state.view, background, {
         showClipping: state.isClippingShown,
-        edits: useEditStore.getState().params,
+        edits: editState.params,
+        geometry: editState.geometry,
       });
     };
     function scheduleDraw(): void {

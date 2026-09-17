@@ -4,10 +4,11 @@
  * Owns layout only. Module content is rendered by the Library and Develop
  * features; this file must not accumulate editing logic.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
 import { ExportDialog } from '@/app/ExportDialog';
+import { GeometryControls } from '@/app/GeometryControls';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PhotoOpener } from '@/app/PhotoOpener';
@@ -16,8 +17,11 @@ import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { Viewport } from '@/app/Viewport';
 import { Histogram } from '@/ui/Histogram';
+import { outputSize } from '@/edits/geometry';
 import type { Renderer } from '@/engine/renderer';
+import type { Size } from '@/engine/view';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
+import { useEditStore } from '@/store/editStore';
 import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
 import { usePhotoStore } from '@/store/photoStore';
@@ -32,11 +36,17 @@ export function AppShell() {
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
   const toggleFilmstrip = useUiStore((state) => state.toggleFilmstrip);
+  // The source (uploaded) size; the displayed size is this run through geometry.
+  const sourceSizeRef = useRef<Size | null>(null);
+  const geometry = useEditStore((state) => state.geometry);
   const [photoLoader] = useState(
     () =>
       new PhotoLoader({
         createDecoder,
-        onImageSize: (size) => useViewStore.getState().setImageSize(size),
+        onImageSize: (size) => {
+          sourceSizeRef.current = size;
+          useViewStore.getState().setImageSize(outputSize(size, useEditStore.getState().geometry));
+        },
         onReloadError: (error) =>
           usePhotoStore
             .getState()
@@ -47,6 +57,12 @@ export function AppShell() {
   );
   // The loader recreates its decoder on demand, so StrictMode's mount/unmount/mount is safe.
   useEffect(() => () => photoLoader.dispose(), [photoLoader]);
+
+  // Crop/rotate change the displayed size, so re-fit the view to the new output.
+  useEffect(() => {
+    const source = sourceSizeRef.current;
+    if (source) useViewStore.getState().setImageSize(outputSize(source, geometry));
+  }, [geometry]);
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -191,6 +207,7 @@ export function AppShell() {
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
+            <GeometryControls />
             <BasicPanel renderer={renderer} />
           </aside>
         </>

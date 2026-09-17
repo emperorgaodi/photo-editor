@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
 import type { Renderer } from '@/engine/renderer';
 import { useEditStore } from '@/store/editStore';
+import { useViewStore } from '@/store/viewStore';
 import {
   DEFAULT_EXPORT_OPTIONS,
   downloadBlob,
@@ -41,7 +42,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_OPTIONS.format);
   const [quality, setQuality] = useState(DEFAULT_EXPORT_OPTIONS.quality);
   const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(false);
-  const imageLongEdge = longEdgeOf(renderer.imageSize);
+  // The displayed size already reflects crop/rotate, so it is the true export size.
+  const displayedSize = useViewStore((state) => state.image);
+  const imageLongEdge = longEdgeOf(displayedSize);
   const [longEdge, setLongEdge] = useState(imageLongEdge);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +60,8 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     setIsExporting(true);
     setError(null);
     try {
-      const image = renderer.readImage(useEditStore.getState().params);
+      const editState = useEditStore.getState();
+      const image = renderer.readImage(editState.params, editState.geometry);
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));

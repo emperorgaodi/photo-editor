@@ -27,6 +27,8 @@ export interface StandardPasses {
   readonly vibranceSaturation: Pass;
   /** Vignette (effects slot). Reads `u_amount`, `u_midpoint`, `u_feather`, `u_roundness`. */
   readonly vignette: Pass;
+  /** Geometry (pass 0): crop/rotate/flip UV remap. Reads `u_crop`, `u_rotate90`, `u_flipH`, `u_flipV`. */
+  readonly geometry: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -54,6 +56,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
       vignette: compile('vignette', SHADERS.vignetteFrag),
+      geometry: compile('geometry', SHADERS.geometryFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {

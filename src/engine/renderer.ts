@@ -5,6 +5,7 @@
  *
  * Framework-free. The app decides *when* to render; this decides *how*.
  */
+import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
@@ -26,6 +27,33 @@ export interface RenderOptions {
   showClipping?: boolean;
   /** Adjustments to apply. Omitted or default values render the untouched photo. */
   edits?: EditParams;
+  /** Crop/rotate/flip. Omitted or identity renders the whole frame. */
+  geometry?: Geometry;
+}
+
+/**
+ * The geometry pass (pass 0), or empty when `geometry` is absent or identity.
+ * When present it samples the full-res source into the cropped/rotated output.
+ */
+function geometrySteps(passes: StandardPasses, geometry: Geometry | undefined): PassStep[] {
+  if (!geometry || isIdentityGeometry(geometry)) return [];
+  const { crop } = geometry;
+  return [
+    {
+      pass: passes.geometry,
+      uniforms: {
+        u_crop: [crop.x, crop.y, crop.width, crop.height],
+        u_rotate90: geometry.rotate90,
+        u_flipH: geometry.flipH,
+        u_flipV: geometry.flipV,
+      },
+    },
+  ];
+}
+
+/** The displayed size after geometry: the source unless a crop or 90° turn applies. */
+function displayedSize(image: Size, geometry: Geometry | undefined): Size {
+  return geometry && !isIdentityGeometry(geometry) ? outputSize(image, geometry) : image;
 }
 
 /**
@@ -199,17 +227,19 @@ export class Renderer {
     }
 
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+    const output = displayedSize(this.image, options.geometry);
     resources.pipeline.render({
       source: source.texture,
-      width: source.width,
-      height: source.height,
+      width: output.width,
+      height: output.height,
       steps: [
+        ...geometrySteps(resources.passes, options.geometry),
         ...adjustmentSteps(resources.passes, options.edits),
         {
           pass: resources.passes.linearToSrgb,
           uniforms: {
             u_ditherAmount: ditherAmountFor(null),
-            u_uvTransform: uvTransform(view, viewport, this.image),
+            u_uvTransform: uvTransform(view, viewport, output),
             u_background: background,
             // Set every frame; uniforms persist per program (Pass), so leaving it
             // unset would let a previous clipping frame leak into later renders.
@@ -228,22 +258,23 @@ export class Renderer {
    * @param edits Adjustments to apply, so the bins reflect the edited image.
    * @returns The downsampled sRGB pixels, top row first, or `null` if no photo is loaded.
    */
-  readHistogramSample(edits?: EditParams): ImageData | null {
+  readHistogramSample(edits?: EditParams, geometry?: Geometry): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
     const source = resources.source.current;
     if (!source || !this.image) return null;
 
     const { gl } = resources.context;
-    const { width, height } = fitWithin(this.image, HISTOGRAM_MAX_EDGE);
+    const { width, height } = fitWithin(displayedSize(this.image, geometry), HISTOGRAM_MAX_EDGE);
     const target = createRenderTarget(gl, width, height, 'rgba8');
     try {
       resources.pipeline.render({
         source: source.texture,
-        width: source.width,
-        height: source.height,
+        width,
+        height,
         output: target,
         steps: [
+          ...geometrySteps(resources.passes, geometry),
           ...adjustmentSteps(resources.passes, edits),
           {
             pass: resources.passes.linearToSrgb,
@@ -267,20 +298,22 @@ export class Renderer {
    * @throws {Error} If no photo is loaded or the context is lost.
    * @throws {FramebufferError} If the full-size target cannot be allocated.
    */
-  readImage(edits?: EditParams): ImageData {
+  readImage(edits?: EditParams, geometry?: Geometry): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
     if (!source || !this.image) throw new Error('There is no photo to export.');
 
     const { gl } = resources.context;
-    const target = createRenderTarget(gl, source.width, source.height, 'rgba8');
+    const output = displayedSize(this.image, geometry);
+    const target = createRenderTarget(gl, output.width, output.height, 'rgba8');
     try {
       resources.pipeline.render({
         source: source.texture,
-        width: source.width,
-        height: source.height,
+        width: output.width,
+        height: output.height,
         output: target,
         steps: [
+          ...geometrySteps(resources.passes, geometry),
           ...adjustmentSteps(resources.passes, edits),
           {
             pass: resources.passes.linearToSrgb,
@@ -295,7 +328,7 @@ export class Renderer {
       // readPixels always allocates a plain ArrayBuffer; wrap it without copying.
       const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
       // Offscreen targets keep image row 0 at texture row 0, so no flip is needed.
-      return new ImageData(new Uint8ClampedArray(pixels.buffer), source.width, source.height);
+      return new ImageData(new Uint8ClampedArray(pixels.buffer), output.width, output.height);
     } finally {
       deleteRenderTarget(gl, target);
     }
