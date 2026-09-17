@@ -10,6 +10,7 @@ import {
   releaseTestResources,
   testPattern,
 } from '@/engine/glTestUtils';
+import { createDefaultEdits } from '@/edits/ranges';
 import { Renderer, type RendererCallbacks, type Rgb } from '@/engine/renderer';
 import { readRgba8 } from '@/engine/renderTarget';
 import type { View } from '@/engine/view';
@@ -211,6 +212,22 @@ async function solidBitmap(
   onCleanup(() => bitmap.close());
   return bitmap;
 }
+
+describe('before/after split', () => {
+  test('shows the original on the left of the divider and the edit on the right', async () => {
+    const size = 8;
+    const { renderer, readCanvas } = createCanvasRenderer(size, size);
+    renderer.setImage('grey', await solidBitmap([128, 128, 128, 255], size));
+    const edits = { ...createDefaultEdits(false), exposure: 2 };
+
+    renderer.render(view(1), BACKGROUND, { edits, split: 0.5 });
+
+    const pixels = readCanvas();
+    const left = pixelAt(pixels, size, 1, 4)[0] ?? 0; // original grey
+    const right = pixelAt(pixels, size, 6, 4)[0] ?? 0; // +2 EV, brighter
+    expect(right).toBeGreaterThan(left + 20);
+  });
+});
 
 describe('readHistogramSample', () => {
   test('returns null when no photo is loaded', () => {

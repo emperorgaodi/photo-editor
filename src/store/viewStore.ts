@@ -28,6 +28,12 @@ interface ViewState {
   isShowingBefore: boolean;
   /** Toggles the before/after comparison. */
   toggleBefore: () => void;
+  /** Whether the draggable before/after split is active (toggled with `Y`). */
+  isSplitting: boolean;
+  /** Divider position, 0..1 across the canvas. */
+  splitX: number;
+  toggleSplit: () => void;
+  setSplitX: (x: number) => void;
   /** Updates the canvas size; re-fits in fit mode, otherwise keeps the view in bounds. */
   setViewportSize: (viewport: Size) => void;
   /** Sets the photo size and fits it, or resets when `null`. */
@@ -51,9 +57,13 @@ export const useViewStore = create<ViewState>()((set) => {
     view: INITIAL_VIEW,
     isClippingShown: false,
     isShowingBefore: false,
+    isSplitting: false,
+    splitX: 0.5,
 
     toggleClipping: () => set((state) => ({ isClippingShown: !state.isClippingShown })),
     toggleBefore: () => set((state) => ({ isShowingBefore: !state.isShowingBefore })),
+    toggleSplit: () => set((state) => ({ isSplitting: !state.isSplitting })),
+    setSplitX: (x) => set({ splitX: Math.min(1, Math.max(0, x)) }),
 
     setViewportSize: (viewport) =>
       set((state) => {

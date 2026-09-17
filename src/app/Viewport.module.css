@@ -23,6 +23,18 @@
   cursor: crosshair;
 }
 
+.splitDivider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.9);
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 4;
+}
+
 .badge {
   position: absolute;
   top: var(--s-3);

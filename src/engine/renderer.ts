@@ -29,6 +29,21 @@ export interface RenderOptions {
   edits?: EditParams;
   /** Crop/rotate/flip. Omitted or identity renders the whole frame. */
   geometry?: Geometry;
+  /**
+   * Before/after split at this screen fraction (0..1): left shows the original,
+   * right shows the edit. Omitted renders normally.
+   */
+  split?: number;
+}
+
+/** The linear-light chain (geometry + adjustments) for `edits`, or a passthrough if empty. */
+function linearChain(
+  passes: StandardPasses,
+  geometry: Geometry | undefined,
+  edits: EditParams | undefined,
+): PassStep[] {
+  const steps = [...geometrySteps(passes, geometry), ...adjustmentSteps(passes, edits)];
+  return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
 }
 
 /**
@@ -226,6 +241,11 @@ export class Renderer {
       return;
     }
 
+    if (options.split != null) {
+      this.renderSplit(view, background, options, source, this.image);
+      return;
+    }
+
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
     const output = displayedSize(this.image, options.geometry);
     resources.pipeline.render({
@@ -248,6 +268,54 @@ export class Renderer {
         },
       ],
     });
+  }
+
+  /**
+   * Before/after split: renders the edited and original chains into two linear
+   * targets and composites them to the canvas with a screen-space divider.
+   */
+  private renderSplit(
+    view: View,
+    background: Rgb,
+    options: RenderOptions,
+    source: { texture: WebGLTexture; width: number; height: number },
+    image: Size,
+  ): void {
+    const resources = this.requireResources();
+    const { gl } = resources.context;
+    const format = resources.context.capabilities.renderFormat;
+    const output = displayedSize(image, options.geometry);
+    const after = createRenderTarget(gl, output.width, output.height, format);
+    const before = createRenderTarget(gl, output.width, output.height, format);
+    try {
+      const chain = { source: source.texture, width: output.width, height: output.height };
+      resources.pipeline.render({
+        ...chain,
+        output: after,
+        steps: linearChain(resources.passes, options.geometry, options.edits),
+      });
+      resources.pipeline.render({
+        ...chain,
+        output: before,
+        steps: linearChain(resources.passes, options.geometry, undefined),
+      });
+      const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+      resources.passes.splitOutput.run(
+        after.texture,
+        null,
+        {
+          u_ditherAmount: ditherAmountFor(null),
+          u_uvTransform: uvTransform(view, viewport, output),
+          u_background: background,
+          u_split: options.split ?? 0.5,
+          u_viewportWidth: viewport.width,
+        },
+        [{ name: 'u_before', texture: before.texture, unit: 1 }],
+      );
+    } finally {
+      deleteRenderTarget(gl, after);
+      deleteRenderTarget(gl, before);
+    }
   }
 
   /**

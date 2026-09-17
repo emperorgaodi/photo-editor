@@ -63,6 +63,8 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const [isDragging, setIsDragging] = useState(false);
   const hasImage = useViewStore((state) => state.image !== null);
   const isShowingBefore = useViewStore((state) => state.isShowingBefore);
+  const isSplitting = useViewStore((state) => state.isSplitting);
+  const splitX = useViewStore((state) => state.splitX);
   const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
 
   useEffect(() => {
@@ -101,6 +103,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         // Before/after: drop the adjustments (original) but keep the crop.
         edits: state.isShowingBefore ? undefined : editState.params,
         geometry: editState.geometry,
+        split: state.isSplitting ? state.splitX : undefined,
       });
     };
     function scheduleDraw(): void {
@@ -192,6 +195,24 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         role="img"
       />
       {hasImage && isShowingBefore && <span className={styles.badge}>Before</span>}
+      {hasImage && isSplitting && (
+        <div
+          className={styles.splitDivider}
+          style={{ left: `${splitX * 100}%` }}
+          role="separator"
+          aria-label="Before/after divider"
+          onPointerDown={(event) => {
+            (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (event.buttons === 0) return;
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            useViewStore.getState().setSplitX((event.clientX - rect.left) / rect.width);
+          }}
+        />
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

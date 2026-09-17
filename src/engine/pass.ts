@@ -14,6 +14,15 @@ export type UniformValue = number | boolean | readonly number[] | Float32Array;
 
 export type Uniforms = Readonly<Record<string, UniformValue>>;
 
+/** An extra sampler bound to a higher texture unit (the split composite's second input). */
+export interface ExtraTexture {
+  /** The `sampler2D` uniform name in the shader. */
+  name: string;
+  texture: WebGLTexture;
+  /** Texture unit (>= 1; unit 0 is `u_input`). */
+  unit: number;
+}
+
 interface UniformInfo {
   location: WebGLUniformLocation;
   type: number;
@@ -74,7 +83,12 @@ export class Pass {
    * @throws {Error} If `input` is also the output's texture (a GPU feedback loop).
    * @throws {TypeError} If a uniform value has the wrong shape for its GLSL type.
    */
-  run(input: WebGLTexture, output: RenderTarget | null, uniforms: Uniforms = {}): void {
+  run(
+    input: WebGLTexture,
+    output: RenderTarget | null,
+    uniforms: Uniforms = {},
+    extraTextures: readonly ExtraTexture[] = [],
+  ): void {
     const gl = this.gl;
     if (output?.texture === input) {
       throw new Error(`Pass "${this.name}" cannot read from and write to the same texture.`);
@@ -90,8 +104,14 @@ export class Pass {
     gl.useProgram(this.program);
     gl.activeTexture(gl.TEXTURE0 + INPUT_TEXTURE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, input);
-
     this.setUniform('u_input', INPUT_TEXTURE_UNIT);
+
+    for (const extra of extraTextures) {
+      gl.activeTexture(gl.TEXTURE0 + extra.unit);
+      gl.bindTexture(gl.TEXTURE_2D, extra.texture);
+      this.setUniform(extra.name, extra.unit);
+    }
+
     this.setUniform('u_flipY', output === null);
     // Uniforms persist per program, so reset the view transform on every draw;
     // otherwise an export after an on-screen render would inherit the zoom.
@@ -99,6 +119,12 @@ export class Pass {
     for (const [name, value] of Object.entries(uniforms)) this.setUniform(name, value);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    for (const extra of extraTextures) {
+      gl.activeTexture(gl.TEXTURE0 + extra.unit);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    gl.activeTexture(gl.TEXTURE0 + INPUT_TEXTURE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }

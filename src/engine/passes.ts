@@ -29,6 +29,8 @@ export interface StandardPasses {
   readonly vignette: Pass;
   /** Geometry (pass 0): crop/rotate/flip UV remap. Reads `u_crop`, `u_rotate90`, `u_flipH`, `u_flipV`. */
   readonly geometry: Pass;
+  /** Before/after split encode: samples `u_input` (after) and `u_before` by `u_split`. */
+  readonly splitOutput: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -57,6 +59,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
       vignette: compile('vignette', SHADERS.vignetteFrag),
       geometry: compile('geometry', SHADERS.geometryFrag),
+      splitOutput: compile('split-output', SHADERS.splitOutputFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {
