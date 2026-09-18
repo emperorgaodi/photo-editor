@@ -21,6 +21,12 @@ export interface StandardPasses {
   readonly exposureContrast: Pass;
   /** Master tone curve via a 256-entry LUT. Reads `u_input`, `u_curveLut`. */
   readonly curve: Pass;
+  /** Rec.709 luminance of a linear colour, for the highlights/shadows guide. */
+  readonly luminance: Pass;
+  /** One direction of a separable Gaussian blur on `.r`. Reads `u_dir`. */
+  readonly blur: Pass;
+  /** Highlights/shadows weighted by the blurred guide. Reads `u_guide`, `u_highlights`, `u_shadows`. */
+  readonly toneHs: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -59,6 +65,9 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
       exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
       curve: compile('curve', SHADERS.curveFrag),
+      luminance: compile('luminance', SHADERS.luminanceFrag),
+      blur: compile('blur', SHADERS.blurFrag),
+      toneHs: compile('tone-hs', SHADERS.toneHsFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

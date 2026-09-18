@@ -9,6 +9,7 @@ import { isIdentityCurve, type CurvePoint } from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
+import { GuideTexture } from '@/engine/guideTexture';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
@@ -46,8 +47,12 @@ function linearChain(
   geometry: Geometry | undefined,
   edits: EditParams | undefined,
   curveStep: PassStep | null = null,
+  toneHsStep: PassStep | null = null,
 ): PassStep[] {
-  const steps = [...geometrySteps(passes, geometry), ...adjustmentSteps(passes, edits, curveStep)];
+  const steps = [
+    ...geometrySteps(passes, geometry),
+    ...adjustmentSteps(passes, edits, curveStep, toneHsStep),
+  ];
   return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
 }
 
@@ -85,6 +90,7 @@ function adjustmentSteps(
   passes: StandardPasses,
   edits: EditParams | undefined,
   curveStep: PassStep | null = null,
+  toneHsStep: PassStep | null = null,
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
@@ -101,6 +107,8 @@ function adjustmentSteps(
       uniforms: { u_exposure: edits.exposure, u_contrast: edits.contrast },
     });
   }
+  // Highlights/shadows (guide-weighted) after exposure/contrast, before whites/blacks.
+  if (toneHsStep) steps.push(toneHsStep);
   if (edits.whites !== 0 || edits.blacks !== 0) {
     steps.push({
       pass: passes.whitesBlacks,
@@ -164,6 +172,7 @@ interface GpuResources {
   source: LinearSourceCache;
   pipeline: Pipeline;
   curveLut: CurveLut;
+  guide: GuideTexture;
 }
 
 function createResources(canvas: HTMLCanvasElement): GpuResources {
@@ -175,6 +184,7 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     source: new LinearSourceCache(context, passes),
     pipeline: new Pipeline(context),
     curveLut: new CurveLut(context.gl),
+    guide: new GuideTexture(context, passes),
   };
 }
 
@@ -188,6 +198,30 @@ function curveStepFor(resources: GpuResources, curve: CurvePoint[] | undefined):
   return {
     pass: resources.passes.curve,
     extraTextures: [{ name: 'u_curveLut', texture: resources.curveLut.ensure(curve), unit: 1 }],
+  };
+}
+
+/**
+ * The highlights/shadows pass step for `edits`, or `null` when both are zero.
+ * Builds (or reuses) the blurred-luminance guide, keyed by the source generation
+ * and geometry so every render path samples the same guide.
+ */
+function toneHsStepFor(
+  resources: GpuResources,
+  edits: EditParams | undefined,
+  geometry: Geometry | undefined,
+  output: Size,
+  source: { texture: WebGLTexture; width: number; height: number },
+  generation: number,
+): PassStep | null {
+  if (!edits || (edits.highlights === 0 && edits.shadows === 0)) return null;
+  const geometryStep = geometrySteps(resources.passes, geometry)[0] ?? null;
+  const key = `${generation}:${JSON.stringify(geometry ?? null)}`;
+  const guide = resources.guide.ensure(source, output, geometryStep, key);
+  return {
+    pass: resources.passes.toneHs,
+    uniforms: { u_highlights: edits.highlights, u_shadows: edits.shadows },
+    extraTextures: [{ name: 'u_guide', texture: guide, unit: 1 }],
   };
 }
 
@@ -290,7 +324,19 @@ export class Renderer {
       height: output.height,
       steps: [
         ...geometrySteps(resources.passes, options.geometry),
-        ...adjustmentSteps(resources.passes, options.edits, curveStepFor(resources, options.curve)),
+        ...adjustmentSteps(
+          resources.passes,
+          options.edits,
+          curveStepFor(resources, options.curve),
+          toneHsStepFor(
+            resources,
+            options.edits,
+            options.geometry,
+            output,
+            source,
+            this.conversions,
+          ),
+        ),
         {
           pass: resources.passes.linearToSrgb,
           uniforms: {
@@ -333,6 +379,14 @@ export class Renderer {
           options.geometry,
           options.edits,
           curveStepFor(resources, options.curve),
+          toneHsStepFor(
+            resources,
+            options.edits,
+            options.geometry,
+            output,
+            source,
+            this.conversions,
+          ),
         ),
       });
       resources.pipeline.render({
@@ -388,7 +442,12 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
-          ...adjustmentSteps(resources.passes, edits, curveStepFor(resources, curve)),
+          ...adjustmentSteps(
+            resources.passes,
+            edits,
+            curveStepFor(resources, curve),
+            toneHsStepFor(resources, edits, geometry, { width, height }, source, this.conversions),
+          ),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
@@ -427,7 +486,12 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
-          ...adjustmentSteps(resources.passes, edits, curveStepFor(resources, curve)),
+          ...adjustmentSteps(
+            resources.passes,
+            edits,
+            curveStepFor(resources, curve),
+            toneHsStepFor(resources, edits, geometry, output, source, this.conversions),
+          ),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: {
@@ -482,6 +546,7 @@ export class Renderer {
     resources.pipeline.dispose();
     resources.passes.dispose();
     resources.curveLut.dispose();
+    resources.guide.dispose();
   }
 
   private requireResources(): GpuResources {
