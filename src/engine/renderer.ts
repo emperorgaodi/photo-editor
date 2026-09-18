@@ -127,6 +127,16 @@ function adjustmentSteps(
       },
     });
   }
+  if (edits.grainAmount !== 0) {
+    steps.push({
+      pass: passes.grain,
+      uniforms: {
+        u_amount: edits.grainAmount,
+        u_size: edits.grainSize,
+        u_roughness: edits.grainRoughness,
+      },
+    });
+  }
   return steps;
 }
 

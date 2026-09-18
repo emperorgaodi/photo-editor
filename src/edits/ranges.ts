@@ -60,6 +60,9 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   vignetteMidpoint: { min: 0, max: 100, step: 1, default: 50 },
   vignetteFeather: { min: 0, max: 100, step: 1, default: 50 },
   vignetteRoundness: { min: -100, max: 100, step: 1, default: 0 },
+  grainAmount: { min: 0, max: 100, step: 1, default: 0 },
+  grainSize: { min: 0, max: 100, step: 1, default: 25 },
+  grainRoughness: { min: 0, max: 100, step: 1, default: 50 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -103,6 +106,15 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'vignetteMidpoint', label: 'Midpoint', format: (v) => `${v}` },
       { key: 'vignetteFeather', label: 'Feather', format: (v) => `${v}` },
       { key: 'vignetteRoundness', label: 'Roundness', format: signed(0) },
+    ],
+  },
+  {
+    id: 'grain',
+    label: 'Grain',
+    fields: [
+      { key: 'grainAmount', label: 'Amount', format: (v) => `${v}` },
+      { key: 'grainSize', label: 'Size', format: (v) => `${v}` },
+      { key: 'grainRoughness', label: 'Roughness', format: (v) => `${v}` },
     ],
   },
 ];

@@ -47,6 +47,12 @@ export interface EditParams {
   vignetteFeather: number;
   /** Shape of the vignette: negative is boxier, positive rounder. */
   vignetteRoundness: number;
+  /** Film grain strength (0 = none). */
+  grainAmount: number;
+  /** Grain particle size. */
+  grainSize: number;
+  /** Grain contrast: higher is coarser/harsher. */
+  grainRoughness: number;
 }
 
 /** A key naming one adjustable field. */

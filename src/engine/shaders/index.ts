@@ -3,6 +3,7 @@ import curveFrag from '@/engine/shaders/curve.frag?raw';
 import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
+import grainFrag from '@/engine/shaders/grain.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import splitOutputFrag from '@/engine/shaders/split_output.frag?raw';
@@ -23,6 +24,7 @@ export const SHADERS = {
   whitesBlacksFrag,
   vibranceSaturationFrag,
   vignetteFrag,
+  grainFrag,
   geometryFrag,
   splitOutputFrag,
 } as const;
