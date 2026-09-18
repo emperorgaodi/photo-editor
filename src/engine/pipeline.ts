@@ -6,12 +6,14 @@
  * targets no matter how many passes run (ARCHITECTURE §3).
  */
 import type { GlContext } from '@/engine/glContext';
-import type { Pass, Uniforms } from '@/engine/pass';
+import type { ExtraTexture, Pass, Uniforms } from '@/engine/pass';
 import { PingPong, type RenderTarget } from '@/engine/renderTarget';
 
 export interface PassStep {
   pass: Pass;
   uniforms?: Uniforms;
+  /** Extra samplers (e.g. a tone-curve LUT) bound at units >= 1 alongside `u_input`. */
+  extraTextures?: readonly ExtraTexture[];
 }
 
 export interface RenderRequest {
@@ -46,11 +48,11 @@ export class Pipeline {
     let input = source;
     if (steps.length > 1) this.buffers.ensureSize(width, height);
     for (const step of steps.slice(0, -1)) {
-      step.pass.run(input, this.buffers.write, step.uniforms);
+      step.pass.run(input, this.buffers.write, step.uniforms, step.extraTextures);
       this.buffers.swap();
       input = this.buffers.read.texture;
     }
-    last.pass.run(input, output, last.uniforms);
+    last.pass.run(input, output, last.uniforms, last.extraTextures);
   }
 
   /** Frees the working targets. Passes are owned by the caller and disposed separately. */

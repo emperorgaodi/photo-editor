@@ -63,9 +63,10 @@ export function Histogram({ renderer }: HistogramProps) {
   // `image` identity changes each time a photo loads; `fileName` covers reopening.
   const image = useViewStore((state) => state.image);
   const fileName = usePhotoStore((state) => state.fileName);
-  // A new `params`/`geometry` object on every edit re-runs the effect, so bins track edits.
+  // A new `params`/`geometry`/`curve` object on every edit re-runs the effect, so bins track edits.
   const params = useEditStore((state) => state.params);
   const geometry = useEditStore((state) => state.geometry);
+  const curve = useEditStore((state) => state.curve);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -78,11 +79,11 @@ export function Histogram({ renderer }: HistogramProps) {
 
     // Defer one frame so a just-uploaded photo is on the GPU before we read it.
     const frame = requestAnimationFrame(() => {
-      const sample = renderer.readHistogramSample(params, geometry);
+      const sample = renderer.readHistogramSample(params, geometry, curve);
       if (sample) drawHistogram(canvas, computeHistogram(sample));
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderer, image, fileName, params, geometry]);
+  }, [renderer, image, fileName, params, geometry, curve]);
 
   return (
     <section className={styles.root} aria-labelledby="histogram-heading">

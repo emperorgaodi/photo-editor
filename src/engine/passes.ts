@@ -19,6 +19,8 @@ export interface StandardPasses {
   readonly linearToSrgb: Pass;
   /** Exposure (EV) then contrast, in linear light. Reads `u_exposure`, `u_contrast`. */
   readonly exposureContrast: Pass;
+  /** Master tone curve via a 256-entry LUT. Reads `u_input`, `u_curveLut`. */
+  readonly curve: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -54,6 +56,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
       exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
+      curve: compile('curve', SHADERS.curveFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

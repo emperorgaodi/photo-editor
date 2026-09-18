@@ -1,0 +1,54 @@
+/**
+ * Keeps the tone-curve LUT on the GPU: a 256×1 texture the `curve` pass samples.
+ * Rebuilt only when the control points change, so dragging other sliders costs
+ * nothing here. Framework-free (ARCHITECTURE §1).
+ */
+import { curveToLut, CURVE_LUT_SIZE, type CurvePoint } from '@/edits/curve';
+import { createTexture } from '@/engine/texture';
+
+export class CurveLut {
+  private texture: WebGLTexture | null = null;
+  /** Serialised points the current texture was built from. */
+  private key = '';
+
+  constructor(private readonly gl: WebGL2RenderingContext) {}
+
+  /**
+   * Returns the LUT texture for `points`, rebuilding it only when they change.
+   * The curve value is written to every channel so the shader can read `.r`.
+   */
+  ensure(points: readonly CurvePoint[]): WebGLTexture {
+    const key = JSON.stringify(points);
+    if (this.texture && key === this.key) return this.texture;
+
+    const lut = curveToLut(points);
+    const rgba = new Float32Array(CURVE_LUT_SIZE * 4);
+    for (let i = 0; i < CURVE_LUT_SIZE; i++) {
+      const value = lut[i]!;
+      rgba[i * 4] = value;
+      rgba[i * 4 + 1] = value;
+      rgba[i * 4 + 2] = value;
+      rgba[i * 4 + 3] = 1;
+    }
+
+    // Linear filtering lets the shader read between the 256 entries smoothly.
+    const texture = createTexture(this.gl, {
+      width: CURVE_LUT_SIZE,
+      height: 1,
+      format: 'rgba16f',
+      data: rgba,
+      filter: 'linear',
+    });
+    if (this.texture) this.gl.deleteTexture(this.texture);
+    this.texture = texture;
+    this.key = key;
+    return texture;
+  }
+
+  /** Frees the LUT texture. */
+  dispose(): void {
+    if (this.texture) this.gl.deleteTexture(this.texture);
+    this.texture = null;
+    this.key = '';
+  }
+}

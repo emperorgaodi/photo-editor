@@ -5,8 +5,10 @@
  *
  * Framework-free. The app decides *when* to render; this decides *how*.
  */
+import { isIdentityCurve, type CurvePoint } from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
+import { CurveLut } from '@/engine/curveLut';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
@@ -27,6 +29,8 @@ export interface RenderOptions {
   showClipping?: boolean;
   /** Adjustments to apply. Omitted or default values render the untouched photo. */
   edits?: EditParams;
+  /** Master tone-curve control points. Omitted or identity skips the curve pass. */
+  curve?: CurvePoint[];
   /** Crop/rotate/flip. Omitted or identity renders the whole frame. */
   geometry?: Geometry;
   /**
@@ -41,8 +45,9 @@ function linearChain(
   passes: StandardPasses,
   geometry: Geometry | undefined,
   edits: EditParams | undefined,
+  curveStep: PassStep | null = null,
 ): PassStep[] {
-  const steps = [...geometrySteps(passes, geometry), ...adjustmentSteps(passes, edits)];
+  const steps = [...geometrySteps(passes, geometry), ...adjustmentSteps(passes, edits, curveStep)];
   return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
 }
 
@@ -76,8 +81,12 @@ function displayedSize(image: Size, geometry: Geometry | undefined): Size {
  * before the display encode. Empty when there is nothing to apply, so an
  * unedited photo still renders in a single pass.
  */
-function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined): PassStep[] {
-  if (!edits) return [];
+function adjustmentSteps(
+  passes: StandardPasses,
+  edits: EditParams | undefined,
+  curveStep: PassStep | null = null,
+): PassStep[] {
+  if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
   // White balance first, then exposure/contrast (ARCHITECTURE §2 pass order).
   if (edits.temperature !== 0 || edits.tint !== 0) {
@@ -104,6 +113,8 @@ function adjustmentSteps(passes: StandardPasses, edits: EditParams | undefined):
       uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation },
     });
   }
+  // Tone curve after the Basic adjustments, before effects.
+  if (curveStep) steps.push(curveStep);
   // Effects last, just before the display encode.
   if (edits.vignetteAmount !== 0) {
     steps.push({
@@ -142,6 +153,7 @@ interface GpuResources {
   passes: StandardPasses;
   source: LinearSourceCache;
   pipeline: Pipeline;
+  curveLut: CurveLut;
 }
 
 function createResources(canvas: HTMLCanvasElement): GpuResources {
@@ -152,6 +164,20 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     passes,
     source: new LinearSourceCache(context, passes),
     pipeline: new Pipeline(context),
+    curveLut: new CurveLut(context.gl),
+  };
+}
+
+/**
+ * The tone-curve pass step for `curve`, or `null` when there is no curve or it is
+ * identity (so headroom above 1.0 is preserved when the curve is unused). Uploads
+ * the LUT only when the points change.
+ */
+function curveStepFor(resources: GpuResources, curve: CurvePoint[] | undefined): PassStep | null {
+  if (!curve || isIdentityCurve(curve)) return null;
+  return {
+    pass: resources.passes.curve,
+    extraTextures: [{ name: 'u_curveLut', texture: resources.curveLut.ensure(curve), unit: 1 }],
   };
 }
 
@@ -254,7 +280,7 @@ export class Renderer {
       height: output.height,
       steps: [
         ...geometrySteps(resources.passes, options.geometry),
-        ...adjustmentSteps(resources.passes, options.edits),
+        ...adjustmentSteps(resources.passes, options.edits, curveStepFor(resources, options.curve)),
         {
           pass: resources.passes.linearToSrgb,
           uniforms: {
@@ -292,7 +318,12 @@ export class Renderer {
       resources.pipeline.render({
         ...chain,
         output: after,
-        steps: linearChain(resources.passes, options.geometry, options.edits),
+        steps: linearChain(
+          resources.passes,
+          options.geometry,
+          options.edits,
+          curveStepFor(resources, options.curve),
+        ),
       });
       resources.pipeline.render({
         ...chain,
@@ -326,7 +357,11 @@ export class Renderer {
    * @param edits Adjustments to apply, so the bins reflect the edited image.
    * @returns The downsampled sRGB pixels, top row first, or `null` if no photo is loaded.
    */
-  readHistogramSample(edits?: EditParams, geometry?: Geometry): ImageData | null {
+  readHistogramSample(
+    edits?: EditParams,
+    geometry?: Geometry,
+    curve?: CurvePoint[],
+  ): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
     const source = resources.source.current;
@@ -343,7 +378,7 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
-          ...adjustmentSteps(resources.passes, edits),
+          ...adjustmentSteps(resources.passes, edits, curveStepFor(resources, curve)),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
@@ -366,7 +401,7 @@ export class Renderer {
    * @throws {Error} If no photo is loaded or the context is lost.
    * @throws {FramebufferError} If the full-size target cannot be allocated.
    */
-  readImage(edits?: EditParams, geometry?: Geometry): ImageData {
+  readImage(edits?: EditParams, geometry?: Geometry, curve?: CurvePoint[]): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
     if (!source || !this.image) throw new Error('There is no photo to export.');
@@ -382,7 +417,7 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
-          ...adjustmentSteps(resources.passes, edits),
+          ...adjustmentSteps(resources.passes, edits, curveStepFor(resources, curve)),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: {
@@ -436,6 +471,7 @@ export class Renderer {
     resources.source.release();
     resources.pipeline.dispose();
     resources.passes.dispose();
+    resources.curveLut.dispose();
   }
 
   private requireResources(): GpuResources {

@@ -1,4 +1,5 @@
 /** GLSL sources, bundled as plain strings through Vite's `?raw` import suffix. */
+import curveFrag from '@/engine/shaders/curve.frag?raw';
 import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
@@ -17,6 +18,7 @@ export const SHADERS = {
   srgbToLinearFrag,
   linearToSrgbFrag,
   exposureContrastFrag,
+  curveFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

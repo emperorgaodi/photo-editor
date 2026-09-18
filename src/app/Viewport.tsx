@@ -102,6 +102,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         showClipping: state.isClippingShown,
         // Before/after: drop the adjustments (original) but keep the crop.
         edits: state.isShowingBefore ? undefined : editState.params,
+        curve: state.isShowingBefore ? undefined : editState.curve,
         geometry: editState.geometry,
         split: state.isSplitting ? state.splitX : undefined,
       });

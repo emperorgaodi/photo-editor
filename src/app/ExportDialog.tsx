@@ -61,7 +61,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     setError(null);
     try {
       const editState = useEditStore.getState();
-      const image = renderer.readImage(editState.params, editState.geometry);
+      const image = renderer.readImage(editState.params, editState.geometry, editState.curve);
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
