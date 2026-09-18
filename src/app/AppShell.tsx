@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
+import { CurveEditor } from '@/app/CurveEditor';
 import { ExportDialog } from '@/app/ExportDialog';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
@@ -272,6 +273,7 @@ export function AppShell() {
             <Histogram renderer={renderer} />
             <GeometryControls />
             <BasicPanel renderer={renderer} />
+            <CurveEditor />
             <HistoryPanel />
           </aside>
         </>
