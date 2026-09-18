@@ -62,6 +62,12 @@ interface EditState {
    * cannot step back into the previous photo.
    */
   loadState: (state: EditSnapshot) => void;
+  /**
+   * Replaces params + geometry and records it as one undo step. Used to restore a
+   * named version, so the restore is itself undoable (unlike `loadState`, which
+   * starts a fresh history on photo open).
+   */
+  applyEdits: (state: EditSnapshot, label: string) => void;
   /** Records the current state as an undo step. `key` coalesces repeats of one control. */
   commit: (label: string, key?: string | null) => void;
   /** Steps back/forward through history, restoring that snapshot. */
@@ -129,6 +135,12 @@ export const useEditStore = create<EditState>()((set) => ({
     }),
   loadState: ({ params, geometry }) =>
     set({ params, geometry, history: createHistory({ params, geometry }) }),
+  applyEdits: ({ params, geometry }, label) =>
+    set((state) => ({
+      params,
+      geometry,
+      history: pushHistory(state.history, { params, geometry }, label, null, Date.now()),
+    })),
   commit: (label, key = null) =>
     set((state) => ({
       history: pushHistory(

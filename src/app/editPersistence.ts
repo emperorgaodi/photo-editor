@@ -21,6 +21,7 @@ import {
   putPhotoRecord,
 } from '@/library/db';
 import { useEditStore } from '@/store/editStore';
+import { useVersionStore } from '@/store/versionStore';
 
 /** Debounce window for autosave (ARCHITECTURE §8). */
 const AUTOSAVE_MS = 500;
@@ -64,6 +65,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
 
   const record = await getPhotoRecord(id);
   if (record) {
+    useVersionStore.getState().setPhoto(id, record.versions ?? []);
     try {
       const state = migrate(record.edits);
       currentPhotoId = id;
@@ -83,6 +85,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
   }
 
   currentPhotoId = id;
+  useVersionStore.getState().setPhoto(id, []);
   useEditStore
     .getState()
     .loadState({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY });
