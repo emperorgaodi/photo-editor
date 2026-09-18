@@ -120,7 +120,13 @@ async function saveCurrentEdits(): Promise<void> {
 export function startEditAutosave(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const unsubscribe = useEditStore.subscribe((state, previous) => {
-    if (state.params === previous.params && state.geometry === previous.geometry) return;
+    if (
+      state.params === previous.params &&
+      state.geometry === previous.geometry &&
+      state.curve === previous.curve
+    ) {
+      return;
+    }
     if (!currentPhotoId) return;
     clearTimeout(timer);
     timer = setTimeout(() => void saveCurrentEdits(), AUTOSAVE_MS);
