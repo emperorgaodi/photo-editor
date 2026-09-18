@@ -3,9 +3,9 @@
  * plugs into: a `setParam` produces a new `params` object, the render loop
  * subscribes outside React (see `Viewport`), and the image re-renders.
  *
- * Session-only for now; persistence and per-photo edits arrive with the library
- * (M6) and history (M2 undo). Values are clamped to their documented range on the
- * way in, so nothing downstream has to re-validate.
+ * Edits are per-photo: `loadState` swaps the whole state when a photo opens, and
+ * `app/editPersistence.ts` autosaves it to IndexedDB. Values are clamped to their
+ * documented range on the way in, so nothing downstream has to re-validate.
  */
 import { create } from 'zustand';
 import { addRotation, IDENTITY_GEOMETRY, type CropRect, type Geometry } from '@/edits/geometry';
