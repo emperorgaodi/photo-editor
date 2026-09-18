@@ -8,6 +8,7 @@
  * documented range on the way in, so nothing downstream has to re-validate.
  */
 import { create } from 'zustand';
+import { defaultCurve, type CurvePoint } from '@/edits/curve';
 import { addRotation, IDENTITY_GEOMETRY, type CropRect, type Geometry } from '@/edits/geometry';
 import {
   createHistory,
@@ -24,11 +25,20 @@ import type { EditKey, EditParams } from '@/edits/types';
 
 const INITIAL_PARAMS = createDefaultEdits(false);
 
+/** The mutable edit fields carried by a snapshot, for undo/redo/jump to restore. */
+function snapshotState(
+  snapshot: EditSnapshot,
+): Pick<EditSnapshot, 'params' | 'geometry' | 'curve'> {
+  return { params: snapshot.params, geometry: snapshot.geometry, curve: snapshot.curve };
+}
+
 interface EditState {
   /** The current adjustments. Replaced wholesale on every change (immutable). */
   params: EditParams;
   /** Crop, 90° rotation and flips. Separate from `params` because crop is not a scalar. */
   geometry: Geometry;
+  /** Master tone-curve control points. Separate from `params` because it is not a scalar. */
+  curve: CurvePoint[];
   /** Undo/redo stack. Grows on `commit`, not on every live change. */
   history: History;
   /** Sets one field, clamped to its range. Live; commit on the interaction boundary. */
@@ -43,6 +53,8 @@ interface EditState {
   toggleFlipV: () => void;
   /** Sets the crop rectangle (normalised 0..1 of the unrotated source). */
   setCrop: (crop: CropRect) => void;
+  /** Replaces the master tone-curve points. Live; commit on the interaction boundary. */
+  setCurve: (curve: CurvePoint[]) => void;
   /** Clears crop, rotation and flips. */
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
@@ -81,7 +93,12 @@ export const useEditStore = create<EditState>()((set) => ({
   // Rendered files (JPEG/PNG) are the only inputs today; RAW defaults arrive with the decoder.
   params: INITIAL_PARAMS,
   geometry: IDENTITY_GEOMETRY,
-  history: createHistory({ params: INITIAL_PARAMS, geometry: IDENTITY_GEOMETRY }),
+  curve: defaultCurve(),
+  history: createHistory({
+    params: INITIAL_PARAMS,
+    geometry: IDENTITY_GEOMETRY,
+    curve: defaultCurve(),
+  }),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
   setParams: (partial) =>
@@ -102,50 +119,64 @@ export const useEditStore = create<EditState>()((set) => ({
   toggleFlipV: () =>
     set((state) => ({ geometry: { ...state.geometry, flipV: !state.geometry.flipV } })),
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
+  setCurve: (curve) => set({ curve }),
   resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
-  reset: () => set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY }),
+  reset: () =>
+    set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY, curve: defaultCurve() }),
   resetAll: () =>
     set((state) => {
       const params = createDefaultEdits(false);
       const geometry = IDENTITY_GEOMETRY;
+      const curve = defaultCurve();
       return {
         params,
         geometry,
-        history: pushHistory(state.history, { params, geometry }, 'Reset all', null, Date.now()),
+        curve,
+        history: pushHistory(
+          state.history,
+          { params, geometry, curve },
+          'Reset all',
+          null,
+          Date.now(),
+        ),
       };
     }),
   clipboard: null,
   copySettings: () =>
-    set((state) => ({ clipboard: { params: state.params, geometry: state.geometry } })),
+    set((state) => ({
+      clipboard: { params: state.params, geometry: state.geometry, curve: state.curve },
+    })),
   pasteSettings: () =>
     set((state) => {
       if (!state.clipboard) return state;
-      const { params, geometry } = state.clipboard;
+      const { params, geometry, curve } = state.clipboard;
       return {
         params,
         geometry,
+        curve,
         history: pushHistory(
           state.history,
-          { params, geometry },
+          { params, geometry, curve },
           'Paste settings',
           null,
           Date.now(),
         ),
       };
     }),
-  loadState: ({ params, geometry }) =>
-    set({ params, geometry, history: createHistory({ params, geometry }) }),
-  applyEdits: ({ params, geometry }, label) =>
+  loadState: ({ params, geometry, curve }) =>
+    set({ params, geometry, curve, history: createHistory({ params, geometry, curve }) }),
+  applyEdits: ({ params, geometry, curve }, label) =>
     set((state) => ({
       params,
       geometry,
-      history: pushHistory(state.history, { params, geometry }, label, null, Date.now()),
+      curve,
+      history: pushHistory(state.history, { params, geometry, curve }, label, null, Date.now()),
     })),
   commit: (label, key = null) =>
     set((state) => ({
       history: pushHistory(
         state.history,
-        { params: state.params, geometry: state.geometry },
+        { params: state.params, geometry: state.geometry, curve: state.curve },
         label,
         key,
         Date.now(),
@@ -155,18 +186,18 @@ export const useEditStore = create<EditState>()((set) => ({
     set((state) => {
       const history = undoHistory(state.history);
       const snapshot = currentSnapshot(history);
-      return { history, params: snapshot.params, geometry: snapshot.geometry };
+      return { history, ...snapshotState(snapshot) };
     }),
   redo: () =>
     set((state) => {
       const history = redoHistory(state.history);
       const snapshot = currentSnapshot(history);
-      return { history, params: snapshot.params, geometry: snapshot.geometry };
+      return { history, ...snapshotState(snapshot) };
     }),
   jumpTo: (index) =>
     set((state) => {
       const history = jumpToHistory(state.history, index);
       const snapshot = currentSnapshot(history);
-      return { history, params: snapshot.params, geometry: snapshot.geometry };
+      return { history, ...snapshotState(snapshot) };
     }),
 }));

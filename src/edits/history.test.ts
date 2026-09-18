@@ -4,6 +4,7 @@
  * truncation — the idx18 acceptance.
  */
 import { describe, expect, test } from 'vitest';
+import { defaultCurve } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import {
   canRedo,
@@ -20,7 +21,11 @@ import { createDefaultEdits } from '@/edits/ranges';
 
 /** A snapshot with `exposure` set to `value`, everything else default. */
 function snap(value: number): EditSnapshot {
-  return { params: { ...createDefaultEdits(false), exposure: value }, geometry: IDENTITY_GEOMETRY };
+  return {
+    params: { ...createDefaultEdits(false), exposure: value },
+    geometry: IDENTITY_GEOMETRY,
+    curve: defaultCurve(),
+  };
 }
 
 const base = createHistory(snap(0));

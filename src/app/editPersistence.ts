@@ -8,6 +8,7 @@
  * - A 500 ms-debounced autosave writes the current photo's edits as they change.
  * - On startup, the most recently edited photo is re-decoded and re-shown.
  */
+import { defaultCurve } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { EditMigrationError, migrate, toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
@@ -34,13 +35,13 @@ export type OpenFile = (file: File) => Promise<void>;
 
 async function persistRecord(file: File): Promise<void> {
   const id = photoIdFor(file);
-  const { params, geometry } = useEditStore.getState();
+  const { params, geometry, curve } = useEditStore.getState();
   await putPhotoRecord({
     id,
     name: file.name,
     size: file.size,
     lastModified: file.lastModified,
-    edits: toEditState(params, geometry),
+    edits: toEditState(params, geometry, curve),
     updatedAt: Date.now(),
   });
   const pressure = await checkStoragePressure();
@@ -69,7 +70,9 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     try {
       const state = migrate(record.edits);
       currentPhotoId = id;
-      useEditStore.getState().loadState({ params: state.global, geometry: state.geometry });
+      useEditStore
+        .getState()
+        .loadState({ params: state.global, geometry: state.geometry, curve: state.curve });
       return;
     } catch (error) {
       if (!(error instanceof EditMigrationError)) throw error;
@@ -77,18 +80,22 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
       // JSON (ARCHITECTURE §7), so disable autosave for this photo.
       currentPhotoId = null;
       console.warn(`Could not load saved edits for "${file.name}": ${error.message}`);
-      useEditStore
-        .getState()
-        .loadState({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY });
+      useEditStore.getState().loadState({
+        params: createDefaultEdits(false),
+        geometry: IDENTITY_GEOMETRY,
+        curve: defaultCurve(),
+      });
       return;
     }
   }
 
   currentPhotoId = id;
   useVersionStore.getState().setPhoto(id, []);
-  useEditStore
-    .getState()
-    .loadState({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY });
+  useEditStore.getState().loadState({
+    params: createDefaultEdits(false),
+    geometry: IDENTITY_GEOMETRY,
+    curve: defaultCurve(),
+  });
   await putBlob(id, file);
   await persistRecord(file);
 }
@@ -98,8 +105,12 @@ async function saveCurrentEdits(): Promise<void> {
   if (!id) return;
   const record = await getPhotoRecord(id);
   if (!record) return; // The blob/metadata are written when the photo is first opened.
-  const { params, geometry } = useEditStore.getState();
-  await putPhotoRecord({ ...record, edits: toEditState(params, geometry), updatedAt: Date.now() });
+  const { params, geometry, curve } = useEditStore.getState();
+  await putPhotoRecord({
+    ...record,
+    edits: toEditState(params, geometry, curve),
+    updatedAt: Date.now(),
+  });
 }
 
 /**

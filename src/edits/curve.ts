@@ -23,6 +23,25 @@ export const IDENTITY_CURVE: readonly CurvePoint[] = [
   { x: 1, y: 1 },
 ];
 
+/** A fresh identity curve (a new mutable array, safe to store per photo). */
+export function defaultCurve(): CurvePoint[] {
+  return [
+    { x: 0, y: 0 },
+    { x: 1, y: 1 },
+  ];
+}
+
+/** Whether `points` is the identity curve, so the curve pass can be skipped. */
+export function isIdentityCurve(points: readonly CurvePoint[]): boolean {
+  return (
+    points.length === 2 &&
+    points[0]!.x === 0 &&
+    points[0]!.y === 0 &&
+    points[1]!.x === 1 &&
+    points[1]!.y === 1
+  );
+}
+
 /** Default LUT length: one entry per 8-bit input level. */
 export const CURVE_LUT_SIZE = 256;
 

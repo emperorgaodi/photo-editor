@@ -1,25 +1,34 @@
 import { describe, expect, it } from 'vitest';
+import { defaultCurve } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { createDefaultEdits } from '@/edits/ranges';
 import { CURRENT_VERSION, EditMigrationError, migrate, toEditState } from '@/edits/migrate';
 
 describe('toEditState', () => {
-  it('stamps the current version and carries params + geometry', () => {
+  it('stamps the current version and carries params + geometry + curve', () => {
     const params = { ...createDefaultEdits(false), exposure: 1.5 };
-    const state = toEditState(params, IDENTITY_GEOMETRY);
+    const curve = defaultCurve();
+    const state = toEditState(params, IDENTITY_GEOMETRY, curve);
     expect(state).toEqual({
       version: CURRENT_VERSION,
       global: params,
       geometry: IDENTITY_GEOMETRY,
+      curve,
     });
   });
 
   it('round-trips through JSON and back via migrate', () => {
     const params = { ...createDefaultEdits(false), contrast: 40, saturation: -20 };
     const geometry = { ...IDENTITY_GEOMETRY, rotate90: 1 as const, flipH: true };
-    const restored = migrate(JSON.parse(JSON.stringify(toEditState(params, geometry))));
+    const curve = [
+      { x: 0, y: 0.1 },
+      { x: 0.5, y: 0.7 },
+      { x: 1, y: 1 },
+    ];
+    const restored = migrate(JSON.parse(JSON.stringify(toEditState(params, geometry, curve))));
     expect(restored.global).toEqual(params);
     expect(restored.geometry).toEqual(geometry);
+    expect(restored.curve).toEqual(curve);
   });
 });
 

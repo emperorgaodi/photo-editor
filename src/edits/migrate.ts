@@ -8,6 +8,7 @@
  * defaults. A state from a newer build cannot be safely downgraded, so it is
  * refused rather than silently discarded.
  */
+import { defaultCurve, type CurvePoint } from '@/edits/curve';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -26,6 +27,8 @@ export interface EditState {
   global: EditParams;
   /** Crop, rotation and flips. */
   geometry: Geometry;
+  /** Master tone-curve control points. */
+  curve: CurvePoint[];
 }
 
 /** The version this build writes. */
@@ -86,6 +89,25 @@ function validateGeometry(raw: unknown): Geometry {
   };
 }
 
+/** Rebuilds a valid master curve from stored data; defaults if it is missing or unusable. */
+function validateCurve(raw: unknown): CurvePoint[] {
+  if (!Array.isArray(raw)) return defaultCurve();
+  const points: CurvePoint[] = [];
+  for (const entry of raw) {
+    if (
+      isRecord(entry) &&
+      typeof entry.x === 'number' &&
+      Number.isFinite(entry.x) &&
+      typeof entry.y === 'number' &&
+      Number.isFinite(entry.y)
+    ) {
+      points.push({ x: Math.min(1, Math.max(0, entry.x)), y: Math.min(1, Math.max(0, entry.y)) });
+    }
+  }
+  // A curve needs at least two points to interpolate; fall back to identity otherwise.
+  return points.length >= 2 ? points : defaultCurve();
+}
+
 /** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
 function validateGlobal(raw: unknown): EditParams {
   const params = createDefaultEdits(false);
@@ -129,10 +151,15 @@ export function migrate(stored: unknown): EditState {
     version: CURRENT_VERSION,
     global: validateGlobal(state.global),
     geometry: validateGeometry(state.geometry),
+    curve: validateCurve(state.curve),
   };
 }
 
 /** Packages the live edit state for storage. */
-export function toEditState(global: EditParams, geometry: Geometry): EditState {
-  return { version: CURRENT_VERSION, global, geometry };
+export function toEditState(
+  global: EditParams,
+  geometry: Geometry,
+  curve: CurvePoint[],
+): EditState {
+  return { version: CURRENT_VERSION, global, geometry, curve };
 }

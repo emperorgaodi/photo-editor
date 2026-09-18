@@ -74,4 +74,24 @@ describe('editStore copy/paste and resetAll', () => {
     const history = useEditStore.getState().history;
     expect(history.entries[history.index]?.label).toBe('Reset all');
   });
+
+  test('the tone curve is carried through commit and undo', () => {
+    const curve = [
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0.8 },
+      { x: 1, y: 1 },
+    ];
+    useEditStore.getState().setCurve(curve);
+    useEditStore.getState().commit('Curve');
+    expect(useEditStore.getState().curve).toEqual(curve);
+
+    useEditStore.getState().undo();
+    expect(useEditStore.getState().curve).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ]);
+
+    useEditStore.getState().redo();
+    expect(useEditStore.getState().curve).toEqual(curve);
+  });
 });

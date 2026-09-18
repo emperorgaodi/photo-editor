@@ -3,6 +3,7 @@
 // jsdom's are not and come back as {} (gotcha G12).
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
+import { defaultCurve } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { createDefaultEdits } from '@/edits/ranges';
 import { toEditState } from '@/edits/migrate';
@@ -18,7 +19,7 @@ import {
   type PhotoRecord,
 } from '@/library/db';
 
-const edits = toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY);
+const edits = toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY, defaultCurve());
 
 function record(id: string, updatedAt: number): PhotoRecord {
   return { id, name: `${id}.jpg`, size: 100, lastModified: 1, edits, updatedAt };
