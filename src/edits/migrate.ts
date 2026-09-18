@@ -1,0 +1,138 @@
+/**
+ * Serialization and migration for stored edits (ARCHITECTURE §7).
+ *
+ * `EditState` is the JSON-compatible shape written to IndexedDB: no class
+ * instances, no `Map`, no `Date`. Stored data is a trust boundary — it may have
+ * been written by a buggy or older build — so `migrate` clamps every value to
+ * its documented range, drops unknown keys, and fills missing fields with
+ * defaults. A state from a newer build cannot be safely downgraded, so it is
+ * refused rather than silently discarded.
+ */
+import {
+  FULL_CROP,
+  IDENTITY_GEOMETRY,
+  type CropRect,
+  type Geometry,
+  type Rotate90,
+} from '@/edits/geometry';
+import { clampToRange, createDefaultEdits, EDIT_KEYS } from '@/edits/ranges';
+import type { EditParams } from '@/edits/types';
+
+/** The persisted edit state for one photo. */
+export interface EditState {
+  /** Schema version, currently 1. Bump when a field is renamed, removed or changes meaning. */
+  version: number;
+  /** Global adjustments (the Basic panel and effects). */
+  global: EditParams;
+  /** Crop, rotation and flips. */
+  geometry: Geometry;
+}
+
+/** The version this build writes. */
+export const CURRENT_VERSION = 1;
+
+/** A migration upgrades a stored state from one version to the next. */
+type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
+
+/** Keyed by the version being upgraded FROM. Ascending, pure, never deleted. */
+const MIGRATIONS: Record<number, Migration> = {};
+
+/** Thrown when stored edits cannot be loaded (newer build, or unrecoverable shape). */
+export class EditMigrationError extends Error {
+  constructor(
+    message: string,
+    /** `newer` = from a newer build; `malformed` = not a recognisable state. */
+    readonly code: 'newer' | 'malformed',
+  ) {
+    super(message);
+    this.name = 'EditMigrationError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isRotate90(value: unknown): value is Rotate90 {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
+/** Reads a normalised 0..1 crop dimension, falling back to `fallback` if unusable. */
+function crop01(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(1, Math.max(0, value))
+    : fallback;
+}
+
+/** Rebuilds a valid crop from stored data, defaulting any bad field. */
+function validateCrop(raw: unknown): CropRect {
+  if (!isRecord(raw)) return FULL_CROP;
+  return {
+    x: crop01(raw.x, FULL_CROP.x),
+    y: crop01(raw.y, FULL_CROP.y),
+    width: crop01(raw.width, FULL_CROP.width),
+    height: crop01(raw.height, FULL_CROP.height),
+  };
+}
+
+/** Rebuilds a valid geometry from stored data; missing or malformed fields default. */
+function validateGeometry(raw: unknown): Geometry {
+  if (!isRecord(raw)) return IDENTITY_GEOMETRY;
+  return {
+    crop: validateCrop(raw.crop),
+    rotate90: isRotate90(raw.rotate90) ? raw.rotate90 : 0,
+    flipH: raw.flipH === true,
+    flipV: raw.flipV === true,
+  };
+}
+
+/** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
+function validateGlobal(raw: unknown): EditParams {
+  const params = createDefaultEdits(false);
+  if (!isRecord(raw)) return params;
+  for (const key of EDIT_KEYS) {
+    const value = raw[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      params[key] = clampToRange(key, value);
+    }
+  }
+  return params;
+}
+
+/**
+ * Upgrades a stored state to the current version and validates it.
+ *
+ * @throws {EditMigrationError} If the state is from a newer build (`newer`) or is
+ *   not a recognisable object with a numeric version (`malformed`).
+ */
+export function migrate(stored: unknown): EditState {
+  if (!isRecord(stored) || typeof stored.version !== 'number') {
+    throw new EditMigrationError('Stored edits are not a recognisable state.', 'malformed');
+  }
+  if (stored.version > CURRENT_VERSION) {
+    throw new EditMigrationError(
+      `Stored edits are from a newer build (v${stored.version}). Update to open this photo.`,
+      'newer',
+    );
+  }
+
+  let state: Record<string, unknown> = stored;
+  for (let from = state.version as number; from < CURRENT_VERSION; from += 1) {
+    const step = MIGRATIONS[from];
+    if (!step) {
+      throw new EditMigrationError(`No migration from v${from}.`, 'malformed');
+    }
+    state = step(state);
+  }
+
+  return {
+    version: CURRENT_VERSION,
+    global: validateGlobal(state.global),
+    geometry: validateGeometry(state.geometry),
+  };
+}
+
+/** Packages the live edit state for storage. */
+export function toEditState(global: EditParams, geometry: Geometry): EditState {
+  return { version: CURRENT_VERSION, global, geometry };
+}
