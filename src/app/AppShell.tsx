@@ -19,6 +19,7 @@ import { PhotoOpener } from '@/app/PhotoOpener';
 import { isModKey } from '@/app/platform';
 import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
+import { VersionsPopover } from '@/app/VersionsPopover';
 import { Viewport } from '@/app/Viewport';
 import { Histogram } from '@/ui/Histogram';
 import { outputSize } from '@/edits/geometry';
@@ -27,6 +28,7 @@ import type { Size } from '@/engine/view';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useEditStore } from '@/store/editStore';
 import { useToolStore } from '@/store/toolStore';
+import { useVersionStore } from '@/store/versionStore';
 import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
 import { usePhotoStore } from '@/store/photoStore';
@@ -115,6 +117,16 @@ export function AppShell() {
         useEditStore.getState().redo();
         return;
       }
+      if (isModKey(event) && event.shiftKey && key === 's') {
+        event.preventDefault(); // Otherwise the browser's Save-page dialog opens.
+        // Keep this prompt copy in sync with handleSave in VersionsPopover.
+        if (useViewStore.getState().image !== null) {
+          const name = window.prompt('Name this version');
+          const trimmed = name?.trim();
+          if (trimmed) useVersionStore.getState().create(trimmed);
+        }
+        return;
+      }
       if (isModKey(event) && event.shiftKey && key === 'c') {
         event.preventDefault();
         if (useViewStore.getState().image !== null) useEditStore.getState().copySettings();
@@ -191,6 +203,7 @@ export function AppShell() {
         <div className={styles.spacer} />
         <ModuleSwitch />
         <div className={styles.spacer} />
+        <VersionsPopover />
         <button
           type="button"
           className={styles.textButton}
