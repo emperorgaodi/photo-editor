@@ -55,6 +55,13 @@ interface EditState {
   copySettings: () => void;
   /** Applies the copied settings (if any) as one undo step. */
   pasteSettings: () => void;
+  /**
+   * Replaces the whole edit state (params + geometry) and starts a fresh history
+   * seeded from it. Used when opening a photo, so edits are per-photo: the new
+   * photo's stored edits (or defaults) replace the previous photo's, and undo
+   * cannot step back into the previous photo.
+   */
+  loadState: (state: EditSnapshot) => void;
   /** Records the current state as an undo step. `key` coalesces repeats of one control. */
   commit: (label: string, key?: string | null) => void;
   /** Steps back/forward through history, restoring that snapshot. */
@@ -102,7 +109,8 @@ export const useEditStore = create<EditState>()((set) => ({
       };
     }),
   clipboard: null,
-  copySettings: () => set((state) => ({ clipboard: { params: state.params, geometry: state.geometry } })),
+  copySettings: () =>
+    set((state) => ({ clipboard: { params: state.params, geometry: state.geometry } })),
   pasteSettings: () =>
     set((state) => {
       if (!state.clipboard) return state;
@@ -119,6 +127,8 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
+  loadState: ({ params, geometry }) =>
+    set({ params, geometry, history: createHistory({ params, geometry }) }),
   commit: (label, key = null) =>
     set((state) => ({
       history: pushHistory(

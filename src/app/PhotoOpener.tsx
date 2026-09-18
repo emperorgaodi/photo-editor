@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import styles from '@/app/PhotoOpener.module.css';
+import { openPhotoWithPersistence } from '@/app/editPersistence';
 import { isSuperseded, type PhotoLoader } from '@/app/photoLoader';
 import { isModKey, modShortcutLabel } from '@/app/platform';
 import { SUPPORTED_MIME_TYPES } from '@/io/imageFormat';
@@ -42,7 +43,7 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
     async (file: File) => {
       usePhotoStore.getState().startLoading(file.name);
       try {
-        await loader.open(file);
+        await openPhotoWithPersistence((f) => loader.open(f), file);
         usePhotoStore.getState().finishLoading(file.name);
       } catch (caught) {
         // A newer open took over and owns the status now.

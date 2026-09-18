@@ -12,6 +12,7 @@ import { ExportDialog } from '@/app/ExportDialog';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
+import { restoreLastPhoto, startEditAutosave } from '@/app/editPersistence';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PresetsPanel } from '@/app/PresetsPanel';
 import { PhotoOpener } from '@/app/PhotoOpener';
@@ -61,6 +62,23 @@ export function AppShell() {
   );
   // The loader recreates its decoder on demand, so StrictMode's mount/unmount/mount is safe.
   useEffect(() => () => photoLoader.dispose(), [photoLoader]);
+
+  // Autosave edits per photo and restore the last-edited photo after a reload (idx20).
+  const hasRestoredRef = useRef(false);
+  useEffect(() => {
+    const stopAutosave = startEditAutosave();
+    if (!hasRestoredRef.current) {
+      hasRestoredRef.current = true;
+      void restoreLastPhoto((file) => photoLoader.open(file))
+        .then((name) => {
+          if (name) usePhotoStore.getState().finishLoading(name);
+        })
+        .catch(() => {
+          // A restore failure is non-fatal: the user can still open a photo.
+        });
+    }
+    return stopAutosave;
+  }, [photoLoader]);
 
   // Crop/rotate change the displayed size, so re-fit the view to the new output.
   useEffect(() => {
