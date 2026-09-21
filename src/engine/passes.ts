@@ -27,6 +27,8 @@ export interface StandardPasses {
   readonly blur: Pass;
   /** Highlights/shadows weighted by the blurred guide. Reads `u_guide`, `u_highlights`, `u_shadows`. */
   readonly toneHs: Pass;
+  /** Local contrast (Clarity/Texture): unsharp on a blurred guide. Reads `u_guide`, `u_amount`. */
+  readonly localContrast: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -68,6 +70,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       luminance: compile('luminance', SHADERS.luminanceFrag),
       blur: compile('blur', SHADERS.blurFrag),
       toneHs: compile('tone-hs', SHADERS.toneHsFrag),
+      localContrast: compile('local-contrast', SHADERS.localContrastFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

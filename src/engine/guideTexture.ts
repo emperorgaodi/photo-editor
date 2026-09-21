@@ -16,8 +16,10 @@ import type { Size } from '@/engine/view';
 
 /** Longest edge of the guide texture. Enough to represent a 2% blur cheaply. */
 const GUIDE_MAX_EDGE = 512;
-/** Per-tap blur offset in UV space; 4 taps × this ≈ 2% of the frame. */
-const BLUR_SPACING = 0.005;
+/** Default per-tap blur offset in UV space; 4 taps × this ≈ 2% of the frame (coarse). */
+export const COARSE_SPACING = 0.005;
+/** Fine guide spacing for Texture: 4 taps × this ≈ 0.4% of the frame. */
+export const FINE_SPACING = 0.001;
 
 /** Largest size keeping `size`'s aspect ratio whose sides fit within `maxSide`. */
 function fitWithin(size: Size, maxSide: number): Size {
@@ -33,9 +35,11 @@ export class GuideTexture {
   private b: RenderTarget | null = null;
   private key = '';
 
+  /** @param spacing Per-tap blur offset in UV space (COARSE_SPACING for the h/s + clarity guide). */
   constructor(
     private readonly context: GlContext,
     private readonly passes: StandardPasses,
+    private readonly spacing: number = COARSE_SPACING,
   ) {}
 
   /**
@@ -67,8 +71,8 @@ export class GuideTexture {
     }
     // 2. Luminance A → B, 3. blur H B → A, 4. blur V A → B.
     this.passes.luminance.run(a.texture, b);
-    this.passes.blur.run(b.texture, a, { u_dir: [BLUR_SPACING, 0] });
-    this.passes.blur.run(a.texture, b, { u_dir: [0, BLUR_SPACING] });
+    this.passes.blur.run(b.texture, a, { u_dir: [this.spacing, 0] });
+    this.passes.blur.run(a.texture, b, { u_dir: [0, this.spacing] });
 
     this.key = key;
     return b.texture;

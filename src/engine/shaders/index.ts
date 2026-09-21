@@ -6,6 +6,7 @@ import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
 import grainFrag from '@/engine/shaders/grain.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
+import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import splitOutputFrag from '@/engine/shaders/split_output.frag?raw';
@@ -26,6 +27,7 @@ export const SHADERS = {
   luminanceFrag,
   blurFrag,
   toneHsFrag,
+  localContrastFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,
