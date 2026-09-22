@@ -45,6 +45,10 @@ export interface StandardPasses {
   readonly agx: Pass;
   /** 3D `.cube` LUT look. Reads `u_lut` (sampler3D), `u_domainMin/Max`, `u_size`. */
   readonly lut3d: Pass;
+  /** Linear mask coverage → all channels. Reads `u_p0`, `u_p1`. */
+  readonly maskLinear: Pass;
+  /** Radial mask coverage → all channels. Reads `u_center`, `u_radius`, `u_rotation`, `u_feather`. */
+  readonly maskRadial: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -95,6 +99,8 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       grading: compile('grading', SHADERS.gradingFrag),
       agx: compile('agx', SHADERS.agxFrag),
       lut3d: compile('lut3d', SHADERS.lut3dFrag),
+      maskLinear: compile('mask-linear', SHADERS.maskLinearFrag),
+      maskRadial: compile('mask-radial', SHADERS.maskRadialFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

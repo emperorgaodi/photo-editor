@@ -13,6 +13,8 @@ import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import lut3dFrag from '@/engine/shaders/lut3d.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
+import maskLinearFrag from '@/engine/shaders/mask_linear.frag?raw';
+import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
 import noiseReductionFrag from '@/engine/shaders/noise_reduction.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
@@ -44,6 +46,8 @@ export const SHADERS = {
   gradingFrag,
   agxFrag,
   lut3dFrag,
+  maskLinearFrag,
+  maskRadialFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,
