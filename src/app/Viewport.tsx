@@ -12,6 +12,7 @@ import { neutralizingWhiteBalance } from '@/edits/whiteBalance';
 import { Renderer, type Rgb } from '@/engine/renderer';
 import { imagePointAt, type Size } from '@/engine/view';
 import { useEditStore } from '@/store/editStore';
+import { useLutStore } from '@/store/lutStore';
 import { useToolStore } from '@/store/toolStore';
 import { useViewStore } from '@/store/viewStore';
 
@@ -98,11 +99,13 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     const draw = () => {
       const state = useViewStore.getState();
       const editState = useEditStore.getState();
+      const before = state.isShowingBefore;
       renderer.render(state.view, background, {
         showClipping: state.isClippingShown,
         // Before/after: drop the adjustments (original) but keep the crop.
-        edits: state.isShowingBefore ? undefined : editState.params,
-        curve: state.isShowingBefore ? undefined : editState.curve,
+        edits: before ? undefined : editState.params,
+        curve: before ? undefined : editState.curve,
+        lut: before ? undefined : useLutStore.getState().cube,
         geometry: editState.geometry,
         split: state.isSplitting ? state.splitX : undefined,
       });
@@ -132,6 +135,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     // View changes (zoom/pan) and edit changes both trigger a coalesced redraw.
     const unsubscribeView = useViewStore.subscribe(scheduleDraw);
     const unsubscribeEdit = useEditStore.subscribe(scheduleDraw);
+    const unsubscribeLut = useLutStore.subscribe(scheduleDraw);
     const store = useViewStore.getState();
     const detachInput = attachViewInput(canvas, {
       zoomAt: store.zoomAt,
@@ -147,6 +151,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
       cancelAnimationFrame(frame);
       unsubscribeView();
       unsubscribeEdit();
+      unsubscribeLut();
       detachInput();
       resizeObserver.disconnect();
       onRendererChangeRef.current?.(null);

@@ -43,6 +43,8 @@ export interface StandardPasses {
   readonly grading: Pass;
   /** AgX filmic look (final tone map before the display encode). No uniforms. */
   readonly agx: Pass;
+  /** 3D `.cube` LUT look. Reads `u_lut` (sampler3D), `u_domainMin/Max`, `u_size`. */
+  readonly lut3d: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -92,6 +94,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       hsl: compile('hsl', SHADERS.hslFrag),
       grading: compile('grading', SHADERS.gradingFrag),
       agx: compile('agx', SHADERS.agxFrag),
+      lut3d: compile('lut3d', SHADERS.lut3dFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

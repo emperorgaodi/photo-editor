@@ -12,10 +12,12 @@ import {
   type ChannelCurves,
   type ParametricCurve,
 } from '@/edits/curve';
+import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
+import { Lut3d } from '@/engine/lut3d';
 import { COARSE_SPACING, FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
@@ -41,6 +43,8 @@ export interface RenderOptions {
   curve?: ChannelCurves;
   /** Crop/rotate/flip. Omitted or identity renders the whole frame. */
   geometry?: Geometry;
+  /** A loaded 3D `.cube` LUT to apply as a look. Omitted applies none. */
+  lut?: CubeLut | null;
   /**
    * Before/after split at this screen fraction (0..1): left shows the original,
    * right shows the edit. Omitted renders normally.
@@ -195,6 +199,7 @@ interface GpuResources {
   source: LinearSourceCache;
   pipeline: Pipeline;
   curveLut: CurveLut;
+  lut3d: Lut3d;
   guide: GuideTexture;
   fineGuide: GuideTexture;
   hazeGuide: GuideTexture;
@@ -209,6 +214,7 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     source: new LinearSourceCache(context, passes),
     pipeline: new Pipeline(context),
     curveLut: new CurveLut(context.gl),
+    lut3d: new Lut3d(context.gl),
     guide: new GuideTexture(context, passes),
     fineGuide: new GuideTexture(context, passes, FINE_SPACING),
     hazeGuide: new GuideTexture(context, passes, COARSE_SPACING, passes.minChannel),
@@ -382,6 +388,28 @@ function gradingStepFor(passes: StandardPasses, edits: EditParams | undefined): 
   };
 }
 
+/**
+ * The 3D-LUT look step for `lut`, or `null` when none is loaded. Uploads (or
+ * reuses) the LUT's 3D texture and binds it to unit 1 as a `sampler3D`.
+ */
+function lut3dStepFor(resources: GpuResources, lut: CubeLut | null | undefined): PassStep[] {
+  if (!lut) return [];
+  const texture = resources.lut3d.ensure(lut);
+  return [
+    {
+      pass: resources.passes.lut3d,
+      uniforms: {
+        u_domainMin: lut.domainMin,
+        u_domainMax: lut.domainMax,
+        u_size: lut.size,
+      },
+      extraTextures: [
+        { name: 'u_lut', texture, unit: 1, target: resources.context.gl.TEXTURE_3D },
+      ],
+    },
+  ];
+}
+
 function clearCanvas(gl: WebGL2RenderingContext, [red, green, blue]: Rgb): void {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -503,6 +531,7 @@ export class Renderer {
           ),
           detailStepsFor(resources.passes, options.edits, output),
         ),
+        ...lut3dStepFor(resources, options.lut),
         {
           pass: resources.passes.linearToSrgb,
           uniforms: {
@@ -540,29 +569,32 @@ export class Renderer {
       resources.pipeline.render({
         ...chain,
         output: after,
-        steps: linearChain(
-          resources.passes,
-          options.geometry,
-          options.edits,
-          curveStepFor(resources, options.curve, options.edits),
-          toneHsStepFor(
-            resources,
-            options.edits,
+        steps: [
+          ...linearChain(
+            resources.passes,
             options.geometry,
-            output,
-            source,
-            this.conversions,
-          ),
-          presenceStepsFor(
-            resources,
             options.edits,
-            options.geometry,
-            output,
-            source,
-            this.conversions,
+            curveStepFor(resources, options.curve, options.edits),
+            toneHsStepFor(
+              resources,
+              options.edits,
+              options.geometry,
+              output,
+              source,
+              this.conversions,
+            ),
+            presenceStepsFor(
+              resources,
+              options.edits,
+              options.geometry,
+              output,
+              source,
+              this.conversions,
+            ),
+            detailStepsFor(resources.passes, options.edits, output),
           ),
-          detailStepsFor(resources.passes, options.edits, output),
-        ),
+          ...lut3dStepFor(resources, options.lut),
+        ],
       });
       resources.pipeline.render({
         ...chain,
@@ -600,6 +632,7 @@ export class Renderer {
     edits?: EditParams,
     geometry?: Geometry,
     curve?: ChannelCurves,
+    lut?: CubeLut | null,
   ): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
@@ -632,6 +665,7 @@ export class Renderer {
             ),
             detailStepsFor(resources.passes, edits, { width, height }),
           ),
+          ...lut3dStepFor(resources, lut),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
@@ -654,7 +688,12 @@ export class Renderer {
    * @throws {Error} If no photo is loaded or the context is lost.
    * @throws {FramebufferError} If the full-size target cannot be allocated.
    */
-  readImage(edits?: EditParams, geometry?: Geometry, curve?: ChannelCurves): ImageData {
+  readImage(
+    edits?: EditParams,
+    geometry?: Geometry,
+    curve?: ChannelCurves,
+    lut?: CubeLut | null,
+  ): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
     if (!source || !this.image) throw new Error('There is no photo to export.');
@@ -678,6 +717,7 @@ export class Renderer {
             presenceStepsFor(resources, edits, geometry, output, source, this.conversions),
             detailStepsFor(resources.passes, edits, output),
           ),
+          ...lut3dStepFor(resources, lut),
           {
             pass: resources.passes.linearToSrgb,
             uniforms: {
@@ -732,6 +772,7 @@ export class Renderer {
     resources.pipeline.dispose();
     resources.passes.dispose();
     resources.curveLut.dispose();
+    resources.lut3d.dispose();
     resources.guide.dispose();
     resources.fineGuide.dispose();
     resources.hazeGuide.dispose();

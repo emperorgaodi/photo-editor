@@ -10,6 +10,7 @@ import gradingFrag from '@/engine/shaders/grading.frag?raw';
 import grainFrag from '@/engine/shaders/grain.frag?raw';
 import hslFrag from '@/engine/shaders/hsl.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
+import lut3dFrag from '@/engine/shaders/lut3d.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
@@ -42,6 +43,7 @@ export const SHADERS = {
   hslFrag,
   gradingFrag,
   agxFrag,
+  lut3dFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

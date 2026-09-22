@@ -16,11 +16,13 @@ export type Uniforms = Readonly<Record<string, UniformValue>>;
 
 /** An extra sampler bound to a higher texture unit (the split composite's second input). */
 export interface ExtraTexture {
-  /** The `sampler2D` uniform name in the shader. */
+  /** The sampler uniform name in the shader. */
   name: string;
   texture: WebGLTexture;
   /** Texture unit (>= 1; unit 0 is `u_input`). */
   unit: number;
+  /** Bind target, e.g. `gl.TEXTURE_3D` for a LUT. Defaults to `gl.TEXTURE_2D`. */
+  target?: number;
 }
 
 interface UniformInfo {
@@ -108,7 +110,7 @@ export class Pass {
 
     for (const extra of extraTextures) {
       gl.activeTexture(gl.TEXTURE0 + extra.unit);
-      gl.bindTexture(gl.TEXTURE_2D, extra.texture);
+      gl.bindTexture(extra.target ?? gl.TEXTURE_2D, extra.texture);
       this.setUniform(extra.name, extra.unit);
     }
 
@@ -122,7 +124,7 @@ export class Pass {
 
     for (const extra of extraTextures) {
       gl.activeTexture(gl.TEXTURE0 + extra.unit);
-      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindTexture(extra.target ?? gl.TEXTURE_2D, null);
     }
     gl.activeTexture(gl.TEXTURE0 + INPUT_TEXTURE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, null);

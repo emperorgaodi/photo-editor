@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
 import type { Renderer } from '@/engine/renderer';
 import { useEditStore } from '@/store/editStore';
+import { useLutStore } from '@/store/lutStore';
 import { useViewStore } from '@/store/viewStore';
 import {
   DEFAULT_EXPORT_OPTIONS,
@@ -61,7 +62,12 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     setError(null);
     try {
       const editState = useEditStore.getState();
-      const image = renderer.readImage(editState.params, editState.geometry, editState.curve);
+      const image = renderer.readImage(
+        editState.params,
+        editState.geometry,
+        editState.curve,
+        useLutStore.getState().cube,
+      );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
