@@ -6,6 +6,7 @@ import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
 import grainFrag from '@/engine/shaders/grain.frag?raw';
+import hslFrag from '@/engine/shaders/hsl.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
@@ -36,6 +37,7 @@ export const SHADERS = {
   dehazeFrag,
   sharpenFrag,
   noiseReductionFrag,
+  hslFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

@@ -65,6 +65,33 @@ export interface EditParams {
   parametricDarks: number;
   /** Parametric tone curve: darkest band. */
   parametricShadows: number;
+  /** HSL hue shift per colour band (OKLCH, ADR-002), -100..100. */
+  hslHueRed: number;
+  hslHueOrange: number;
+  hslHueYellow: number;
+  hslHueGreen: number;
+  hslHueAqua: number;
+  hslHueBlue: number;
+  hslHuePurple: number;
+  hslHueMagenta: number;
+  /** HSL saturation per colour band, -100..100. */
+  hslSatRed: number;
+  hslSatOrange: number;
+  hslSatYellow: number;
+  hslSatGreen: number;
+  hslSatAqua: number;
+  hslSatBlue: number;
+  hslSatPurple: number;
+  hslSatMagenta: number;
+  /** HSL luminance per colour band, -100..100. */
+  hslLumRed: number;
+  hslLumOrange: number;
+  hslLumYellow: number;
+  hslLumGreen: number;
+  hslLumAqua: number;
+  hslLumBlue: number;
+  hslLumPurple: number;
+  hslLumMagenta: number;
 }
 
 /** A key naming one adjustable field. */

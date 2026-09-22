@@ -134,6 +134,9 @@ function adjustmentSteps(
       uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation },
     });
   }
+  // Per-band HSL (OKLCH) after the global colour adjustments.
+  const hslStep = hslStepFor(passes, edits);
+  if (hslStep) steps.push(hslStep);
   // Tone curve after the Basic adjustments, before effects.
   if (curveStep) steps.push(curveStep);
   // Effects last, just before the display encode.
@@ -327,6 +330,24 @@ function detailStepsFor(
     });
   }
   return steps;
+}
+
+/** Band order matching the CENTER array in hsl.frag (red → magenta). */
+const HSL_BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'] as const;
+
+/**
+ * The per-band HSL step (OKLCH, ADR-002), or `null` when every band's hue,
+ * saturation and luminance is zero. Packs the 24 scalars into three 8-vectors in
+ * the same band order the shader expects.
+ */
+function hslStepFor(passes: StandardPasses, edits: EditParams | undefined): PassStep | null {
+  if (!edits) return null;
+  const hue = HSL_BANDS.map((b) => edits[`hslHue${b}`]);
+  const sat = HSL_BANDS.map((b) => edits[`hslSat${b}`]);
+  const lum = HSL_BANDS.map((b) => edits[`hslLum${b}`]);
+  const anyNonZero = [...hue, ...sat, ...lum].some((v) => v !== 0);
+  if (!anyNonZero) return null;
+  return { pass: passes.hsl, uniforms: { u_hue: hue, u_sat: sat, u_lum: lum } };
 }
 
 function clearCanvas(gl: WebGL2RenderingContext, [red, green, blue]: Rgb): void {

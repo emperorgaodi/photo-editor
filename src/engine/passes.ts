@@ -37,6 +37,8 @@ export interface StandardPasses {
   readonly sharpen: Pass;
   /** Noise reduction: 3x3 bilateral filter. Reads `u_texel`, `u_amount`. */
   readonly noiseReduction: Pass;
+  /** Per-band HSL in OKLCH. Reads `u_hue[8]`, `u_sat[8]`, `u_lum[8]`. */
+  readonly hsl: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -83,6 +85,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       dehaze: compile('dehaze', SHADERS.dehazeFrag),
       sharpen: compile('sharpen', SHADERS.sharpenFrag),
       noiseReduction: compile('noise-reduction', SHADERS.noiseReductionFrag),
+      hsl: compile('hsl', SHADERS.hslFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
