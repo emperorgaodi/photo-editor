@@ -9,6 +9,7 @@
  * the highlights/shadows sliders costs nothing here. Framework-free.
  */
 import type { GlContext } from '@/engine/glContext';
+import type { Pass } from '@/engine/pass';
 import type { StandardPasses } from '@/engine/passes';
 import type { PassStep } from '@/engine/pipeline';
 import { createRenderTarget, deleteRenderTarget, type RenderTarget } from '@/engine/renderTarget';
@@ -35,11 +36,16 @@ export class GuideTexture {
   private b: RenderTarget | null = null;
   private key = '';
 
-  /** @param spacing Per-tap blur offset in UV space (COARSE_SPACING for the h/s + clarity guide). */
+  /**
+   * @param spacing Per-tap blur offset in UV space (COARSE_SPACING for the h/s + clarity guide).
+   * @param reduce The pass that reduces colour to the scalar being blurred; defaults
+   *   to luminance. Pass the min-channel pass for the dehaze haze guide.
+   */
   constructor(
     private readonly context: GlContext,
     private readonly passes: StandardPasses,
     private readonly spacing: number = COARSE_SPACING,
+    private readonly reduce: Pass = passes.luminance,
   ) {}
 
   /**
@@ -69,8 +75,8 @@ export class GuideTexture {
     } else {
       this.passes.passthrough.run(source.texture, a);
     }
-    // 2. Luminance A → B, 3. blur H B → A, 4. blur V A → B.
-    this.passes.luminance.run(a.texture, b);
+    // 2. Reduce (luminance or min-channel) A → B, 3. blur H B → A, 4. blur V A → B.
+    this.reduce.run(a.texture, b);
     this.passes.blur.run(b.texture, a, { u_dir: [this.spacing, 0] });
     this.passes.blur.run(a.texture, b, { u_dir: [0, this.spacing] });
 

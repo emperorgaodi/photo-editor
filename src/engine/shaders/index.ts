@@ -1,6 +1,7 @@
 /** GLSL sources, bundled as plain strings through Vite's `?raw` import suffix. */
 import blurFrag from '@/engine/shaders/blur.frag?raw';
 import curveFrag from '@/engine/shaders/curve.frag?raw';
+import dehazeFrag from '@/engine/shaders/dehaze.frag?raw';
 import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
@@ -8,6 +9,7 @@ import grainFrag from '@/engine/shaders/grain.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
+import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import splitOutputFrag from '@/engine/shaders/split_output.frag?raw';
 import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
@@ -28,6 +30,8 @@ export const SHADERS = {
   blurFrag,
   toneHsFrag,
   localContrastFrag,
+  minChannelFrag,
+  dehazeFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

@@ -9,7 +9,7 @@ import { isIdentityCurve, type CurvePoint } from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
-import { FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
+import { COARSE_SPACING, FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
@@ -178,6 +178,7 @@ interface GpuResources {
   curveLut: CurveLut;
   guide: GuideTexture;
   fineGuide: GuideTexture;
+  hazeGuide: GuideTexture;
 }
 
 function createResources(canvas: HTMLCanvasElement): GpuResources {
@@ -191,6 +192,7 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     curveLut: new CurveLut(context.gl),
     guide: new GuideTexture(context, passes),
     fineGuide: new GuideTexture(context, passes, FINE_SPACING),
+    hazeGuide: new GuideTexture(context, passes, COARSE_SPACING, passes.minChannel),
   };
 }
 
@@ -244,10 +246,18 @@ function presenceStepsFor(
   source: { texture: WebGLTexture; width: number; height: number },
   generation: number,
 ): PassStep[] {
-  if (!edits || (edits.clarity === 0 && edits.texture === 0)) return [];
+  if (!edits || (edits.clarity === 0 && edits.texture === 0 && edits.dehaze === 0)) return [];
   const geometryStep = geometrySteps(resources.passes, geometry)[0] ?? null;
   const key = `${generation}:${JSON.stringify(geometry ?? null)}`;
   const steps: PassStep[] = [];
+  if (edits.dehaze !== 0) {
+    const haze = resources.hazeGuide.ensure(source, output, geometryStep, key);
+    steps.push({
+      pass: resources.passes.dehaze,
+      uniforms: { u_amount: edits.dehaze },
+      extraTextures: [{ name: 'u_haze', texture: haze, unit: 1 }],
+    });
+  }
   if (edits.clarity !== 0) {
     const guide = resources.guide.ensure(source, output, geometryStep, key);
     steps.push({
@@ -615,6 +625,7 @@ export class Renderer {
     resources.curveLut.dispose();
     resources.guide.dispose();
     resources.fineGuide.dispose();
+    resources.hazeGuide.dispose();
   }
 
   private requireResources(): GpuResources {

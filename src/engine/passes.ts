@@ -29,6 +29,10 @@ export interface StandardPasses {
   readonly toneHs: Pass;
   /** Local contrast (Clarity/Texture): unsharp on a blurred guide. Reads `u_guide`, `u_amount`. */
   readonly localContrast: Pass;
+  /** Dark channel min(r,g,b), for the dehaze haze guide. */
+  readonly minChannel: Pass;
+  /** Dehaze (dark-channel prior): removes a veil estimated by `u_haze`. Reads `u_amount`. */
+  readonly dehaze: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -71,6 +75,8 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       blur: compile('blur', SHADERS.blurFrag),
       toneHs: compile('tone-hs', SHADERS.toneHsFrag),
       localContrast: compile('local-contrast', SHADERS.localContrastFrag),
+      minChannel: compile('min-channel', SHADERS.minChannelFrag),
+      dehaze: compile('dehaze', SHADERS.dehazeFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
