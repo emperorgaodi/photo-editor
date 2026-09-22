@@ -8,6 +8,7 @@
  * single undo step. Capped at 100 entries (ARCHITECTURE §"Undo coalescing").
  */
 import type { ChannelCurves } from '@/edits/curve';
+import type { LocalAdjustment } from '@/edits/mask';
 import type { Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 
@@ -17,6 +18,8 @@ export interface EditSnapshot {
   geometry: Geometry;
   /** Tone curve: master + per-channel R/G/B control points (identity = no change). */
   curve: ChannelCurves;
+  /** Local adjustments (masked edits). */
+  locals: LocalAdjustment[];
 }
 
 /** One undoable step. */

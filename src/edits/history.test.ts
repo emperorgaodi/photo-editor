@@ -25,6 +25,7 @@ function snap(value: number): EditSnapshot {
     params: { ...createDefaultEdits(false), exposure: value },
     geometry: IDENTITY_GEOMETRY,
     curve: defaultChannelCurves(),
+    locals: [],
   };
 }
 

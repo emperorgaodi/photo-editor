@@ -59,7 +59,12 @@ export const useVersionStore = create<VersionState>()((set, get) => ({
       useEditStore
         .getState()
         .applyEdits(
-          { params: state.global, geometry: state.geometry, curve: state.curve },
+          {
+            params: state.global,
+            geometry: state.geometry,
+            curve: state.curve,
+            locals: state.locals,
+          },
           `Restore "${version.name}"`,
         );
     } catch (error) {

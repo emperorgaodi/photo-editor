@@ -14,6 +14,7 @@ describe('toEditState', () => {
       global: params,
       geometry: IDENTITY_GEOMETRY,
       curve,
+      locals: [],
     });
   });
 
@@ -32,6 +33,33 @@ describe('toEditState', () => {
     expect(restored.global).toEqual(params);
     expect(restored.geometry).toEqual(geometry);
     expect(restored.curve).toEqual(curve);
+  });
+
+  it('defaults locals to [] for a state that predates them', () => {
+    const stored = { version: CURRENT_VERSION, global: createDefaultEdits(false) };
+    expect(migrate(stored).locals).toEqual([]);
+  });
+
+  it('validates and clamps stored locals, dropping malformed masks', () => {
+    const stored = {
+      version: CURRENT_VERSION,
+      global: createDefaultEdits(false),
+      locals: [
+        {
+          id: 'a',
+          invert: true,
+          mask: { kind: 'radial', center: { x: 0.5, y: 0.5 }, radiusX: 0.3, radiusY: 0.3, rotation: 0, feather: 0.5 },
+          params: { exposure: 99, bogus: 1 }, // exposure clamps to 5, bogus dropped
+        },
+        { id: 'b', mask: { kind: 'nope' }, params: {} }, // unknown mask → dropped
+      ],
+    };
+    const locals = migrate(stored).locals;
+    expect(locals).toHaveLength(1);
+    expect(locals[0]!.id).toBe('a');
+    expect(locals[0]!.invert).toBe(true);
+    expect(locals[0]!.params.exposure).toBe(5);
+    expect('bogus' in locals[0]!.params).toBe(false);
   });
 
   it('migrates a legacy bare-array curve into the master channel', () => {

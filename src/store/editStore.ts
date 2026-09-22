@@ -25,6 +25,7 @@ import {
   type EditSnapshot,
   type History,
 } from '@/edits/history';
+import { makeLocal, type LocalAdjustment, type Mask } from '@/edits/mask';
 import { clampToRange, createDefaultEdits } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
 
@@ -33,8 +34,22 @@ const INITIAL_PARAMS = createDefaultEdits(false);
 /** The mutable edit fields carried by a snapshot, for undo/redo/jump to restore. */
 function snapshotState(
   snapshot: EditSnapshot,
-): Pick<EditSnapshot, 'params' | 'geometry' | 'curve'> {
-  return { params: snapshot.params, geometry: snapshot.geometry, curve: snapshot.curve };
+): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals'> {
+  return {
+    params: snapshot.params,
+    geometry: snapshot.geometry,
+    curve: snapshot.curve,
+    locals: snapshot.locals,
+  };
+}
+
+/** Replaces the local with `id` by running `fn` over it (immutably). */
+function mapLocal(
+  locals: LocalAdjustment[],
+  id: string,
+  fn: (local: LocalAdjustment) => LocalAdjustment,
+): LocalAdjustment[] {
+  return locals.map((local) => (local.id === id ? fn(local) : local));
 }
 
 interface EditState {
@@ -44,6 +59,8 @@ interface EditState {
   geometry: Geometry;
   /** Tone curve: master + per-channel R/G/B points. Separate from `params` (not scalar). */
   curve: ChannelCurves;
+  /** Local adjustments (masked edits), applied in order after the global chain. */
+  locals: LocalAdjustment[];
   /** Undo/redo stack. Grows on `commit`, not on every live change. */
   history: History;
   /** Sets one field, clamped to its range. Live; commit on the interaction boundary. */
@@ -60,6 +77,16 @@ interface EditState {
   setCrop: (crop: CropRect) => void;
   /** Replaces one channel's tone-curve points. Live; commit on the interaction boundary. */
   setCurve: (channel: CurveChannel, points: CurvePoint[]) => void;
+  /** Adds a new local adjustment with a default mask, as one undo step. */
+  addLocal: (kind: Mask['kind']) => void;
+  /** Removes a local adjustment by id, as one undo step. */
+  removeLocal: (id: string) => void;
+  /** Replaces a local's mask geometry. Live; commit on the interaction boundary. */
+  setLocalMask: (id: string, mask: Mask) => void;
+  /** Sets one clamped param on a local. Live; commit on the interaction boundary. */
+  setLocalParam: (id: string, key: EditKey, value: number) => void;
+  /** Flips a local's inside/outside coverage, as one undo step. */
+  toggleLocalInvert: (id: string) => void;
   /** Clears crop, rotation and flips. */
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
@@ -73,16 +100,14 @@ interface EditState {
   /** Applies the copied settings (if any) as one undo step. */
   pasteSettings: () => void;
   /**
-   * Replaces the whole edit state (params + geometry) and starts a fresh history
-   * seeded from it. Used when opening a photo, so edits are per-photo: the new
-   * photo's stored edits (or defaults) replace the previous photo's, and undo
-   * cannot step back into the previous photo.
+   * Replaces the whole edit state and starts a fresh history seeded from it. Used
+   * when opening a photo, so edits are per-photo: the new photo's stored edits (or
+   * defaults) replace the previous photo's, and undo cannot cross photos.
    */
   loadState: (state: EditSnapshot) => void;
   /**
-   * Replaces params + geometry and records it as one undo step. Used to restore a
-   * named version, so the restore is itself undoable (unlike `loadState`, which
-   * starts a fresh history on photo open).
+   * Replaces the edit state and records it as one undo step. Used to restore a
+   * named version, so the restore is itself undoable (unlike `loadState`).
    */
   applyEdits: (state: EditSnapshot, label: string) => void;
   /** Records the current state as an undo step. `key` coalesces repeats of one control. */
@@ -94,16 +119,20 @@ interface EditState {
   jumpTo: (index: number) => void;
 }
 
+const INITIAL_SNAPSHOT: EditSnapshot = {
+  params: INITIAL_PARAMS,
+  geometry: IDENTITY_GEOMETRY,
+  curve: defaultChannelCurves(),
+  locals: [],
+};
+
 export const useEditStore = create<EditState>()((set) => ({
   // Rendered files (JPEG/PNG) are the only inputs today; RAW defaults arrive with the decoder.
   params: INITIAL_PARAMS,
   geometry: IDENTITY_GEOMETRY,
   curve: defaultChannelCurves(),
-  history: createHistory({
-    params: INITIAL_PARAMS,
-    geometry: IDENTITY_GEOMETRY,
-    curve: defaultChannelCurves(),
-  }),
+  locals: [],
+  history: createHistory(INITIAL_SNAPSHOT),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
   setParams: (partial) =>
@@ -126,84 +155,112 @@ export const useEditStore = create<EditState>()((set) => ({
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
   setCurve: (channel, points) =>
     set((state) => ({ curve: { ...state.curve, [channel]: points } })),
-  resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
-  reset: () =>
-    set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY, curve: defaultChannelCurves() }),
-  resetAll: () =>
+  addLocal: (kind) =>
     set((state) => {
-      const params = createDefaultEdits(false);
-      const geometry = IDENTITY_GEOMETRY;
-      const curve = defaultChannelCurves();
+      const locals = [...state.locals, makeLocal(kind)];
       return {
-        params,
-        geometry,
-        curve,
+        locals,
         history: pushHistory(
           state.history,
-          { params, geometry, curve },
-          'Reset all',
+          { ...snapshotState(state), locals },
+          'Add mask',
           null,
           Date.now(),
         ),
+      };
+    }),
+  removeLocal: (id) =>
+    set((state) => {
+      const locals = state.locals.filter((local) => local.id !== id);
+      return {
+        locals,
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), locals },
+          'Delete mask',
+          null,
+          Date.now(),
+        ),
+      };
+    }),
+  setLocalMask: (id, mask) =>
+    set((state) => ({ locals: mapLocal(state.locals, id, (local) => ({ ...local, mask })) })),
+  setLocalParam: (id, key, value) =>
+    set((state) => ({
+      locals: mapLocal(state.locals, id, (local) => ({
+        ...local,
+        params: { ...local.params, [key]: clampToRange(key, value) },
+      })),
+    })),
+  toggleLocalInvert: (id) =>
+    set((state) => {
+      const locals = mapLocal(state.locals, id, (local) => ({ ...local, invert: !local.invert }));
+      return {
+        locals,
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), locals },
+          'Invert mask',
+          null,
+          Date.now(),
+        ),
+      };
+    }),
+  resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
+  reset: () =>
+    set({
+      params: createDefaultEdits(false),
+      geometry: IDENTITY_GEOMETRY,
+      curve: defaultChannelCurves(),
+      locals: [],
+    }),
+  resetAll: () =>
+    set((state) => {
+      const next = {
+        params: createDefaultEdits(false),
+        geometry: IDENTITY_GEOMETRY,
+        curve: defaultChannelCurves(),
+        locals: [],
+      };
+      return {
+        ...next,
+        history: pushHistory(state.history, next, 'Reset all', null, Date.now()),
       };
     }),
   clipboard: null,
-  copySettings: () =>
-    set((state) => ({
-      clipboard: { params: state.params, geometry: state.geometry, curve: state.curve },
-    })),
+  copySettings: () => set((state) => ({ clipboard: snapshotState(state) })),
   pasteSettings: () =>
     set((state) => {
       if (!state.clipboard) return state;
-      const { params, geometry, curve } = state.clipboard;
+      const snapshot = state.clipboard;
       return {
-        params,
-        geometry,
-        curve,
-        history: pushHistory(
-          state.history,
-          { params, geometry, curve },
-          'Paste settings',
-          null,
-          Date.now(),
-        ),
+        ...snapshotState(snapshot),
+        history: pushHistory(state.history, snapshot, 'Paste settings', null, Date.now()),
       };
     }),
-  loadState: ({ params, geometry, curve }) =>
-    set({ params, geometry, curve, history: createHistory({ params, geometry, curve }) }),
-  applyEdits: ({ params, geometry, curve }, label) =>
+  loadState: (snapshot) => set({ ...snapshotState(snapshot), history: createHistory(snapshot) }),
+  applyEdits: (snapshot, label) =>
     set((state) => ({
-      params,
-      geometry,
-      curve,
-      history: pushHistory(state.history, { params, geometry, curve }, label, null, Date.now()),
+      ...snapshotState(snapshot),
+      history: pushHistory(state.history, snapshot, label, null, Date.now()),
     })),
   commit: (label, key = null) =>
     set((state) => ({
-      history: pushHistory(
-        state.history,
-        { params: state.params, geometry: state.geometry, curve: state.curve },
-        label,
-        key,
-        Date.now(),
-      ),
+      history: pushHistory(state.history, snapshotState(state), label, key, Date.now()),
     })),
   undo: () =>
     set((state) => {
       const history = undoHistory(state.history);
-      const snapshot = currentSnapshot(history);
-      return { history, ...snapshotState(snapshot) };
+      return { history, ...snapshotState(currentSnapshot(history)) };
     }),
   redo: () =>
     set((state) => {
       const history = redoHistory(state.history);
-      const snapshot = currentSnapshot(history);
-      return { history, ...snapshotState(snapshot) };
+      return { history, ...snapshotState(currentSnapshot(history)) };
     }),
   jumpTo: (index) =>
     set((state) => {
       const history = jumpToHistory(state.history, index);
-      const snapshot = currentSnapshot(history);
-      return { history, ...snapshotState(snapshot) };
+      return { history, ...snapshotState(currentSnapshot(history)) };
     }),
 }));

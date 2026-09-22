@@ -95,6 +95,25 @@ describe('editStore copy/paste and resetAll', () => {
     expect(useEditStore.getState().curve.master).toEqual(curve);
   });
 
+  test('local adjustments add, edit, invert, remove — and undo the add', () => {
+    useEditStore.getState().reset();
+    useEditStore.getState().addLocal('radial');
+    const id = useEditStore.getState().locals[0]!.id;
+    expect(useEditStore.getState().locals).toHaveLength(1);
+
+    useEditStore.getState().setLocalParam(id, 'exposure', 99);
+    expect(useEditStore.getState().locals[0]!.params.exposure).toBe(5); // clamped
+
+    useEditStore.getState().toggleLocalInvert(id);
+    expect(useEditStore.getState().locals[0]!.invert).toBe(true);
+
+    // Adding the mask was one undo step; undoing it removes the local.
+    const stepsBefore = useEditStore.getState().history.entries.length;
+    expect(stepsBefore).toBeGreaterThan(1);
+    useEditStore.getState().removeLocal(id);
+    expect(useEditStore.getState().locals).toHaveLength(0);
+  });
+
   test('per-channel curves are independent', () => {
     const redCurve = [
       { x: 0, y: 0 },

@@ -15,6 +15,7 @@ import {
   type CurveChannel,
   type CurvePoint,
 } from '@/edits/curve';
+import type { LocalAdjustment, Mask } from '@/edits/mask';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -35,6 +36,8 @@ export interface EditState {
   geometry: Geometry;
   /** Tone curve: master + per-channel R/G/B control points. */
   curve: ChannelCurves;
+  /** Local adjustments (masked edits), applied in order after the global chain. */
+  locals: LocalAdjustment[];
 }
 
 /** The version this build writes. */
@@ -130,6 +133,60 @@ function validateCurve(raw: unknown): ChannelCurves {
   return curves;
 }
 
+/** A finite number from `raw`, or `fallback`. */
+function num(raw: unknown, fallback: number): number {
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
+}
+
+/** A normalised point `{x,y}` from stored data (defaults to the centre). */
+function point(raw: unknown): { x: number; y: number } {
+  const r = isRecord(raw) ? raw : {};
+  return { x: num(r.x, 0.5), y: num(r.y, 0.5) };
+}
+
+/** Rebuilds a valid mask, or `null` if the stored shape is unrecognised (drop the local). */
+function validateMask(raw: unknown): Mask | null {
+  if (!isRecord(raw)) return null;
+  if (raw.kind === 'linear') {
+    return { kind: 'linear', p0: point(raw.p0), p1: point(raw.p1) };
+  }
+  if (raw.kind === 'radial') {
+    return {
+      kind: 'radial',
+      center: point(raw.center),
+      radiusX: num(raw.radiusX, 0.3),
+      radiusY: num(raw.radiusY, 0.3),
+      rotation: num(raw.rotation, 0),
+      feather: Math.min(1, Math.max(0, num(raw.feather, 0.5))),
+    };
+  }
+  return null;
+}
+
+/** Validates local adjustments; drops any with an unrecognised mask, clamps params. */
+function validateLocals(raw: unknown): LocalAdjustment[] {
+  if (!Array.isArray(raw)) return [];
+  const locals: LocalAdjustment[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue;
+    const mask = validateMask(entry.mask);
+    if (!mask) continue;
+    const params: Partial<EditParams> = {};
+    const rawParams = isRecord(entry.params) ? entry.params : {};
+    for (const key of EDIT_KEYS) {
+      const value = rawParams[key];
+      if (typeof value === 'number' && Number.isFinite(value)) params[key] = clampToRange(key, value);
+    }
+    locals.push({
+      id: typeof entry.id === 'string' ? entry.id : `local-${locals.length}`,
+      mask,
+      params,
+      invert: entry.invert === true,
+    });
+  }
+  return locals;
+}
+
 /** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
 function validateGlobal(raw: unknown): EditParams {
   const params = createDefaultEdits(false);
@@ -174,6 +231,7 @@ export function migrate(stored: unknown): EditState {
     global: validateGlobal(state.global),
     geometry: validateGeometry(state.geometry),
     curve: validateCurve(state.curve),
+    locals: validateLocals(state.locals),
   };
 }
 
@@ -182,6 +240,7 @@ export function toEditState(
   global: EditParams,
   geometry: Geometry,
   curve: ChannelCurves,
+  locals: LocalAdjustment[] = [],
 ): EditState {
-  return { version: CURRENT_VERSION, global, geometry, curve };
+  return { version: CURRENT_VERSION, global, geometry, curve, locals };
 }
