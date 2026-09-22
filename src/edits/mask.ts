@@ -1,0 +1,123 @@
+/**
+ * Local-adjustment masks (M5): the geometry that decides *where* a set of edits
+ * applies, plus the pure coverage maths. Framework-free (ARCHITECTURE §1); the GPU
+ * mask shaders mirror these functions, like `colorMath` mirrors the colour passes.
+ *
+ * All coordinates are normalised 0..1 in *image* space (not screen space), so a
+ * mask survives zoom, pan and crop. Coverage is 0..1: 1 = the edit fully applies,
+ * 0 = untouched. `LocalAdjustment.invert` flips the coverage; masks themselves
+ * carry no invert flag, so there is one obvious place to toggle inside/outside.
+ */
+import type { EditParams } from '@/edits/types';
+
+/** A point in normalised image coordinates (0..1). */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * A linear (graduated) mask: full coverage on the `p0` side, ramping to zero at
+ * the `p1` side. The band between the two points is the feather; points before
+ * `p0` are fully covered, points past `p1` are uncovered.
+ */
+export interface LinearMask {
+  kind: 'linear';
+  p0: Point;
+  p1: Point;
+}
+
+/**
+ * A radial (elliptical) mask: full coverage inside, feathering to zero at the
+ * ellipse edge. `feather` (0..1) is the fraction of the radius over which it ramps.
+ */
+export interface RadialMask {
+  kind: 'radial';
+  center: Point;
+  radiusX: number;
+  radiusY: number;
+  /** Rotation of the ellipse in radians. */
+  rotation: number;
+  feather: number;
+}
+
+/** Every supported mask shape. Brush / luminance / AI kinds arrive in later M5/M8. */
+export type Mask = LinearMask | RadialMask;
+
+/** One local adjustment: a mask, the edits it applies, and whether to invert coverage. */
+export interface LocalAdjustment {
+  id: string;
+  mask: Mask;
+  /** Any subset of the global edit params, overriding the global value where set. */
+  params: Partial<EditParams>;
+  /** When true, the edit applies to `1 - coverage` (outside the mask). */
+  invert: boolean;
+}
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/** Hermite smoothstep between `e0` and `e1`. Matches the GLSL builtin. */
+function smoothstep(e0: number, e1: number, x: number): number {
+  if (e0 === e1) return x < e0 ? 0 : 1;
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+/** Coverage (0..1) of a linear mask at a normalised image point. */
+export function linearCoverage(mask: LinearMask, x: number, y: number): number {
+  const dx = mask.p1.x - mask.p0.x;
+  const dy = mask.p1.y - mask.p0.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return 1; // degenerate band: treat as fully covered
+  // Projection onto the p0→p1 axis: 0 at p0, 1 at p1.
+  const t = ((x - mask.p0.x) * dx + (y - mask.p0.y) * dy) / len2;
+  return 1 - smoothstep(0, 1, clamp01(t));
+}
+
+/** Coverage (0..1) of a radial mask at a normalised image point. */
+export function radialCoverage(mask: RadialMask, x: number, y: number): number {
+  const cx = x - mask.center.x;
+  const cy = y - mask.center.y;
+  // Rotate into the ellipse's frame (by -rotation).
+  const cos = Math.cos(-mask.rotation);
+  const sin = Math.sin(-mask.rotation);
+  const rx = (cx * cos - cy * sin) / (mask.radiusX || 1e-6);
+  const ry = (cx * sin + cy * cos) / (mask.radiusY || 1e-6);
+  const d = Math.hypot(rx, ry); // 1 at the ellipse edge
+  const inner = 1 - clamp01(mask.feather);
+  if (d <= inner) return 1;
+  if (d >= 1) return 0;
+  return 1 - smoothstep(inner, 1, d);
+}
+
+/** Coverage of any mask at a point, before `LocalAdjustment.invert`. */
+export function maskCoverage(mask: Mask, x: number, y: number): number {
+  return mask.kind === 'linear' ? linearCoverage(mask, x, y) : radialCoverage(mask, x, y);
+}
+
+/** A default linear mask: a horizontal top-to-bottom gradient across the frame. */
+export function defaultLinearMask(): LinearMask {
+  return { kind: 'linear', p0: { x: 0.5, y: 0.35 }, p1: { x: 0.5, y: 0.65 } };
+}
+
+/** A default radial mask: a centred ellipse covering the middle of the frame. */
+export function defaultRadialMask(): RadialMask {
+  return {
+    kind: 'radial',
+    center: { x: 0.5, y: 0.5 },
+    radiusX: 0.3,
+    radiusY: 0.3,
+    rotation: 0,
+    feather: 0.5,
+  };
+}
+
+/** A fresh local adjustment with a default mask of `kind` and no edits yet. */
+export function makeLocal(kind: Mask['kind']): LocalAdjustment {
+  return {
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    mask: kind === 'linear' ? defaultLinearMask() : defaultRadialMask(),
+    params: {},
+    invert: false,
+  };
+}
