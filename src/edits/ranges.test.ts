@@ -13,10 +13,15 @@ import {
 } from '@/edits/ranges';
 
 describe('EDIT_RANGES / EDIT_GROUPS', () => {
+  // Keys intentionally not shown as sliders (driven by their own control instead).
+  const NON_SLIDER_KEYS = ['look'];
+
   test('every field is placed in exactly one group, and groups reference only real keys', () => {
     const grouped = EDIT_GROUPS.flatMap((group) => group.fields.map((field) => field.key));
     expect(new Set(grouped).size).toBe(grouped.length); // no duplicates
-    expect([...grouped].sort()).toEqual([...EDIT_KEYS].sort()); // exact cover
+    // Grouped sliders plus the deliberately-ungrouped keys must cover every field.
+    expect([...grouped, ...NON_SLIDER_KEYS].sort()).toEqual([...EDIT_KEYS].sort());
+    for (const key of NON_SLIDER_KEYS) expect(grouped).not.toContain(key);
   });
 
   test('each default sits within its own range', () => {
