@@ -4,7 +4,19 @@
  */
 import { describe, expect, test } from 'vitest';
 import { FULL_CROP } from '@/edits/geometry';
-import { clampCrop, dragCorner, MIN_CROP_SIZE, moveCrop } from '@/edits/cropMath';
+import {
+  applyAspectRatio,
+  clampCrop,
+  dragCorner,
+  MIN_CROP_SIZE,
+  moveCrop,
+} from '@/edits/cropMath';
+
+/** Pixel aspect of a crop given the source image's aspect. */
+const pixelAspect = (
+  crop: { width: number; height: number },
+  imageAspect: number,
+): number => (crop.width * imageAspect) / crop.height;
 
 describe('dragCorner', () => {
   test('the south-east corner grows or shrinks from the top-left anchor', () => {
@@ -47,6 +59,37 @@ describe('moveCrop', () => {
     const result = moveCrop({ x: 0.6, y: 0.6, width: 0.5, height: 0.5 }, 1, 1);
     expect(result.x).toBeCloseTo(0.5, 6);
     expect(result.y).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('applyAspectRatio', () => {
+  test('a square ratio on a landscape image gives a centred square crop', () => {
+    // 2:1 image; a 1:1 pixel crop needs normalised width/height = 0.5.
+    const result = applyAspectRatio(FULL_CROP, 1, 2);
+    expect(pixelAspect(result, 2)).toBeCloseTo(1, 6);
+    expect(result.width).toBeLessThanOrEqual(1);
+    expect(result.height).toBeCloseTo(1, 6);
+    // Centred.
+    expect(result.x + result.width / 2).toBeCloseTo(0.5, 6);
+    expect(result.y + result.height / 2).toBeCloseTo(0.5, 6);
+  });
+
+  test('hits the exact pixel ratio for 16:9 on a 3:2 image', () => {
+    const result = applyAspectRatio(FULL_CROP, 16 / 9, 3 / 2);
+    expect(pixelAspect(result, 3 / 2)).toBeCloseTo(16 / 9, 5);
+  });
+
+  test('stays inside the frame', () => {
+    const result = applyAspectRatio(FULL_CROP, 16 / 9, 1);
+    expect(result.x).toBeGreaterThanOrEqual(0);
+    expect(result.y).toBeGreaterThanOrEqual(0);
+    expect(result.x + result.width).toBeLessThanOrEqual(1 + 1e-9);
+    expect(result.y + result.height).toBeLessThanOrEqual(1 + 1e-9);
+  });
+
+  test('a free ratio (<= 0) leaves the crop unchanged', () => {
+    const crop = { x: 0.1, y: 0.2, width: 0.5, height: 0.3 };
+    expect(applyAspectRatio(crop, 0, 1.5)).toEqual(crop);
   });
 });
 

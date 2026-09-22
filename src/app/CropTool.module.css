@@ -80,6 +80,33 @@
   gap: var(--s-2);
 }
 
+.presets {
+  position: absolute;
+  left: 50%;
+  top: var(--s-4);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+  max-width: 90%;
+}
+
+.preset {
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
+  font-size: var(--fs-base);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.preset[aria-pressed='true'] {
+  background: var(--c-accent);
+  color: #fff;
+  border-color: var(--c-accent);
+}
+
 .cancel,
 .apply {
   padding: var(--s-2) var(--s-4);

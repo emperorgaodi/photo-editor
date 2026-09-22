@@ -45,6 +45,38 @@ export function dragCorner(crop: CropRect, corner: CropCorner, dx: number, dy: n
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/**
+ * Reshapes a crop to a target pixel aspect ratio (width / height), the largest
+ * such rectangle that fits inside the current crop, re-centred on it. Because the
+ * crop is in normalised image coordinates, the pixel ratio is divided by the
+ * image's own aspect to get the normalised width/height. A `ratio <= 0` means
+ * "free" and returns the crop unchanged.
+ *
+ * @param crop The current crop, normalised 0..1.
+ * @param ratio Target width / height in pixels (e.g. 16 / 9), or <= 0 for free.
+ * @param imageAspect The source image's width / height in pixels.
+ */
+export function applyAspectRatio(crop: CropRect, ratio: number, imageAspect: number): CropRect {
+  if (ratio <= 0 || imageAspect <= 0) return crop;
+  const targetWH = ratio / imageAspect; // normalised width / height
+
+  // Start from the current width; if that overflows the frame, drive off height.
+  let width = crop.width;
+  let height = width / targetWH;
+  if (height > 1) {
+    height = 1;
+    width = height * targetWH;
+  }
+  if (width > 1) {
+    width = 1;
+    height = width / targetWH;
+  }
+
+  const centerX = crop.x + crop.width / 2;
+  const centerY = crop.y + crop.height / 2;
+  return clampCrop({ x: centerX - width / 2, y: centerY - height / 2, width, height });
+}
+
 /** Translates the whole rectangle by a normalised delta, keeping it inside 0..1. */
 export function moveCrop(crop: CropRect, dx: number, dy: number): CropRect {
   return {

@@ -10,7 +10,13 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from '@/app/CropTool.module.css';
-import { clampCrop, dragCorner, moveCrop, type CropCorner } from '@/edits/cropMath';
+import {
+  applyAspectRatio,
+  clampCrop,
+  dragCorner,
+  moveCrop,
+  type CropCorner,
+} from '@/edits/cropMath';
 import { FULL_CROP, type CropRect } from '@/edits/geometry';
 import { useEditStore } from '@/store/editStore';
 import { useToolStore } from '@/store/toolStore';
@@ -34,6 +40,16 @@ function containRect(containerWidth: number, containerHeight: number, imageAspec
 const CORNERS: CropCorner[] = ['nw', 'ne', 'sw', 'se'];
 type DragTarget = CropCorner | 'move';
 
+/** Aspect presets. `ratio` is width/height in pixels; 0 = free, -1 = the source aspect. */
+const ASPECT_PRESETS: readonly { label: string; ratio: number }[] = [
+  { label: 'Free', ratio: 0 },
+  { label: 'Original', ratio: -1 },
+  { label: '1:1', ratio: 1 },
+  { label: '4:3', ratio: 4 / 3 },
+  { label: '3:2', ratio: 3 / 2 },
+  { label: '16:9', ratio: 16 / 9 },
+];
+
 export function CropTool() {
   const image = useViewStore((state) => state.image);
   const setCrop = useEditStore((state) => state.setCrop);
@@ -47,6 +63,15 @@ export function CropTool() {
   cropRef.current = crop;
   const priorCropRef = useRef<CropRect>(FULL_CROP);
   const drag = useRef<{ target: DragTarget; x: number; y: number } | null>(null);
+  // The selected preset's `ratio` sentinel (0 = free), for highlighting only.
+  const [activeRatio, setActiveRatio] = useState(0);
+  const imageAspect = image ? image.width / image.height : 1;
+
+  function selectAspect(ratio: number): void {
+    setActiveRatio(ratio);
+    const pixelRatio = ratio === -1 ? imageAspect : ratio;
+    if (pixelRatio > 0) setLocalCrop((current) => applyAspectRatio(current, pixelRatio, imageAspect));
+  }
 
   // On open: remember the current crop, fit the view and show the whole image.
   useEffect(() => {
@@ -117,6 +142,8 @@ export function CropTool() {
     const dy = (event.clientY - state.y) / imageBox.height;
     state.x = event.clientX;
     state.y = event.clientY;
+    // A corner drag is free-form, so it clears any locked aspect (a move keeps it).
+    if (state.target !== 'move' && activeRatio !== 0) setActiveRatio(0);
     setLocalCrop((current) =>
       state.target === 'move'
         ? moveCrop(current, dx, dy)
@@ -169,6 +196,19 @@ export function CropTool() {
           ))}
         </div>
       )}
+      <div className={styles.presets} role="group" aria-label="Crop aspect ratio">
+        {ASPECT_PRESETS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            className={styles.preset}
+            aria-pressed={preset.ratio === activeRatio}
+            onClick={() => selectAspect(preset.ratio)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={cancel}>
           Cancel
