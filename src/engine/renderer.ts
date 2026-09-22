@@ -49,10 +49,11 @@ function linearChain(
   curveStep: PassStep | null = null,
   toneHsStep: PassStep | null = null,
   presenceSteps: readonly PassStep[] = [],
+  detailSteps: readonly PassStep[] = [],
 ): PassStep[] {
   const steps = [
     ...geometrySteps(passes, geometry),
-    ...adjustmentSteps(passes, edits, curveStep, toneHsStep, presenceSteps),
+    ...adjustmentSteps(passes, edits, curveStep, toneHsStep, presenceSteps, detailSteps),
   ];
   return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
 }
@@ -93,6 +94,7 @@ function adjustmentSteps(
   curveStep: PassStep | null = null,
   toneHsStep: PassStep | null = null,
   presenceSteps: readonly PassStep[] = [],
+  detailSteps: readonly PassStep[] = [],
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
@@ -119,6 +121,8 @@ function adjustmentSteps(
   }
   // Presence (clarity/texture) local contrast, after tone, before colour.
   steps.push(...presenceSteps);
+  // Detail (noise reduction then sharpening), before colour adjustments.
+  steps.push(...detailSteps);
   if (edits.vibrance !== 0 || edits.saturation !== 0) {
     steps.push({
       pass: passes.vibranceSaturation,
@@ -277,6 +281,35 @@ function presenceStepsFor(
   return steps;
 }
 
+/**
+ * The Detail steps for `edits`: noise reduction then sharpening (empty when both
+ * are zero). Both are full-resolution passes that sample their own input at pixel
+ * offsets, so each gets the target's texel size. Noise reduction runs first so
+ * sharpening does not amplify the noise it would have removed.
+ */
+function detailStepsFor(
+  passes: StandardPasses,
+  edits: EditParams | undefined,
+  output: Size,
+): PassStep[] {
+  if (!edits || (edits.sharpness === 0 && edits.noiseReduction === 0)) return [];
+  const texel = [1 / output.width, 1 / output.height];
+  const steps: PassStep[] = [];
+  if (edits.noiseReduction !== 0) {
+    steps.push({
+      pass: passes.noiseReduction,
+      uniforms: { u_texel: texel, u_amount: edits.noiseReduction },
+    });
+  }
+  if (edits.sharpness !== 0) {
+    steps.push({
+      pass: passes.sharpen,
+      uniforms: { u_texel: texel, u_amount: edits.sharpness },
+    });
+  }
+  return steps;
+}
+
 function clearCanvas(gl: WebGL2RenderingContext, [red, green, blue]: Rgb): void {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -396,6 +429,7 @@ export class Renderer {
             source,
             this.conversions,
           ),
+          detailStepsFor(resources.passes, options.edits, output),
         ),
         {
           pass: resources.passes.linearToSrgb,
@@ -455,6 +489,7 @@ export class Renderer {
             source,
             this.conversions,
           ),
+          detailStepsFor(resources.passes, options.edits, output),
         ),
       });
       resources.pipeline.render({
@@ -523,6 +558,7 @@ export class Renderer {
               source,
               this.conversions,
             ),
+            detailStepsFor(resources.passes, edits, { width, height }),
           ),
           {
             pass: resources.passes.linearToSrgb,
@@ -568,6 +604,7 @@ export class Renderer {
             curveStepFor(resources, curve),
             toneHsStepFor(resources, edits, geometry, output, source, this.conversions),
             presenceStepsFor(resources, edits, geometry, output, source, this.conversions),
+            detailStepsFor(resources.passes, edits, output),
           ),
           {
             pass: resources.passes.linearToSrgb,

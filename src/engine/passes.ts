@@ -33,6 +33,10 @@ export interface StandardPasses {
   readonly minChannel: Pass;
   /** Dehaze (dark-channel prior): removes a veil estimated by `u_haze`. Reads `u_amount`. */
   readonly dehaze: Pass;
+  /** Sharpening: luminance unsharp mask at pixel scale. Reads `u_texel`, `u_amount`. */
+  readonly sharpen: Pass;
+  /** Noise reduction: 3x3 bilateral filter. Reads `u_texel`, `u_amount`. */
+  readonly noiseReduction: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -77,6 +81,8 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       localContrast: compile('local-contrast', SHADERS.localContrastFrag),
       minChannel: compile('min-channel', SHADERS.minChannelFrag),
       dehaze: compile('dehaze', SHADERS.dehazeFrag),
+      sharpen: compile('sharpen', SHADERS.sharpenFrag),
+      noiseReduction: compile('noise-reduction', SHADERS.noiseReductionFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

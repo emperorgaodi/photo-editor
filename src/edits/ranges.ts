@@ -54,6 +54,8 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   texture: { min: -100, max: 100, step: 1, default: 0 },
   clarity: { min: -100, max: 100, step: 1, default: 0 },
   dehaze: { min: -100, max: 100, step: 1, default: 0 },
+  sharpness: { min: 0, max: 100, step: 1, default: 0 },
+  noiseReduction: { min: 0, max: 100, step: 1, default: 0 },
   vibrance: { min: -100, max: 100, step: 1, default: 0 },
   saturation: { min: -100, max: 100, step: 1, default: 0 },
   vignetteAmount: { min: -100, max: 100, step: 1, default: 0 },
@@ -96,6 +98,14 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'dehaze', label: 'Dehaze', format: signed(0) },
       { key: 'vibrance', label: 'Vibrance', format: signed(0) },
       { key: 'saturation', label: 'Saturation', format: signed(0) },
+    ],
+  },
+  {
+    id: 'detail',
+    label: 'Detail',
+    fields: [
+      { key: 'sharpness', label: 'Sharpening', format: (v) => `${v}` },
+      { key: 'noiseReduction', label: 'Noise reduction', format: (v) => `${v}` },
     ],
   },
   {

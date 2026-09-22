@@ -35,6 +35,10 @@ export interface EditParams {
   clarity: number;
   /** Dark-channel-prior haze removal. */
   dehaze: number;
+  /** Luminance-edge unsharp mask (0 = none). */
+  sharpness: number;
+  /** Edge-preserving luminance/colour noise reduction (0 = none). */
+  noiseReduction: number;
   /** Saturation weighted toward less-saturated pixels, protecting skin. */
   vibrance: number;
   /** Global saturation. */

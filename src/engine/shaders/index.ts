@@ -10,7 +10,9 @@ import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
+import noiseReductionFrag from '@/engine/shaders/noise_reduction.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
+import sharpenFrag from '@/engine/shaders/sharpen.frag?raw';
 import splitOutputFrag from '@/engine/shaders/split_output.frag?raw';
 import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
 import toneHsFrag from '@/engine/shaders/tone_hs.frag?raw';
@@ -32,6 +34,8 @@ export const SHADERS = {
   localContrastFrag,
   minChannelFrag,
   dehazeFrag,
+  sharpenFrag,
+  noiseReductionFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,
