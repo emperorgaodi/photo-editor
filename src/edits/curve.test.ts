@@ -5,7 +5,9 @@ import {
   IDENTITY_PARAMETRIC,
   combinedCurveLut,
   curveToLut,
+  defaultChannelCurves,
   evaluateCurve,
+  isIdentityChannelCurves,
   isIdentityParametric,
   parametricPoints,
   type CurvePoint,
@@ -83,6 +85,23 @@ describe('curveToLut', () => {
 
   it('supports a custom LUT size', () => {
     expect(curveToLut(IDENTITY_CURVE, 16)).toHaveLength(16);
+  });
+});
+
+describe('channel curves', () => {
+  it('defaults to all-identity and is detected as such', () => {
+    const curves = defaultChannelCurves();
+    expect(isIdentityChannelCurves(curves)).toBe(true);
+  });
+
+  it('is non-identity when any channel is edited', () => {
+    const curves = defaultChannelCurves();
+    curves.red = [
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0.7 },
+      { x: 1, y: 1 },
+    ];
+    expect(isIdentityChannelCurves(curves)).toBe(false);
   });
 });
 

@@ -6,9 +6,10 @@
  * Framework-free. The app decides *when* to render; this decides *how*.
  */
 import {
-  isIdentityCurve,
+  defaultChannelCurves,
+  isIdentityChannelCurves,
   isIdentityParametric,
-  type CurvePoint,
+  type ChannelCurves,
   type ParametricCurve,
 } from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
@@ -36,8 +37,8 @@ export interface RenderOptions {
   showClipping?: boolean;
   /** Adjustments to apply. Omitted or default values render the untouched photo. */
   edits?: EditParams;
-  /** Master tone-curve control points. Omitted or identity skips the curve pass. */
-  curve?: CurvePoint[];
+  /** Tone curve (master + per-channel). Omitted or all-identity skips the curve pass. */
+  curve?: ChannelCurves;
   /** Crop/rotate/flip. Omitted or identity renders the whole frame. */
   geometry?: Geometry;
   /**
@@ -221,7 +222,7 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
  */
 function curveStepFor(
   resources: GpuResources,
-  curve: CurvePoint[] | undefined,
+  curve: ChannelCurves | undefined,
   edits: EditParams | undefined,
 ): PassStep | null {
   const parametric: ParametricCurve = {
@@ -230,13 +231,13 @@ function curveStepFor(
     darks: edits?.parametricDarks ?? 0,
     shadows: edits?.parametricShadows ?? 0,
   };
-  const points = curve ?? [];
-  const noCurve = curve === undefined || isIdentityCurve(curve);
+  const curves = curve ?? defaultChannelCurves();
+  const noCurve = curve === undefined || isIdentityChannelCurves(curve);
   if (noCurve && isIdentityParametric(parametric)) return null;
   return {
     pass: resources.passes.curve,
     extraTextures: [
-      { name: 'u_curveLut', texture: resources.curveLut.ensure(points, parametric), unit: 1 },
+      { name: 'u_curveLut', texture: resources.curveLut.ensure(curves, parametric), unit: 1 },
     ],
   };
 }
@@ -598,7 +599,7 @@ export class Renderer {
   readHistogramSample(
     edits?: EditParams,
     geometry?: Geometry,
-    curve?: CurvePoint[],
+    curve?: ChannelCurves,
   ): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
@@ -653,7 +654,7 @@ export class Renderer {
    * @throws {Error} If no photo is loaded or the context is lost.
    * @throws {FramebufferError} If the full-size target cannot be allocated.
    */
-  readImage(edits?: EditParams, geometry?: Geometry, curve?: CurvePoint[]): ImageData {
+  readImage(edits?: EditParams, geometry?: Geometry, curve?: ChannelCurves): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
     if (!source || !this.image) throw new Error('There is no photo to export.');

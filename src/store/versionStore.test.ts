@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { defaultCurve } from '@/edits/curve';
+import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
@@ -11,7 +11,7 @@ import { useVersionStore } from '@/store/versionStore';
 const PHOTO_ID = 'photo-1';
 
 function baseEdits() {
-  return toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY, defaultCurve());
+  return toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY, defaultChannelCurves());
 }
 
 beforeEach(async () => {

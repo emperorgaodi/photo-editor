@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCurve } from '@/edits/curve';
+import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { createDefaultEdits } from '@/edits/ranges';
 import { CURRENT_VERSION, EditMigrationError, migrate, toEditState } from '@/edits/migrate';
@@ -7,7 +7,7 @@ import { CURRENT_VERSION, EditMigrationError, migrate, toEditState } from '@/edi
 describe('toEditState', () => {
   it('stamps the current version and carries params + geometry + curve', () => {
     const params = { ...createDefaultEdits(false), exposure: 1.5 };
-    const curve = defaultCurve();
+    const curve = defaultChannelCurves();
     const state = toEditState(params, IDENTITY_GEOMETRY, curve);
     expect(state).toEqual({
       version: CURRENT_VERSION,
@@ -20,15 +20,30 @@ describe('toEditState', () => {
   it('round-trips through JSON and back via migrate', () => {
     const params = { ...createDefaultEdits(false), contrast: 40, saturation: -20 };
     const geometry = { ...IDENTITY_GEOMETRY, rotate90: 1 as const, flipH: true };
-    const curve = [
-      { x: 0, y: 0.1 },
-      { x: 0.5, y: 0.7 },
-      { x: 1, y: 1 },
-    ];
+    const curve = {
+      ...defaultChannelCurves(),
+      master: [
+        { x: 0, y: 0.1 },
+        { x: 0.5, y: 0.7 },
+        { x: 1, y: 1 },
+      ],
+    };
     const restored = migrate(JSON.parse(JSON.stringify(toEditState(params, geometry, curve))));
     expect(restored.global).toEqual(params);
     expect(restored.geometry).toEqual(geometry);
     expect(restored.curve).toEqual(curve);
+  });
+
+  it('migrates a legacy bare-array curve into the master channel', () => {
+    const legacyArray = [
+      { x: 0, y: 0.2 },
+      { x: 1, y: 0.9 },
+    ];
+    // Pre-per-channel builds stored `curve` as a plain point array.
+    const stored = { version: CURRENT_VERSION, global: createDefaultEdits(false), curve: legacyArray };
+    const restored = migrate(stored);
+    expect(restored.curve.master).toEqual(legacyArray);
+    expect(restored.curve.red).toEqual(defaultChannelCurves().red);
   });
 });
 

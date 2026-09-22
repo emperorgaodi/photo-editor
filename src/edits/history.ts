@@ -7,7 +7,7 @@
  * same parameter within 300 ms merge into one entry, so holding an arrow key is a
  * single undo step. Capped at 100 entries (ARCHITECTURE §"Undo coalescing").
  */
-import type { CurvePoint } from '@/edits/curve';
+import type { ChannelCurves } from '@/edits/curve';
 import type { Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 
@@ -15,8 +15,8 @@ import type { EditParams } from '@/edits/types';
 export interface EditSnapshot {
   params: EditParams;
   geometry: Geometry;
-  /** Master tone-curve control points (identity = no change). */
-  curve: CurvePoint[];
+  /** Tone curve: master + per-channel R/G/B control points (identity = no change). */
+  curve: ChannelCurves;
 }
 
 /** One undoable step. */

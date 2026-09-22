@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCurve } from '@/edits/curve';
+import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
 import { makeVersion } from '@/edits/versions';
 
-const edits = toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY, defaultCurve());
+const edits = toEditState(createDefaultEdits(false), IDENTITY_GEOMETRY, defaultChannelCurves());
 
 describe('makeVersion', () => {
   it('captures the name and edits with a version id and timestamp', () => {

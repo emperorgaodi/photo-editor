@@ -45,6 +45,41 @@ export function isIdentityCurve(points: readonly CurvePoint[]): boolean {
 /** Default LUT length: one entry per 8-bit input level. */
 export const CURVE_LUT_SIZE = 256;
 
+/** The tone curve as a master (RGB) curve plus optional per-channel curves. */
+export interface ChannelCurves {
+  /** Applied to all channels (the RGB curve). */
+  master: CurvePoint[];
+  red: CurvePoint[];
+  green: CurvePoint[];
+  blue: CurvePoint[];
+}
+
+/** One editable channel of the tone curve. */
+export type CurveChannel = keyof ChannelCurves;
+
+/** The channels in editor/display order. */
+export const CURVE_CHANNELS: readonly CurveChannel[] = ['master', 'red', 'green', 'blue'];
+
+/** A fresh set of identity curves (independent arrays, safe to store per photo). */
+export function defaultChannelCurves(): ChannelCurves {
+  return {
+    master: defaultCurve(),
+    red: defaultCurve(),
+    green: defaultCurve(),
+    blue: defaultCurve(),
+  };
+}
+
+/** Whether every channel (master + R/G/B) is identity, so the curve pass can be skipped. */
+export function isIdentityChannelCurves(curves: ChannelCurves): boolean {
+  return (
+    isIdentityCurve(curves.master) &&
+    isIdentityCurve(curves.red) &&
+    isIdentityCurve(curves.green) &&
+    isIdentityCurve(curves.blue)
+  );
+}
+
 /**
  * The parametric tone curve: four region strengths (−100..100, 0 = no change)
  * that raise or lower broad tonal bands, on top of the master point curve. This

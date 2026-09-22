@@ -81,17 +81,32 @@ describe('editStore copy/paste and resetAll', () => {
       { x: 0.5, y: 0.8 },
       { x: 1, y: 1 },
     ];
-    useEditStore.getState().setCurve(curve);
+    useEditStore.getState().setCurve('master', curve);
     useEditStore.getState().commit('Curve');
-    expect(useEditStore.getState().curve).toEqual(curve);
+    expect(useEditStore.getState().curve.master).toEqual(curve);
 
     useEditStore.getState().undo();
-    expect(useEditStore.getState().curve).toEqual([
+    expect(useEditStore.getState().curve.master).toEqual([
       { x: 0, y: 0 },
       { x: 1, y: 1 },
     ]);
 
     useEditStore.getState().redo();
-    expect(useEditStore.getState().curve).toEqual(curve);
+    expect(useEditStore.getState().curve.master).toEqual(curve);
+  });
+
+  test('per-channel curves are independent', () => {
+    const redCurve = [
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0.3 },
+      { x: 1, y: 1 },
+    ];
+    useEditStore.getState().setCurve('red', redCurve);
+    expect(useEditStore.getState().curve.red).toEqual(redCurve);
+    // Other channels stay identity.
+    expect(useEditStore.getState().curve.green).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ]);
   });
 });

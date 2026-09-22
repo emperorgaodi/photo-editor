@@ -6,8 +6,10 @@
 import {
   combinedCurveLut,
   CURVE_LUT_SIZE,
+  evaluateCurve,
   IDENTITY_PARAMETRIC,
-  type CurvePoint,
+  isIdentityCurve,
+  type ChannelCurves,
   type ParametricCurve,
 } from '@/edits/curve';
 import { createTexture } from '@/engine/texture';
@@ -24,19 +26,24 @@ export class CurveLut {
    * The curve value is written to every channel so the shader can read `.r`.
    */
   ensure(
-    points: readonly CurvePoint[],
+    curves: ChannelCurves,
     parametric: ParametricCurve = IDENTITY_PARAMETRIC,
   ): WebGLTexture {
-    const key = JSON.stringify([points, parametric]);
+    const key = JSON.stringify([curves, parametric]);
     if (this.texture && key === this.key) return this.texture;
 
-    const lut = combinedCurveLut(points, parametric);
+    // Master (with parametric) applies to all channels; each per-channel curve is
+    // then composed on top of that channel's value: channel(master(x)).
+    const master = combinedCurveLut(curves.master, parametric);
+    const redId = isIdentityCurve(curves.red);
+    const greenId = isIdentityCurve(curves.green);
+    const blueId = isIdentityCurve(curves.blue);
     const rgba = new Float32Array(CURVE_LUT_SIZE * 4);
     for (let i = 0; i < CURVE_LUT_SIZE; i++) {
-      const value = lut[i]!;
-      rgba[i * 4] = value;
-      rgba[i * 4 + 1] = value;
-      rgba[i * 4 + 2] = value;
+      const m = master[i]!;
+      rgba[i * 4] = redId ? m : evaluateCurve(curves.red, m);
+      rgba[i * 4 + 1] = greenId ? m : evaluateCurve(curves.green, m);
+      rgba[i * 4 + 2] = blueId ? m : evaluateCurve(curves.blue, m);
       rgba[i * 4 + 3] = 1;
     }
 

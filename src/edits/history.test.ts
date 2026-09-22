@@ -4,7 +4,7 @@
  * truncation — the idx18 acceptance.
  */
 import { describe, expect, test } from 'vitest';
-import { defaultCurve } from '@/edits/curve';
+import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import {
   canRedo,
@@ -24,7 +24,7 @@ function snap(value: number): EditSnapshot {
   return {
     params: { ...createDefaultEdits(false), exposure: value },
     geometry: IDENTITY_GEOMETRY,
-    curve: defaultCurve(),
+    curve: defaultChannelCurves(),
   };
 }
 

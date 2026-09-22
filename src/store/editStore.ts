@@ -8,7 +8,12 @@
  * documented range on the way in, so nothing downstream has to re-validate.
  */
 import { create } from 'zustand';
-import { defaultCurve, type CurvePoint } from '@/edits/curve';
+import {
+  defaultChannelCurves,
+  type ChannelCurves,
+  type CurveChannel,
+  type CurvePoint,
+} from '@/edits/curve';
 import { addRotation, IDENTITY_GEOMETRY, type CropRect, type Geometry } from '@/edits/geometry';
 import {
   createHistory,
@@ -37,8 +42,8 @@ interface EditState {
   params: EditParams;
   /** Crop, 90° rotation and flips. Separate from `params` because crop is not a scalar. */
   geometry: Geometry;
-  /** Master tone-curve control points. Separate from `params` because it is not a scalar. */
-  curve: CurvePoint[];
+  /** Tone curve: master + per-channel R/G/B points. Separate from `params` (not scalar). */
+  curve: ChannelCurves;
   /** Undo/redo stack. Grows on `commit`, not on every live change. */
   history: History;
   /** Sets one field, clamped to its range. Live; commit on the interaction boundary. */
@@ -53,8 +58,8 @@ interface EditState {
   toggleFlipV: () => void;
   /** Sets the crop rectangle (normalised 0..1 of the unrotated source). */
   setCrop: (crop: CropRect) => void;
-  /** Replaces the master tone-curve points. Live; commit on the interaction boundary. */
-  setCurve: (curve: CurvePoint[]) => void;
+  /** Replaces one channel's tone-curve points. Live; commit on the interaction boundary. */
+  setCurve: (channel: CurveChannel, points: CurvePoint[]) => void;
   /** Clears crop, rotation and flips. */
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
@@ -93,11 +98,11 @@ export const useEditStore = create<EditState>()((set) => ({
   // Rendered files (JPEG/PNG) are the only inputs today; RAW defaults arrive with the decoder.
   params: INITIAL_PARAMS,
   geometry: IDENTITY_GEOMETRY,
-  curve: defaultCurve(),
+  curve: defaultChannelCurves(),
   history: createHistory({
     params: INITIAL_PARAMS,
     geometry: IDENTITY_GEOMETRY,
-    curve: defaultCurve(),
+    curve: defaultChannelCurves(),
   }),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
@@ -119,15 +124,16 @@ export const useEditStore = create<EditState>()((set) => ({
   toggleFlipV: () =>
     set((state) => ({ geometry: { ...state.geometry, flipV: !state.geometry.flipV } })),
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
-  setCurve: (curve) => set({ curve }),
+  setCurve: (channel, points) =>
+    set((state) => ({ curve: { ...state.curve, [channel]: points } })),
   resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
   reset: () =>
-    set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY, curve: defaultCurve() }),
+    set({ params: createDefaultEdits(false), geometry: IDENTITY_GEOMETRY, curve: defaultChannelCurves() }),
   resetAll: () =>
     set((state) => {
       const params = createDefaultEdits(false);
       const geometry = IDENTITY_GEOMETRY;
-      const curve = defaultCurve();
+      const curve = defaultChannelCurves();
       return {
         params,
         geometry,

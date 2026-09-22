@@ -8,7 +8,7 @@
  * - A 500 ms-debounced autosave writes the current photo's edits as they change.
  * - On startup, the most recently edited photo is re-decoded and re-shown.
  */
-import { defaultCurve } from '@/edits/curve';
+import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { EditMigrationError, migrate, toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
@@ -83,7 +83,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
       useEditStore.getState().loadState({
         params: createDefaultEdits(false),
         geometry: IDENTITY_GEOMETRY,
-        curve: defaultCurve(),
+        curve: defaultChannelCurves(),
       });
       return;
     }
@@ -94,7 +94,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
   useEditStore.getState().loadState({
     params: createDefaultEdits(false),
     geometry: IDENTITY_GEOMETRY,
-    curve: defaultCurve(),
+    curve: defaultChannelCurves(),
   });
   await putBlob(id, file);
   await persistRecord(file);

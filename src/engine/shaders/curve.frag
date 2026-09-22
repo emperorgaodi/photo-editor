@@ -8,17 +8,21 @@ precision highp float;
 precision highp sampler2D;
 
 uniform sampler2D u_input;
-uniform sampler2D u_curveLut; // 256x1, curve(v) stored in every channel
+uniform sampler2D u_curveLut; // 256x1 RGBA: R/G/B hold each channel's mapped curve
 in vec2 v_uv;
 out vec4 outColor;
 
 // Map a 0..1 value to the centre of its LUT texel (256 texels, linear-filtered).
-float applyCurve(float v) {
-  float u = (clamp(v, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
-  return texture(u_curveLut, vec2(u, 0.5)).r;
+float lutU(float v) {
+  return (clamp(v, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
 }
 
 void main() {
   vec4 color = texture(u_input, v_uv);
-  outColor = vec4(applyCurve(color.r), applyCurve(color.g), applyCurve(color.b), color.a);
+  // Each channel is looked up at its own value in its own LUT channel, so the
+  // master (RGB) and per-channel R/G/B curves are all baked into one texture.
+  float r = texture(u_curveLut, vec2(lutU(color.r), 0.5)).r;
+  float g = texture(u_curveLut, vec2(lutU(color.g), 0.5)).g;
+  float b = texture(u_curveLut, vec2(lutU(color.b), 0.5)).b;
+  outColor = vec4(r, g, b, color.a);
 }

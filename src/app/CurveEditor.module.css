@@ -31,6 +31,28 @@
   cursor: default;
 }
 
+.channels {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+
+.channel {
+  flex: 1;
+  padding: var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.channel[aria-pressed='true'] {
+  color: var(--c-text);
+  border-color: var(--c-accent);
+  background: var(--c-surface-raised);
+}
+
 .plot {
   display: block;
   width: 100%;

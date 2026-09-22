@@ -8,7 +8,13 @@
  * defaults. A state from a newer build cannot be safely downgraded, so it is
  * refused rather than silently discarded.
  */
-import { defaultCurve, type CurvePoint } from '@/edits/curve';
+import {
+  defaultChannelCurves,
+  defaultCurve,
+  type ChannelCurves,
+  type CurveChannel,
+  type CurvePoint,
+} from '@/edits/curve';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -27,8 +33,8 @@ export interface EditState {
   global: EditParams;
   /** Crop, rotation and flips. */
   geometry: Geometry;
-  /** Master tone-curve control points. */
-  curve: CurvePoint[];
+  /** Tone curve: master + per-channel R/G/B control points. */
+  curve: ChannelCurves;
 }
 
 /** The version this build writes. */
@@ -89,8 +95,8 @@ function validateGeometry(raw: unknown): Geometry {
   };
 }
 
-/** Rebuilds a valid master curve from stored data; defaults if it is missing or unusable. */
-function validateCurve(raw: unknown): CurvePoint[] {
+/** Rebuilds a valid point array from stored data; defaults if missing or unusable. */
+function validatePoints(raw: unknown): CurvePoint[] {
   if (!Array.isArray(raw)) return defaultCurve();
   const points: CurvePoint[] = [];
   for (const entry of raw) {
@@ -106,6 +112,22 @@ function validateCurve(raw: unknown): CurvePoint[] {
   }
   // A curve needs at least two points to interpolate; fall back to identity otherwise.
   return points.length >= 2 ? points : defaultCurve();
+}
+
+/**
+ * Rebuilds the tone curve from stored data. Accepts both the current per-channel
+ * object and the legacy shape where `curve` was a bare master point array (which
+ * becomes the master, R/G/B identity) — so photos edited before per-channel
+ * curves still open unchanged, no version bump needed.
+ */
+function validateCurve(raw: unknown): ChannelCurves {
+  if (Array.isArray(raw)) return { ...defaultChannelCurves(), master: validatePoints(raw) };
+  if (!isRecord(raw)) return defaultChannelCurves();
+  const curves = defaultChannelCurves();
+  for (const channel of ['master', 'red', 'green', 'blue'] as CurveChannel[]) {
+    if (channel in raw) curves[channel] = validatePoints(raw[channel]);
+  }
+  return curves;
 }
 
 /** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
@@ -159,7 +181,7 @@ export function migrate(stored: unknown): EditState {
 export function toEditState(
   global: EditParams,
   geometry: Geometry,
-  curve: CurvePoint[],
+  curve: ChannelCurves,
 ): EditState {
   return { version: CURRENT_VERSION, global, geometry, curve };
 }

@@ -3,14 +3,30 @@
  * (x) to output (y), both 0..1. Drag a point to move it, click empty space to
  * add one, double-click a point to delete it. Endpoints keep their x (0 and 1).
  *
- * Draft UI awaiting the owner's design/copy sign-off. Per-channel R/G/B curves
- * and parametric sliders are follow-ups; this edits the master curve only.
+ * A channel selector switches between the master (RGB) curve and the per-channel
+ * R/G/B curves; each is edited and stored independently. Draft UI awaiting the
+ * owner's design/copy sign-off.
  */
 import { useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import styles from '@/app/CurveEditor.module.css';
-import { defaultCurve, evaluateCurve, isIdentityCurve, type CurvePoint } from '@/edits/curve';
+import {
+  CURVE_CHANNELS,
+  defaultCurve,
+  evaluateCurve,
+  isIdentityCurve,
+  type CurveChannel,
+  type CurvePoint,
+} from '@/edits/curve';
 import { useEditStore } from '@/store/editStore';
+
+/** Display label for each curve channel. */
+const CHANNEL_LABELS: Record<CurveChannel, string> = {
+  master: 'RGB',
+  red: 'Red',
+  green: 'Green',
+  blue: 'Blue',
+};
 
 /** Plot size in SVG units (the CSS scales it to the panel width). */
 const SIZE = 220;
@@ -37,11 +53,13 @@ function curvePath(points: CurvePoint[]): string {
 }
 
 export function CurveEditor() {
-  const curve = useEditStore((state) => state.curve);
+  const curves = useEditStore((state) => state.curve);
   const setCurve = useEditStore((state) => state.setCurve);
   const commit = useEditStore((state) => state.commit);
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [channel, setChannel] = useState<CurveChannel>('master');
+  const curve = curves[channel];
 
   const isEndpoint = (index: number): boolean => index === 0 || index === curve.length - 1;
 
@@ -65,7 +83,7 @@ export function CurveEditor() {
       const hi = next[index + 1]!.x - MIN_X_GAP;
       next[index] = { x: Math.min(hi, Math.max(lo, to.x)), y: to.y };
     }
-    setCurve(next);
+    setCurve(channel, next);
   }
 
   function handlePointDown(event: ReactPointerEvent, index: number): void {
@@ -78,7 +96,7 @@ export function CurveEditor() {
     // Click empty space: insert a point there and start dragging it.
     const at = pointerCoords(event);
     const next = [...curve.map((point) => ({ ...point })), at].sort((a, b) => a.x - b.x);
-    setCurve(next);
+    setCurve(channel, next);
     svgRef.current?.setPointerCapture?.(event.pointerId);
     setDragIndex(next.indexOf(at));
   }
@@ -97,12 +115,12 @@ export function CurveEditor() {
   function handlePointDoubleClick(event: ReactMouseEvent, index: number): void {
     event.stopPropagation();
     if (isEndpoint(index)) return;
-    setCurve(curve.filter((_, i) => i !== index));
+    setCurve(channel, curve.filter((_, i) => i !== index));
     commit('Tone curve');
   }
 
   function handleReset(): void {
-    setCurve(defaultCurve());
+    setCurve(channel, defaultCurve());
     commit('Tone curve');
   }
 
@@ -120,6 +138,20 @@ export function CurveEditor() {
         >
           Reset
         </button>
+      </div>
+
+      <div className={styles.channels} role="group" aria-label="Curve channel">
+        {CURVE_CHANNELS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.channel}
+            aria-pressed={option === channel}
+            onClick={() => setChannel(option)}
+          >
+            {CHANNEL_LABELS[option]}
+          </button>
+        ))}
       </div>
 
       <svg
