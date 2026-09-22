@@ -39,6 +39,8 @@ export interface StandardPasses {
   readonly noiseReduction: Pass;
   /** Per-band HSL in OKLCH. Reads `u_hue[8]`, `u_sat[8]`, `u_lum[8]`. */
   readonly hsl: Pass;
+  /** Colour grading in OKLCH (shadows/mid/highlights). Reads `u_hue`, `u_sat`, `u_lum` (vec3 each). */
+  readonly grading: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -86,6 +88,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       sharpen: compile('sharpen', SHADERS.sharpenFrag),
       noiseReduction: compile('noise-reduction', SHADERS.noiseReductionFrag),
       hsl: compile('hsl', SHADERS.hslFrag),
+      grading: compile('grading', SHADERS.gradingFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

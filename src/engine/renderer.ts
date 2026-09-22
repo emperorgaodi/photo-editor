@@ -137,6 +137,9 @@ function adjustmentSteps(
   // Per-band HSL (OKLCH) after the global colour adjustments.
   const hslStep = hslStepFor(passes, edits);
   if (hslStep) steps.push(hslStep);
+  // Colour grading (OKLCH) after HSL.
+  const gradingStep = gradingStepFor(passes, edits);
+  if (gradingStep) steps.push(gradingStep);
   // Tone curve after the Basic adjustments, before effects.
   if (curveStep) steps.push(curveStep);
   // Effects last, just before the display encode.
@@ -348,6 +351,31 @@ function hslStepFor(passes: StandardPasses, edits: EditParams | undefined): Pass
   const anyNonZero = [...hue, ...sat, ...lum].some((v) => v !== 0);
   if (!anyNonZero) return null;
   return { pass: passes.hsl, uniforms: { u_hue: hue, u_sat: sat, u_lum: lum } };
+}
+
+/**
+ * The colour-grading step (OKLCH, ADR-002), or `null` when every region's tint
+ * saturation and luminance is zero (a hue with no saturation does nothing). Packs
+ * the nine scalars into three vec3s ordered shadows, midtones, highlights.
+ */
+function gradingStepFor(passes: StandardPasses, edits: EditParams | undefined): PassStep | null {
+  if (!edits) return null;
+  const active =
+    edits.gradeShadowSat !== 0 ||
+    edits.gradeMidSat !== 0 ||
+    edits.gradeHighSat !== 0 ||
+    edits.gradeShadowLum !== 0 ||
+    edits.gradeMidLum !== 0 ||
+    edits.gradeHighLum !== 0;
+  if (!active) return null;
+  return {
+    pass: passes.grading,
+    uniforms: {
+      u_hue: [edits.gradeShadowHue, edits.gradeMidHue, edits.gradeHighHue],
+      u_sat: [edits.gradeShadowSat, edits.gradeMidSat, edits.gradeHighSat],
+      u_lum: [edits.gradeShadowLum, edits.gradeMidLum, edits.gradeHighLum],
+    },
+  };
 }
 
 function clearCanvas(gl: WebGL2RenderingContext, [red, green, blue]: Rgb): void {

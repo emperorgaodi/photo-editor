@@ -92,6 +92,18 @@ export interface EditParams {
   hslLumBlue: number;
   hslLumPurple: number;
   hslLumMagenta: number;
+  /** Colour grading (OKLCH, ADR-002): shadows region. Hue 0..360, sat 0..100, lum -100..100. */
+  gradeShadowHue: number;
+  gradeShadowSat: number;
+  gradeShadowLum: number;
+  /** Colour grading: midtones region. */
+  gradeMidHue: number;
+  gradeMidSat: number;
+  gradeMidLum: number;
+  /** Colour grading: highlights region. */
+  gradeHighHue: number;
+  gradeHighSat: number;
+  gradeHighLum: number;
 }
 
 /** A key naming one adjustable field. */

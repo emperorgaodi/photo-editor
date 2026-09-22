@@ -93,6 +93,15 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   hslLumBlue: { min: -100, max: 100, step: 1, default: 0 },
   hslLumPurple: { min: -100, max: 100, step: 1, default: 0 },
   hslLumMagenta: { min: -100, max: 100, step: 1, default: 0 },
+  gradeShadowHue: { min: 0, max: 360, step: 1, default: 0 },
+  gradeShadowSat: { min: 0, max: 100, step: 1, default: 0 },
+  gradeShadowLum: { min: -100, max: 100, step: 1, default: 0 },
+  gradeMidHue: { min: 0, max: 360, step: 1, default: 0 },
+  gradeMidSat: { min: 0, max: 100, step: 1, default: 0 },
+  gradeMidLum: { min: -100, max: 100, step: 1, default: 0 },
+  gradeHighHue: { min: 0, max: 360, step: 1, default: 0 },
+  gradeHighSat: { min: 0, max: 100, step: 1, default: 0 },
+  gradeHighLum: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -178,6 +187,33 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'hslLumBlue', label: 'Blue', format: signed(0) },
       { key: 'hslLumPurple', label: 'Purple', format: signed(0) },
       { key: 'hslLumMagenta', label: 'Magenta', format: signed(0) },
+    ],
+  },
+  {
+    id: 'gradeShadows',
+    label: 'Grading — Shadows',
+    fields: [
+      { key: 'gradeShadowHue', label: 'Hue', format: (v) => `${v}` },
+      { key: 'gradeShadowSat', label: 'Saturation', format: (v) => `${v}` },
+      { key: 'gradeShadowLum', label: 'Luminance', format: signed(0) },
+    ],
+  },
+  {
+    id: 'gradeMidtones',
+    label: 'Grading — Midtones',
+    fields: [
+      { key: 'gradeMidHue', label: 'Hue', format: (v) => `${v}` },
+      { key: 'gradeMidSat', label: 'Saturation', format: (v) => `${v}` },
+      { key: 'gradeMidLum', label: 'Luminance', format: signed(0) },
+    ],
+  },
+  {
+    id: 'gradeHighlights',
+    label: 'Grading — Highlights',
+    fields: [
+      { key: 'gradeHighHue', label: 'Hue', format: (v) => `${v}` },
+      { key: 'gradeHighSat', label: 'Saturation', format: (v) => `${v}` },
+      { key: 'gradeHighLum', label: 'Luminance', format: signed(0) },
     ],
   },
   {
