@@ -49,6 +49,8 @@ export interface StandardPasses {
   readonly maskLinear: Pass;
   /** Radial mask coverage → all channels. Reads `u_center`, `u_radius`, `u_rotation`, `u_feather`. */
   readonly maskRadial: Pass;
+  /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
+  readonly mixMask: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -101,6 +103,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       lut3d: compile('lut3d', SHADERS.lut3dFrag),
       maskLinear: compile('mask-linear', SHADERS.maskLinearFrag),
       maskRadial: compile('mask-radial', SHADERS.maskRadialFrag),
+      mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

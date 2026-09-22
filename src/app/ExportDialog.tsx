@@ -67,6 +67,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         editState.geometry,
         editState.curve,
         useLutStore.getState().cube,
+        editState.locals,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality });

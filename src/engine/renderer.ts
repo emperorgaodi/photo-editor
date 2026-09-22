@@ -15,6 +15,7 @@ import {
 import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
+import type { LocalAdjustment, Mask } from '@/edits/mask';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
 import { Lut3d } from '@/engine/lut3d';
@@ -24,7 +25,12 @@ import { LinearSourceCache } from '@/engine/linearSource';
 import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
 import { Pipeline } from '@/engine/pipeline';
 import type { PassStep } from '@/engine/pipeline';
-import { createRenderTarget, deleteRenderTarget, readRgba8 } from '@/engine/renderTarget';
+import {
+  createRenderTarget,
+  deleteRenderTarget,
+  readRgba8,
+  type RenderTarget,
+} from '@/engine/renderTarget';
 import { uvTransform, type Size, type View } from '@/engine/view';
 
 /** An sRGB-encoded colour, each channel 0..1. */
@@ -45,6 +51,8 @@ export interface RenderOptions {
   geometry?: Geometry;
   /** A loaded 3D `.cube` LUT to apply as a look. Omitted applies none. */
   lut?: CubeLut | null;
+  /** Local (masked) adjustments, applied in order after the global chain. */
+  locals?: readonly LocalAdjustment[];
   /**
    * Before/after split at this screen fraction (0..1): left shows the original,
    * right shows the edit. Omitted renders normally.
@@ -410,6 +418,135 @@ function lut3dStepFor(resources: GpuResources, lut: CubeLut | null | undefined):
   ];
 }
 
+/** The full linear-light step list (geometry → adjustments → curve/detail → LUT) for `edits`, minus the display encode. */
+function linearStepsFor(
+  resources: GpuResources,
+  edits: EditParams | undefined,
+  geometry: Geometry | undefined,
+  curve: ChannelCurves | undefined,
+  lut: CubeLut | null | undefined,
+  output: Size,
+  source: { texture: WebGLTexture; width: number; height: number },
+  generation: number,
+): PassStep[] {
+  const steps = [
+    ...geometrySteps(resources.passes, geometry),
+    ...adjustmentSteps(
+      resources.passes,
+      edits,
+      curveStepFor(resources, curve, edits),
+      toneHsStepFor(resources, edits, geometry, output, source, generation),
+      presenceStepsFor(resources, edits, geometry, output, source, generation),
+      detailStepsFor(resources.passes, edits, output),
+    ),
+    ...lut3dStepFor(resources, lut),
+  ];
+  // A pipeline needs at least one pass; an unedited base copies the source.
+  return steps.length > 0 ? steps : [{ pass: resources.passes.passthrough }];
+}
+
+/** Renders a mask's coverage into `target` (all channels hold the 0..1 value). */
+function renderMaskInto(
+  resources: GpuResources,
+  mask: Mask,
+  dummyInput: WebGLTexture,
+  target: RenderTarget,
+): void {
+  if (mask.kind === 'linear') {
+    resources.passes.maskLinear.run(dummyInput, target, {
+      u_p0: [mask.p0.x, mask.p0.y],
+      u_p1: [mask.p1.x, mask.p1.y],
+    });
+  } else {
+    resources.passes.maskRadial.run(dummyInput, target, {
+      u_center: [mask.center.x, mask.center.y],
+      u_radius: [mask.radiusX, mask.radiusY],
+      u_rotation: mask.rotation,
+      u_feather: mask.feather,
+    });
+  }
+}
+
+/**
+ * Renders the global chain into a linear target, then composites each local
+ * adjustment over it by its mask. Returns the target holding the result (the
+ * caller frees it). Locals apply only when global `edits` are present.
+ */
+function composeEdited(
+  resources: GpuResources,
+  source: { texture: WebGLTexture; width: number; height: number },
+  output: Size,
+  options: RenderOptions,
+  generation: number,
+): RenderTarget {
+  const { gl } = resources.context;
+  const format = resources.context.capabilities.renderFormat;
+  const base = createRenderTarget(gl, output.width, output.height, format);
+  resources.pipeline.render({
+    source: source.texture,
+    width: output.width,
+    height: output.height,
+    output: base,
+    steps: linearStepsFor(
+      resources,
+      options.edits,
+      options.geometry,
+      options.curve,
+      options.lut,
+      output,
+      source,
+      generation,
+    ),
+  });
+
+  const locals = options.edits ? (options.locals ?? []) : [];
+  if (locals.length === 0) return base;
+
+  const adjusted = createRenderTarget(gl, output.width, output.height, format);
+  const maskRT = createRenderTarget(gl, output.width, output.height, format);
+  let current = base;
+  let scratch = createRenderTarget(gl, output.width, output.height, format);
+  try {
+    for (const local of locals) {
+      const merged = { ...options.edits!, ...local.params };
+      resources.pipeline.render({
+        source: source.texture,
+        width: output.width,
+        height: output.height,
+        output: adjusted,
+        steps: linearStepsFor(
+          resources,
+          merged,
+          options.geometry,
+          options.curve,
+          options.lut,
+          output,
+          source,
+          generation,
+        ),
+      });
+      renderMaskInto(resources, local.mask, source.texture, maskRT);
+      resources.passes.mixMask.run(adjusted.texture, scratch, { u_invert: local.invert }, [
+        { name: 'u_base', texture: current.texture, unit: 1 },
+        { name: 'u_mask', texture: maskRT.texture, unit: 2 },
+      ]);
+      const tmp = current;
+      current = scratch;
+      scratch = tmp;
+    }
+    return current;
+  } finally {
+    deleteRenderTarget(gl, adjusted);
+    deleteRenderTarget(gl, maskRT);
+    deleteRenderTarget(gl, scratch); // the stale result buffer; `current` is returned
+  }
+}
+
+/** Whether `options` has any local adjustment to composite (needs global edits present). */
+function hasLocals(options: RenderOptions): boolean {
+  return !!options.edits && (options.locals?.length ?? 0) > 0;
+}
+
 function clearCanvas(gl: WebGL2RenderingContext, [red, green, blue]: Rgb): void {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -503,6 +640,23 @@ export class Renderer {
 
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
     const output = displayedSize(this.image, options.geometry);
+
+    // Local adjustments need an offscreen composite; encode it to the canvas.
+    if (hasLocals(options)) {
+      const edited = composeEdited(resources, source, output, options, this.conversions);
+      try {
+        resources.passes.linearToSrgb.run(edited.texture, null, {
+          u_ditherAmount: ditherAmountFor(null),
+          u_uvTransform: uvTransform(view, viewport, output),
+          u_background: background,
+          u_showClipping: options.showClipping ?? false,
+        });
+      } finally {
+        deleteRenderTarget(gl, edited);
+      }
+      return;
+    }
+
     resources.pipeline.render({
       source: source.texture,
       width: output.width,
@@ -633,6 +787,7 @@ export class Renderer {
     geometry?: Geometry,
     curve?: ChannelCurves,
     lut?: CubeLut | null,
+    locals?: readonly LocalAdjustment[],
   ): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
@@ -642,7 +797,22 @@ export class Renderer {
     const { gl } = resources.context;
     const { width, height } = fitWithin(displayedSize(this.image, geometry), HISTOGRAM_MAX_EDGE);
     const target = createRenderTarget(gl, width, height, 'rgba8');
+    const options: RenderOptions = { edits, geometry, curve, lut, locals };
     try {
+      if (hasLocals(options)) {
+        const edited = composeEdited(resources, source, { width, height }, options, this.conversions);
+        try {
+          resources.passes.linearToSrgb.run(edited.texture, target, {
+            u_ditherAmount: 0,
+            u_background: [0, 0, 0],
+            u_showClipping: false,
+          });
+        } finally {
+          deleteRenderTarget(gl, edited);
+        }
+        const px = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
+        return new ImageData(new Uint8ClampedArray(px.buffer), width, height);
+      }
       resources.pipeline.render({
         source: source.texture,
         width,
@@ -693,6 +863,7 @@ export class Renderer {
     geometry?: Geometry,
     curve?: ChannelCurves,
     lut?: CubeLut | null,
+    locals?: readonly LocalAdjustment[],
   ): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
@@ -701,7 +872,22 @@ export class Renderer {
     const { gl } = resources.context;
     const output = displayedSize(this.image, geometry);
     const target = createRenderTarget(gl, output.width, output.height, 'rgba8');
+    const options: RenderOptions = { edits, geometry, curve, lut, locals };
     try {
+      if (hasLocals(options)) {
+        const edited = composeEdited(resources, source, output, options, this.conversions);
+        try {
+          resources.passes.linearToSrgb.run(edited.texture, target, {
+            u_ditherAmount: ditherAmountFor(target),
+            u_background: [0, 0, 0],
+            u_showClipping: false,
+          });
+        } finally {
+          deleteRenderTarget(gl, edited);
+        }
+        const px = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
+        return new ImageData(new Uint8ClampedArray(px.buffer), output.width, output.height);
+      }
       resources.pipeline.render({
         source: source.texture,
         width: output.width,

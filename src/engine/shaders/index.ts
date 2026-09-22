@@ -16,6 +16,7 @@ import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
 import maskLinearFrag from '@/engine/shaders/mask_linear.frag?raw';
 import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
+import mixMaskFrag from '@/engine/shaders/mix_mask.frag?raw';
 import noiseReductionFrag from '@/engine/shaders/noise_reduction.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
 import sharpenFrag from '@/engine/shaders/sharpen.frag?raw';
@@ -48,6 +49,7 @@ export const SHADERS = {
   lut3dFrag,
   maskLinearFrag,
   maskRadialFrag,
+  mixMaskFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,
