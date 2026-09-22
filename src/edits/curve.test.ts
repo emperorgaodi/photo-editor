@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   CURVE_LUT_SIZE,
   IDENTITY_CURVE,
+  IDENTITY_PARAMETRIC,
+  combinedCurveLut,
   curveToLut,
   evaluateCurve,
+  isIdentityParametric,
+  parametricPoints,
   type CurvePoint,
+  type ParametricCurve,
 } from '@/edits/curve';
 
 describe('evaluateCurve', () => {
@@ -78,5 +83,64 @@ describe('curveToLut', () => {
 
   it('supports a custom LUT size', () => {
     expect(curveToLut(IDENTITY_CURVE, 16)).toHaveLength(16);
+  });
+});
+
+describe('parametric curve', () => {
+  const lift: ParametricCurve = { highlights: 0, lights: 0, darks: 0, shadows: 80 };
+
+  it('detects the identity', () => {
+    expect(isIdentityParametric(IDENTITY_PARAMETRIC)).toBe(true);
+    expect(isIdentityParametric(lift)).toBe(false);
+  });
+
+  it('pins the endpoints and stays monotone non-decreasing', () => {
+    const points = parametricPoints({ highlights: 100, lights: -100, darks: 100, shadows: -100 });
+    expect(points[0]).toEqual({ x: 0, y: 0 });
+    expect(points[points.length - 1]).toEqual({ x: 1, y: 1 });
+    for (let i = 1; i < points.length; i++) {
+      expect(points[i]!.y).toBeGreaterThanOrEqual(points[i - 1]!.y);
+    }
+  });
+
+  it('lifts shadows above the identity but keeps the ends fixed', () => {
+    const lut = combinedCurveLut(IDENTITY_CURVE, lift);
+    expect(lut[0]).toBeCloseTo(0, 3);
+    expect(lut[255]).toBeCloseTo(1, 3);
+    // A low-shadow input is raised.
+    expect(lut[51]!).toBeGreaterThan(51 / 255);
+  });
+
+  it('is exactly the master LUT when parametric is identity', () => {
+    const master = curveToLut([
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0.7 },
+      { x: 1, y: 1 },
+    ]);
+    const combined = combinedCurveLut(
+      [
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0.7 },
+        { x: 1, y: 1 },
+      ],
+      IDENTITY_PARAMETRIC,
+    );
+    expect(Array.from(combined)).toEqual(Array.from(master));
+  });
+
+  it('composes parametric on top of the master curve, staying monotone', () => {
+    const lut = combinedCurveLut(
+      [
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0.6 },
+        { x: 1, y: 1 },
+      ],
+      { highlights: 60, lights: 0, darks: 0, shadows: 60 },
+    );
+    for (let i = 1; i < lut.length; i++) {
+      expect(lut[i]!).toBeGreaterThanOrEqual(lut[i - 1]! - 1e-6);
+      expect(lut[i]!).toBeGreaterThanOrEqual(0);
+      expect(lut[i]!).toBeLessThanOrEqual(1);
+    }
   });
 });

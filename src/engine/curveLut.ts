@@ -3,7 +3,13 @@
  * Rebuilt only when the control points change, so dragging other sliders costs
  * nothing here. Framework-free (ARCHITECTURE §1).
  */
-import { curveToLut, CURVE_LUT_SIZE, type CurvePoint } from '@/edits/curve';
+import {
+  combinedCurveLut,
+  CURVE_LUT_SIZE,
+  IDENTITY_PARAMETRIC,
+  type CurvePoint,
+  type ParametricCurve,
+} from '@/edits/curve';
 import { createTexture } from '@/engine/texture';
 
 export class CurveLut {
@@ -17,11 +23,14 @@ export class CurveLut {
    * Returns the LUT texture for `points`, rebuilding it only when they change.
    * The curve value is written to every channel so the shader can read `.r`.
    */
-  ensure(points: readonly CurvePoint[]): WebGLTexture {
-    const key = JSON.stringify(points);
+  ensure(
+    points: readonly CurvePoint[],
+    parametric: ParametricCurve = IDENTITY_PARAMETRIC,
+  ): WebGLTexture {
+    const key = JSON.stringify([points, parametric]);
     if (this.texture && key === this.key) return this.texture;
 
-    const lut = curveToLut(points);
+    const lut = combinedCurveLut(points, parametric);
     const rgba = new Float32Array(CURVE_LUT_SIZE * 4);
     for (let i = 0; i < CURVE_LUT_SIZE; i++) {
       const value = lut[i]!;

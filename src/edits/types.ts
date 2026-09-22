@@ -57,6 +57,14 @@ export interface EditParams {
   grainSize: number;
   /** Grain contrast: higher is coarser/harsher. */
   grainRoughness: number;
+  /** Parametric tone curve: brightest band. */
+  parametricHighlights: number;
+  /** Parametric tone curve: upper-midtones. */
+  parametricLights: number;
+  /** Parametric tone curve: lower-midtones. */
+  parametricDarks: number;
+  /** Parametric tone curve: darkest band. */
+  parametricShadows: number;
 }
 
 /** A key naming one adjustable field. */

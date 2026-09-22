@@ -5,7 +5,12 @@
  *
  * Framework-free. The app decides *when* to render; this decides *how*.
  */
-import { isIdentityCurve, type CurvePoint } from '@/edits/curve';
+import {
+  isIdentityCurve,
+  isIdentityParametric,
+  type CurvePoint,
+  type ParametricCurve,
+} from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
@@ -205,11 +210,25 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
  * identity (so headroom above 1.0 is preserved when the curve is unused). Uploads
  * the LUT only when the points change.
  */
-function curveStepFor(resources: GpuResources, curve: CurvePoint[] | undefined): PassStep | null {
-  if (!curve || isIdentityCurve(curve)) return null;
+function curveStepFor(
+  resources: GpuResources,
+  curve: CurvePoint[] | undefined,
+  edits: EditParams | undefined,
+): PassStep | null {
+  const parametric: ParametricCurve = {
+    highlights: edits?.parametricHighlights ?? 0,
+    lights: edits?.parametricLights ?? 0,
+    darks: edits?.parametricDarks ?? 0,
+    shadows: edits?.parametricShadows ?? 0,
+  };
+  const points = curve ?? [];
+  const noCurve = curve === undefined || isIdentityCurve(curve);
+  if (noCurve && isIdentityParametric(parametric)) return null;
   return {
     pass: resources.passes.curve,
-    extraTextures: [{ name: 'u_curveLut', texture: resources.curveLut.ensure(curve), unit: 1 }],
+    extraTextures: [
+      { name: 'u_curveLut', texture: resources.curveLut.ensure(points, parametric), unit: 1 },
+    ],
   };
 }
 
@@ -412,7 +431,7 @@ export class Renderer {
         ...adjustmentSteps(
           resources.passes,
           options.edits,
-          curveStepFor(resources, options.curve),
+          curveStepFor(resources, options.curve, options.edits),
           toneHsStepFor(
             resources,
             options.edits,
@@ -472,7 +491,7 @@ export class Renderer {
           resources.passes,
           options.geometry,
           options.edits,
-          curveStepFor(resources, options.curve),
+          curveStepFor(resources, options.curve, options.edits),
           toneHsStepFor(
             resources,
             options.edits,
@@ -548,7 +567,7 @@ export class Renderer {
           ...adjustmentSteps(
             resources.passes,
             edits,
-            curveStepFor(resources, curve),
+            curveStepFor(resources, curve, edits),
             toneHsStepFor(resources, edits, geometry, { width, height }, source, this.conversions),
             presenceStepsFor(
               resources,
@@ -601,7 +620,7 @@ export class Renderer {
           ...adjustmentSteps(
             resources.passes,
             edits,
-            curveStepFor(resources, curve),
+            curveStepFor(resources, curve, edits),
             toneHsStepFor(resources, edits, geometry, output, source, this.conversions),
             presenceStepsFor(resources, edits, geometry, output, source, this.conversions),
             detailStepsFor(resources.passes, edits, output),

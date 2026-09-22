@@ -65,6 +65,10 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   grainAmount: { min: 0, max: 100, step: 1, default: 0 },
   grainSize: { min: 0, max: 100, step: 1, default: 25 },
   grainRoughness: { min: 0, max: 100, step: 1, default: 50 },
+  parametricHighlights: { min: -100, max: 100, step: 1, default: 0 },
+  parametricLights: { min: -100, max: 100, step: 1, default: 0 },
+  parametricDarks: { min: -100, max: 100, step: 1, default: 0 },
+  parametricShadows: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -87,6 +91,16 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'shadows', label: 'Shadows', format: signed(0) },
       { key: 'whites', label: 'Whites', format: signed(0) },
       { key: 'blacks', label: 'Blacks', format: signed(0) },
+    ],
+  },
+  {
+    id: 'parametricCurve',
+    label: 'Parametric curve',
+    fields: [
+      { key: 'parametricHighlights', label: 'Highlights', format: signed(0) },
+      { key: 'parametricLights', label: 'Lights', format: signed(0) },
+      { key: 'parametricDarks', label: 'Darks', format: signed(0) },
+      { key: 'parametricShadows', label: 'Shadows', format: signed(0) },
     ],
   },
   {

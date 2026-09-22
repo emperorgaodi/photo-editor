@@ -45,6 +45,63 @@ export function isIdentityCurve(points: readonly CurvePoint[]): boolean {
 /** Default LUT length: one entry per 8-bit input level. */
 export const CURVE_LUT_SIZE = 256;
 
+/**
+ * The parametric tone curve: four region strengths (−100..100, 0 = no change)
+ * that raise or lower broad tonal bands, on top of the master point curve. This
+ * is the classic Lightroom-style region control (Shadows/Darks/Lights/Highlights)
+ * expressed as four movable knots so the result stays monotone.
+ */
+export interface ParametricCurve {
+  /** Brightest band (near white). */
+  highlights: number;
+  /** Upper-midtones. */
+  lights: number;
+  /** Lower-midtones. */
+  darks: number;
+  /** Darkest band (near black). */
+  shadows: number;
+}
+
+/** Parametric strengths that change nothing. */
+export const IDENTITY_PARAMETRIC: ParametricCurve = {
+  highlights: 0,
+  lights: 0,
+  darks: 0,
+  shadows: 0,
+};
+
+/** Whether a parametric curve leaves every band flat. */
+export function isIdentityParametric(p: ParametricCurve): boolean {
+  return p.highlights === 0 && p.lights === 0 && p.darks === 0 && p.shadows === 0;
+}
+
+/** Most a region knot may shift, at strength ±100. Small, to keep the curve gentle. */
+const PARAMETRIC_MAX_SHIFT = 0.15;
+
+/** Input positions of the four region knots (shadows → highlights). */
+const PARAMETRIC_KNOT_X: readonly number[] = [0.2, 0.4, 0.6, 0.8];
+
+/**
+ * The parametric curve as monotone control points: endpoints pinned at (0,0) and
+ * (1,1), one interior knot per band shifted by its strength. Each knot's output is
+ * clamped to stay ≥ the previous one, so the data is non-decreasing and the
+ * monotone-cubic fit cannot invert even for opposing extremes.
+ */
+export function parametricPoints(p: ParametricCurve): CurvePoint[] {
+  const shifts = [p.shadows, p.darks, p.lights, p.highlights];
+  const points: CurvePoint[] = [{ x: 0, y: 0 }];
+  let prevY = 0;
+  for (let i = 0; i < PARAMETRIC_KNOT_X.length; i++) {
+    const x = PARAMETRIC_KNOT_X[i]!;
+    const raw = x + (shifts[i]! / 100) * PARAMETRIC_MAX_SHIFT;
+    const y = Math.min(1, Math.max(prevY, clamp01(raw)));
+    points.push({ x, y });
+    prevY = y;
+  }
+  points.push({ x: 1, y: 1 });
+  return points;
+}
+
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /**
@@ -148,4 +205,22 @@ export function curveToLut(points: readonly CurvePoint[], size = CURVE_LUT_SIZE)
   const tangents = monotoneTangents(knots);
   for (let k = 0; k < size; k++) lut[k] = hermiteAt(knots, tangents, k / (size - 1));
   return lut;
+}
+
+/**
+ * Samples the master point curve and the parametric curve into one LUT: the
+ * parametric curve is applied *to the output* of the master curve
+ * (`parametric(master(x))`), so both stay monotone and compose cleanly. When the
+ * parametric curve is identity this is exactly `curveToLut(points)`.
+ */
+export function combinedCurveLut(
+  points: readonly CurvePoint[],
+  parametric: ParametricCurve,
+  size = CURVE_LUT_SIZE,
+): Float32Array {
+  const master = curveToLut(points, size);
+  if (isIdentityParametric(parametric)) return master;
+  const pPoints = parametricPoints(parametric);
+  for (let k = 0; k < size; k++) master[k] = evaluateCurve(pPoints, master[k]!);
+  return master;
 }
