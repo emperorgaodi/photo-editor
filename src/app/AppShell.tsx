@@ -9,6 +9,7 @@ import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { CurveEditor } from '@/app/CurveEditor';
+import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog } from '@/app/ExportDialog';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
@@ -274,6 +275,7 @@ export function AppShell() {
             <GeometryControls />
             <BasicPanel renderer={renderer} />
             <CurveEditor />
+            <LooksControl />
             <HistoryPanel />
           </aside>
         </>

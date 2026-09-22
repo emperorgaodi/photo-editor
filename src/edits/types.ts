@@ -104,6 +104,8 @@ export interface EditParams {
   gradeHighHue: number;
   gradeHighSat: number;
   gradeHighLum: number;
+  /** Final look / tone map. A LOOK_* id (see edits/looks.ts); 0 = Original. */
+  look: number;
 }
 
 /** A key naming one adjustable field. */

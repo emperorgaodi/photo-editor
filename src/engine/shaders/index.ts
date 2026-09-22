@@ -1,4 +1,5 @@
 /** GLSL sources, bundled as plain strings through Vite's `?raw` import suffix. */
+import agxFrag from '@/engine/shaders/agx.frag?raw';
 import blurFrag from '@/engine/shaders/blur.frag?raw';
 import curveFrag from '@/engine/shaders/curve.frag?raw';
 import dehazeFrag from '@/engine/shaders/dehaze.frag?raw';
@@ -40,6 +41,7 @@ export const SHADERS = {
   noiseReductionFrag,
   hslFrag,
   gradingFrag,
+  agxFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

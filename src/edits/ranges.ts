@@ -102,6 +102,8 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   gradeHighHue: { min: 0, max: 360, step: 1, default: 0 },
   gradeHighSat: { min: 0, max: 100, step: 1, default: 0 },
   gradeHighLum: { min: -100, max: 100, step: 1, default: 0 },
+  // Look is an enum-as-scalar (LOOK_* in edits/looks.ts); not shown as a slider.
+  look: { min: 0, max: 1, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */

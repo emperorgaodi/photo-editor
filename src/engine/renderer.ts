@@ -12,6 +12,7 @@ import {
   type ParametricCurve,
 } from '@/edits/curve';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
+import { LOOK_AGX } from '@/edits/looks';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
 import { COARSE_SPACING, FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
@@ -164,6 +165,8 @@ function adjustmentSteps(
       },
     });
   }
+  // Look (final tone map) last, just before the display encode.
+  if (edits.look === LOOK_AGX) steps.push({ pass: passes.agx });
   return steps;
 }
 
