@@ -176,3 +176,18 @@ export async function restoreLastPhoto(open: OpenFile): Promise<string | null> {
   await openPhotoWithPersistence(open, file);
   return record.name;
 }
+
+/**
+ * Opens a catalogued photo (from the library grid) by id: rebuilds its `File`
+ * from the stored blob and opens it through persistence. No-op if the blob is
+ * gone. Returns the file name, or null.
+ */
+export async function openStoredPhoto(open: OpenFile, id: string): Promise<string | null> {
+  const record = await getPhotoRecord(id);
+  if (!record) return null;
+  const blob = await getBlob(id);
+  if (!blob) return null;
+  const file = new File([blob], record.name, { lastModified: record.lastModified });
+  await openPhotoWithPersistence(open, file);
+  return record.name;
+}

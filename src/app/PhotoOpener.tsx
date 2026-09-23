@@ -11,6 +11,7 @@ import { openPhotoWithPersistence } from '@/app/editPersistence';
 import { isSuperseded, type PhotoLoader } from '@/app/photoLoader';
 import { isModKey, modShortcutLabel } from '@/app/platform';
 import { SUPPORTED_MIME_TYPES } from '@/io/imageFormat';
+import { useLibraryStore } from '@/store/libraryStore';
 import { usePhotoStore } from '@/store/photoStore';
 import { useViewStore } from '@/store/viewStore';
 
@@ -54,6 +55,21 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
     [loader],
   );
 
+  // One file opens straight into Develop; several are imported into the library
+  // (and the first is opened so there is something on screen).
+  const handleFiles = useCallback(
+    (files: readonly File[]) => {
+      if (files.length === 0) return;
+      if (files.length === 1) {
+        void openFile(files[0]!);
+        return;
+      }
+      void useLibraryStore.getState().importFiles(files);
+      void openFile(files[0]!);
+    },
+    [openFile],
+  );
+
   const showPicker = useCallback(() => inputRef.current?.click(), []);
 
   useEffect(() => {
@@ -84,8 +100,8 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
       event.preventDefault(); // Stop the browser navigating to the file.
       dragDepth = 0;
       setIsDraggingFile(false);
-      const file = event.dataTransfer?.files[0];
-      if (file) void openFile(file);
+      const files = event.dataTransfer ? Array.from(event.dataTransfer.files) : [];
+      handleFiles(files);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -100,13 +116,13 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
       window.removeEventListener('dragover', handleDragOver);
       window.removeEventListener('drop', handleDrop);
     };
-  }, [openFile, showPicker]);
+  }, [handleFiles, showPicker]);
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>): void {
-    const file = event.target.files?.[0];
+    const files = event.target.files ? Array.from(event.target.files) : [];
     // Reset so choosing the same file again still fires a change.
     event.target.value = '';
-    if (file) void openFile(file);
+    handleFiles(files);
   }
 
   return (
@@ -115,6 +131,7 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
         ref={inputRef}
         type="file"
         accept={ACCEPT}
+        multiple
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"

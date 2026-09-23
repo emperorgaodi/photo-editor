@@ -9,6 +9,7 @@ import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
+import { LibraryGrid } from '@/app/LibraryGrid';
 import { MasksPanel } from '@/app/MasksPanel';
 import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
@@ -274,7 +275,7 @@ export function AppShell() {
             )}
           </>
         ) : (
-          <p className={styles.centerHint}>The photo grid arrives in M6.</p>
+          <LibraryGrid loader={photoLoader} />
         )}
       </main>
 
