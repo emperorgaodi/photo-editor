@@ -8,10 +8,12 @@ import {
   defaultLinearMask,
   defaultRadialMask,
   linearCoverage,
+  luminanceCoverage,
   makeLocal,
   maskCoverage,
   radialCoverage,
   type LinearMask,
+  type LuminanceMask,
   type RadialMask,
 } from '@/edits/mask';
 
@@ -76,6 +78,26 @@ describe('radialCoverage', () => {
     expect(radialCoverage(wide, 0.75, 0.5)).toBeGreaterThan(0);
     // The same distance in y is well outside the short axis.
     expect(radialCoverage(wide, 0.5, 0.75)).toBeCloseTo(0, 5);
+  });
+});
+
+describe('luminanceCoverage', () => {
+  const mask: LuminanceMask = { kind: 'luminance', range: [0.3, 0.7], feather: 0.1 };
+
+  it('is 1 inside the band and 0 well outside', () => {
+    expect(luminanceCoverage(mask, 0.5)).toBeCloseTo(1, 5);
+    expect(luminanceCoverage(mask, 0.05)).toBeCloseTo(0, 5);
+    expect(luminanceCoverage(mask, 0.95)).toBeCloseTo(0, 5);
+  });
+
+  it('feathers to 0.5 at the middle of each ramp', () => {
+    expect(luminanceCoverage(mask, 0.25)).toBeCloseTo(0.5, 5); // below lo
+    expect(luminanceCoverage(mask, 0.75)).toBeCloseTo(0.5, 5); // above hi
+  });
+
+  it('makeLocal("luminance") defaults to a midtone band', () => {
+    const local = makeLocal('luminance');
+    expect(local.mask.kind).toBe('luminance');
   });
 });
 

@@ -77,7 +77,7 @@ export function MaskOverlay() {
     if (mask.kind === 'linear') {
       if (drag.current === 'p0') setLocalMask(local.id, { ...mask, p0: p });
       else if (drag.current === 'p1') setLocalMask(local.id, { ...mask, p1: p });
-    } else {
+    } else if (mask.kind === 'radial') {
       if (drag.current === 'center') setLocalMask(local.id, { ...mask, center: p });
       else if (drag.current === 'radiusX')
         setLocalMask(local.id, { ...mask, radiusX: Math.max(0.02, Math.abs(p.x - mask.center.x)) });

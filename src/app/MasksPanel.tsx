@@ -40,11 +40,14 @@ export function MasksPanel() {
   const selectedId = useMaskUiStore((state) => state.selectedId);
   const select = useMaskUiStore((state) => state.select);
 
-  const add = (kind: 'linear' | 'radial') => {
+  const add = (kind: 'linear' | 'radial' | 'luminance') => {
     addLocal(kind);
     const created = useEditStore.getState().locals.at(-1);
     if (created) select(created.id);
   };
+
+  const maskLabel = (kind: 'linear' | 'radial' | 'luminance') =>
+    kind === 'linear' ? 'Gradient' : kind === 'radial' ? 'Radial' : 'Luminance';
 
   const selected = locals.find((local) => local.id === selectedId) ?? null;
 
@@ -60,12 +63,15 @@ export function MasksPanel() {
         <button type="button" className={styles.geoButton} onClick={() => add('radial')}>
           + Radial
         </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('luminance')}>
+          + Luminance
+        </button>
       </div>
 
       {locals.length === 0 && <p className={styles.panelNote}>No masks yet.</p>}
 
       {locals.map((local, index) => {
-        const label = `${local.mask.kind === 'linear' ? 'Gradient' : 'Radial'} ${index + 1}`;
+        const label = `${maskLabel(local.mask.kind)} ${index + 1}`;
         const isSelected = local.id === selectedId;
         return (
           <div key={local.id} className={styles.geoRow}>
@@ -106,6 +112,55 @@ export function MasksPanel() {
 
       {selected && (
         <div aria-label="Selected mask adjustments">
+          {selected.mask.kind === 'luminance' && (
+            <>
+              <Slider
+                label="Range low"
+                value={Math.round(selected.mask.range[0] * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={25}
+                onChange={(v) => {
+                  if (selected.mask.kind !== 'luminance') return;
+                  const lo = Math.min(v / 100, selected.mask.range[1]);
+                  setLocalMask(selected.id, { ...selected.mask, range: [lo, selected.mask.range[1]] });
+                }}
+                onCommit={() => commit('Local: Range low')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Range high"
+                value={Math.round(selected.mask.range[1] * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={75}
+                onChange={(v) => {
+                  if (selected.mask.kind !== 'luminance') return;
+                  const hi = Math.max(v / 100, selected.mask.range[0]);
+                  setLocalMask(selected.id, { ...selected.mask, range: [selected.mask.range[0], hi] });
+                }}
+                onCommit={() => commit('Local: Range high')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(selected.mask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={15}
+                onChange={(v) => {
+                  if (selected.mask.kind === 'luminance') {
+                    setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
+                  }
+                }}
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
+            </>
+          )}
           {selected.mask.kind === 'radial' && (
             <Slider
               label="Feather"

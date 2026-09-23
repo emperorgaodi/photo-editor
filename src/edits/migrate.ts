@@ -160,6 +160,16 @@ function validateMask(raw: unknown): Mask | null {
       feather: Math.min(1, Math.max(0, num(raw.feather, 0.5))),
     };
   }
+  if (raw.kind === 'luminance') {
+    const r = Array.isArray(raw.range) ? raw.range : [];
+    const lo = Math.min(1, Math.max(0, num(r[0], 0.25)));
+    const hi = Math.min(1, Math.max(lo, num(r[1], 0.75)));
+    return {
+      kind: 'luminance',
+      range: [lo, hi],
+      feather: Math.min(1, Math.max(0, num(raw.feather, 0.15))),
+    };
+  }
   return null;
 }
 

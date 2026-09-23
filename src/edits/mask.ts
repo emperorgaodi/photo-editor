@@ -41,8 +41,23 @@ export interface RadialMask {
   feather: number;
 }
 
-/** Every supported mask shape. Brush / luminance / AI kinds arrive in later M5/M8. */
-export type Mask = LinearMask | RadialMask;
+/**
+ * A luminance-range mask: covers pixels whose luminance falls in `[lo, hi]`,
+ * feathering outside the band. Unlike the geometric masks its coverage depends on
+ * the image, not position, so it has no on-canvas handles. `range`/`feather` are
+ * 0..1. Computed from the source luminance (see the identity-geometry caveat in
+ * mask_luminance.frag).
+ */
+export interface LuminanceMask {
+  kind: 'luminance';
+  /** Inclusive luminance band [lo, hi], each 0..1. */
+  range: [number, number];
+  /** Feather width (0..1) applied on each side of the band. */
+  feather: number;
+}
+
+/** Every supported mask shape. Brush / AI kinds arrive in later M5/M8. */
+export type Mask = LinearMask | RadialMask | LuminanceMask;
 
 /** One local adjustment: a mask, the edits it applies, and whether to invert coverage. */
 export interface LocalAdjustment {
@@ -90,9 +105,23 @@ export function radialCoverage(mask: RadialMask, x: number, y: number): number {
   return 1 - smoothstep(inner, 1, d);
 }
 
-/** Coverage of any mask at a point, before `LocalAdjustment.invert`. */
+/** Coverage (0..1) of a luminance mask for a pixel of luminance `lum` (0..1). */
+export function luminanceCoverage(mask: LuminanceMask, lum: number): number {
+  const [lo, hi] = mask.range;
+  const f = Math.max(1e-4, clamp01(mask.feather));
+  // 1 inside [lo,hi]; ramp down over `f` on each side.
+  return smoothstep(lo - f, lo, lum) * (1 - smoothstep(hi, hi + f, lum));
+}
+
+/**
+ * Coverage of a *geometric* mask at a point, before `LocalAdjustment.invert`.
+ * Luminance masks depend on the image, not position, so they return 1 here and
+ * are evaluated per-pixel in the shader instead.
+ */
 export function maskCoverage(mask: Mask, x: number, y: number): number {
-  return mask.kind === 'linear' ? linearCoverage(mask, x, y) : radialCoverage(mask, x, y);
+  if (mask.kind === 'linear') return linearCoverage(mask, x, y);
+  if (mask.kind === 'radial') return radialCoverage(mask, x, y);
+  return 1;
 }
 
 /** A default linear mask: a horizontal top-to-bottom gradient across the frame. */
@@ -112,11 +141,22 @@ export function defaultRadialMask(): RadialMask {
   };
 }
 
+/** A default luminance mask targeting the midtones. */
+export function defaultLuminanceMask(): LuminanceMask {
+  return { kind: 'luminance', range: [0.25, 0.75], feather: 0.15 };
+}
+
+function defaultMask(kind: Mask['kind']): Mask {
+  if (kind === 'linear') return defaultLinearMask();
+  if (kind === 'radial') return defaultRadialMask();
+  return defaultLuminanceMask();
+}
+
 /** A fresh local adjustment with a default mask of `kind` and no edits yet. */
 export function makeLocal(kind: Mask['kind']): LocalAdjustment {
   return {
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    mask: kind === 'linear' ? defaultLinearMask() : defaultRadialMask(),
+    mask: defaultMask(kind),
     params: {},
     invert: false,
   };

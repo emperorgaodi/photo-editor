@@ -457,11 +457,17 @@ function renderMaskInto(
       u_p0: [mask.p0.x, mask.p0.y],
       u_p1: [mask.p1.x, mask.p1.y],
     });
-  } else {
+  } else if (mask.kind === 'radial') {
     resources.passes.maskRadial.run(dummyInput, target, {
       u_center: [mask.center.x, mask.center.y],
       u_radius: [mask.radiusX, mask.radiusY],
       u_rotation: mask.rotation,
+      u_feather: mask.feather,
+    });
+  } else {
+    // Luminance mask: reads the source luminance (`dummyInput` is the source here).
+    resources.passes.maskLuminance.run(dummyInput, target, {
+      u_range: [mask.range[0], mask.range[1]],
       u_feather: mask.feather,
     });
   }

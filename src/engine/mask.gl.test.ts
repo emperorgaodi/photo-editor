@@ -3,7 +3,14 @@
  * pixel centres, in real Chromium.
  */
 import { afterEach, describe, expect, test } from 'vitest';
-import { linearCoverage, radialCoverage, type LinearMask, type RadialMask } from '@/edits/mask';
+import {
+  linearCoverage,
+  luminanceCoverage,
+  radialCoverage,
+  type LinearMask,
+  type LuminanceMask,
+  type RadialMask,
+} from '@/edits/mask';
 import { createTestContext, onCleanup, releaseTestResources } from '@/engine/glTestUtils';
 import { createStandardPasses } from '@/engine/passes';
 import { createRenderTarget, readFloat } from '@/engine/renderTarget';
@@ -71,6 +78,33 @@ describe('mask passes match the CPU maths', () => {
         const uvy = (y + 0.5) / N;
         expect(px[(y * N + x) * 4] ?? NaN).toBeCloseTo(radialCoverage(mask, uvx, uvy), 2);
       }
+    }
+  });
+
+  test('luminance', () => {
+    const mask: LuminanceMask = { kind: 'luminance', range: [0.3, 0.7], feather: 0.15 };
+    const { gl, passes } = setup();
+    // A horizontal grey ramp: luminance = x/(N-1).
+    const data = new Float32Array(N * N * 4);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const v = x / (N - 1);
+        const i = (y * N + x) * 4;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 1;
+      }
+    }
+    const source = createTexture(gl, { width: N, height: N, format: 'rgba16f', data });
+    const target = createRenderTarget(gl, N, N, 'rgba16f');
+    passes.maskLuminance.run(source, target, {
+      u_range: [mask.range[0], mask.range[1]],
+      u_feather: mask.feather,
+    });
+    const px = readFloat(gl, target);
+    for (let x = 0; x < N; x++) {
+      expect(px[x * 4] ?? NaN).toBeCloseTo(luminanceCoverage(mask, x / (N - 1)), 2);
     }
   });
 });
