@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
+import { defaultSourceFor } from '@/edits/retouch';
 import { neutralizingWhiteBalance } from '@/edits/whiteBalance';
 import { Renderer, type Rgb } from '@/engine/renderer';
 import { imagePointAt, type Size } from '@/engine/view';
@@ -70,6 +71,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
   const isPickingMaskColor = useToolStore((state) => state.isPickingMaskColor);
   const isBrushingMask = useToolStore((state) => state.isBrushingMask);
+  const isRetouching = useToolStore((state) => state.isRetouching);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -280,6 +282,60 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     };
   }, [isBrushingMask]);
 
+  // Retouch: press on a blemish to place a heal/clone spot (auto source), then
+  // drag to a clean area to choose where to sample from. One spot per gesture.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isRetouching) return;
+
+    const uvAt = (event: PointerEvent) => {
+      const { view, viewport, image } = useViewStore.getState();
+      if (!image) return null;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return null;
+      return uv;
+    };
+
+    let activeId: string | null = null;
+    let moved = false;
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const uv = uvAt(event);
+      if (!uv) return;
+      const { retouchKind, retouchRadius } = useToolStore.getState();
+      const dst = { x: uv.x, y: uv.y, r: retouchRadius };
+      useEditStore.getState().addRetouch(retouchKind, dst, defaultSourceFor(dst));
+      activeId = useEditStore.getState().retouch.at(-1)?.id ?? null;
+      moved = false;
+      canvas.setPointerCapture?.(event.pointerId);
+    };
+    const handleMove = (event: PointerEvent) => {
+      if (!activeId) return;
+      const uv = uvAt(event);
+      if (!uv) return;
+      moved = true;
+      useEditStore.getState().updateRetouch(activeId, { src: { x: uv.x, y: uv.y } });
+    };
+    const handleUp = () => {
+      if (activeId && moved) useEditStore.getState().commit('Retouch source');
+      activeId = null;
+    };
+
+    canvas.addEventListener('pointerdown', handleDown);
+    canvas.addEventListener('pointermove', handleMove);
+    canvas.addEventListener('pointerup', handleUp);
+    return () => {
+      canvas.removeEventListener('pointerdown', handleDown);
+      canvas.removeEventListener('pointermove', handleMove);
+      canvas.removeEventListener('pointerup', handleUp);
+    };
+  }, [isRetouching]);
+
   return (
     <div className={styles.root}>
       <canvas
@@ -287,7 +343,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         className={styles.canvas}
         data-has-image={hasImage}
         data-dragging={isDragging}
-        data-picking={isPickingWhiteBalance || isPickingMaskColor || isBrushingMask}
+        data-picking={isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching}
         aria-label="Photo"
         role="img"
       />

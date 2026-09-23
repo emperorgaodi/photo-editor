@@ -10,6 +10,7 @@ import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { MasksPanel } from '@/app/MasksPanel';
+import { RetouchPanel } from '@/app/RetouchPanel';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog } from '@/app/ExportDialog';
@@ -165,6 +166,13 @@ export function AppShell() {
       } else if (key === 'o') {
         // Toggle the selected mask's on-canvas overlay.
         if (useMaskUiStore.getState().selectedId !== null) useMaskUiStore.getState().toggleOverlay();
+      } else if (key === 'h') {
+        // Toggle retouch mode (place heal/clone spots on the canvas).
+        if (useViewStore.getState().image !== null) {
+          const tool = useToolStore.getState();
+          if (tool.isRetouching) tool.stopRetouch();
+          else tool.startRetouch();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -288,6 +296,7 @@ export function AppShell() {
             <CurveEditor />
             <LooksControl />
             <MasksPanel />
+            <RetouchPanel />
             <HistoryPanel />
           </aside>
         </>

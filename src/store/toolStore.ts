@@ -24,6 +24,16 @@ interface ToolState {
   startBrushMask: () => void;
   stopBrushMask: () => void;
   setBrushRadius: (radius: number) => void;
+  /** True while canvas clicks place retouch spots. */
+  isRetouching: boolean;
+  /** Whether new spots heal (blend) or clone (copy). */
+  retouchKind: 'heal' | 'clone';
+  /** Retouch spot radius in normalised image units. */
+  retouchRadius: number;
+  startRetouch: () => void;
+  stopRetouch: () => void;
+  setRetouchKind: (kind: 'heal' | 'clone') => void;
+  setRetouchRadius: (radius: number) => void;
 }
 
 /** Default brush radius (normalised image units). */
@@ -31,7 +41,7 @@ const DEFAULT_BRUSH_RADIUS = 0.05;
 
 export const useToolStore = create<ToolState>()((set) => ({
   isPickingWhiteBalance: false,
-  startWhiteBalancePick: () => set({ isPickingWhiteBalance: true, isPickingMaskColor: false }),
+  startWhiteBalancePick: () => set({ isPickingWhiteBalance: true, isPickingMaskColor: false, isRetouching: false }),
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
   isCropping: false,
   // Cropping and the eyedroppers are mutually exclusive canvas tools.
@@ -41,11 +51,12 @@ export const useToolStore = create<ToolState>()((set) => ({
       isPickingWhiteBalance: false,
       isPickingMaskColor: false,
       isBrushingMask: false,
+      isRetouching: false,
     }),
   stopCrop: () => set({ isCropping: false }),
   isPickingMaskColor: false,
   startMaskColorPick: () =>
-    set({ isPickingMaskColor: true, isPickingWhiteBalance: false, isBrushingMask: false }),
+    set({ isPickingMaskColor: true, isPickingWhiteBalance: false, isBrushingMask: false, isRetouching: false }),
   stopMaskColorPick: () => set({ isPickingMaskColor: false }),
   isBrushingMask: false,
   brushRadius: DEFAULT_BRUSH_RADIUS,
@@ -55,7 +66,22 @@ export const useToolStore = create<ToolState>()((set) => ({
       isPickingWhiteBalance: false,
       isPickingMaskColor: false,
       isCropping: false,
+      isRetouching: false,
     }),
   stopBrushMask: () => set({ isBrushingMask: false }),
   setBrushRadius: (radius) => set({ brushRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isRetouching: false,
+  retouchKind: 'heal',
+  retouchRadius: DEFAULT_BRUSH_RADIUS,
+  startRetouch: () =>
+    set({
+      isRetouching: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isBrushingMask: false,
+    }),
+  stopRetouch: () => set({ isRetouching: false }),
+  setRetouchKind: (retouchKind) => set({ retouchKind }),
+  setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
 }));
