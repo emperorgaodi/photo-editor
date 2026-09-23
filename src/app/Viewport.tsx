@@ -110,6 +110,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         curve: before ? undefined : editState.curve,
         lut: before ? undefined : useLutStore.getState().cube,
         locals: before ? [] : editState.locals,
+        retouch: before ? [] : editState.retouch,
         geometry: editState.geometry,
         split: state.isSplitting ? state.splitX : undefined,
       });

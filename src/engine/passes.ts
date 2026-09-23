@@ -55,6 +55,8 @@ export interface StandardPasses {
   readonly maskColorRange: Pass;
   /** Brush mask: rasterises soft dabs from `u_dabs`. Reads `u_dabCount`, `u_feather`. */
   readonly maskBrush: Pass;
+  /** Retouch heal/clone: patches a disc with source pixels. Reads `u_dst`, `u_src`, etc. */
+  readonly retouch: Pass;
   /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
   readonly mixMask: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
@@ -112,6 +114,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       maskLuminance: compile('mask-luminance', SHADERS.maskLuminanceFrag),
       maskColorRange: compile('mask-color-range', SHADERS.maskColorRangeFrag),
       maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
+      retouch: compile('retouch', SHADERS.retouchFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),

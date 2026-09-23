@@ -16,6 +16,7 @@ import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
 import { brushDabTexels, MAX_BRUSH_DABS, type LocalAdjustment, type Mask } from '@/edits/mask';
+import type { RetouchSpot } from '@/edits/retouch';
 import { createTexture } from '@/engine/texture';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
@@ -54,6 +55,8 @@ export interface RenderOptions {
   lut?: CubeLut | null;
   /** Local (masked) adjustments, applied in order after the global chain. */
   locals?: readonly LocalAdjustment[];
+  /** Retouch spots (heal/clone), applied to the image before every tonal pass. */
+  retouch?: readonly RetouchSpot[];
   /**
    * Before/after split at this screen fraction (0..1): left shows the original,
    * right shows the edit. Omitted renders normally.
@@ -70,9 +73,11 @@ function linearChain(
   toneHsStep: PassStep | null = null,
   presenceSteps: readonly PassStep[] = [],
   detailSteps: readonly PassStep[] = [],
+  retouchStepList: readonly PassStep[] = [],
 ): PassStep[] {
   const steps = [
     ...geometrySteps(passes, geometry),
+    ...retouchStepList,
     ...adjustmentSteps(passes, edits, curveStep, toneHsStep, presenceSteps, detailSteps),
   ];
   return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
@@ -96,6 +101,33 @@ function geometrySteps(passes: StandardPasses, geometry: Geometry | undefined): 
       },
     },
   ];
+}
+
+/**
+ * Retouch passes (one per spot), run right after geometry so heal/clone patch the
+ * displayed image before every tonal pass. Each reads the running result and
+ * writes the patched result (ping-pong handles the read/write). Empty when there
+ * are no spots.
+ */
+function retouchSteps(
+  passes: StandardPasses,
+  retouch: readonly RetouchSpot[] | undefined,
+  output: Size,
+): PassStep[] {
+  if (!retouch || retouch.length === 0) return [];
+  const aspect = output.width / output.height;
+  return retouch.map((spot) => ({
+    pass: passes.retouch,
+    uniforms: {
+      u_dst: [spot.dst.x, spot.dst.y],
+      u_radius: spot.dst.r,
+      u_src: [spot.src.x, spot.src.y],
+      u_feather: spot.feather,
+      u_opacity: spot.opacity,
+      u_aspect: aspect,
+      u_heal: spot.kind === 'heal',
+    },
+  }));
 }
 
 /** The displayed size after geometry: the source unless a crop or 90° turn applies. */
@@ -429,9 +461,11 @@ function linearStepsFor(
   output: Size,
   source: { texture: WebGLTexture; width: number; height: number },
   generation: number,
+  retouch: readonly RetouchSpot[] | undefined = undefined,
 ): PassStep[] {
   const steps = [
     ...geometrySteps(resources.passes, geometry),
+    ...retouchSteps(resources.passes, retouch, output),
     ...adjustmentSteps(
       resources.passes,
       edits,
@@ -527,6 +561,7 @@ function composeEdited(
       output,
       source,
       generation,
+      options.retouch,
     ),
   });
 
@@ -554,6 +589,7 @@ function composeEdited(
           output,
           source,
           generation,
+          options.retouch,
         ),
       });
       renderMaskInto(resources, local.mask, source.texture, maskRT);
@@ -694,6 +730,7 @@ export class Renderer {
       height: output.height,
       steps: [
         ...geometrySteps(resources.passes, options.geometry),
+        ...retouchSteps(resources.passes, options.retouch, output),
         ...adjustmentSteps(
           resources.passes,
           options.edits,
@@ -777,6 +814,7 @@ export class Renderer {
               this.conversions,
             ),
             detailStepsFor(resources.passes, options.edits, output),
+            retouchSteps(resources.passes, options.retouch, output),
           ),
           ...lut3dStepFor(resources, options.lut),
         ],
@@ -819,6 +857,7 @@ export class Renderer {
     curve?: ChannelCurves,
     lut?: CubeLut | null,
     locals?: readonly LocalAdjustment[],
+    retouch?: readonly RetouchSpot[],
   ): ImageData | null {
     const resources = this.resources;
     if (!resources || resources.context.gl.isContextLost()) return null;
@@ -828,7 +867,7 @@ export class Renderer {
     const { gl } = resources.context;
     const { width, height } = fitWithin(displayedSize(this.image, geometry), HISTOGRAM_MAX_EDGE);
     const target = createRenderTarget(gl, width, height, 'rgba8');
-    const options: RenderOptions = { edits, geometry, curve, lut, locals };
+    const options: RenderOptions = { edits, geometry, curve, lut, locals, retouch };
     try {
       if (hasLocals(options)) {
         const edited = composeEdited(resources, source, { width, height }, options, this.conversions);
@@ -851,6 +890,7 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
+          ...retouchSteps(resources.passes, retouch, { width, height }),
           ...adjustmentSteps(
             resources.passes,
             edits,
@@ -895,6 +935,7 @@ export class Renderer {
     curve?: ChannelCurves,
     lut?: CubeLut | null,
     locals?: readonly LocalAdjustment[],
+    retouch?: readonly RetouchSpot[],
   ): ImageData {
     const resources = this.requireResources();
     const source = resources.source.current;
@@ -903,7 +944,7 @@ export class Renderer {
     const { gl } = resources.context;
     const output = displayedSize(this.image, geometry);
     const target = createRenderTarget(gl, output.width, output.height, 'rgba8');
-    const options: RenderOptions = { edits, geometry, curve, lut, locals };
+    const options: RenderOptions = { edits, geometry, curve, lut, locals, retouch };
     try {
       if (hasLocals(options)) {
         const edited = composeEdited(resources, source, output, options, this.conversions);
@@ -926,6 +967,7 @@ export class Renderer {
         output: target,
         steps: [
           ...geometrySteps(resources.passes, geometry),
+          ...retouchSteps(resources.passes, retouch, output),
           ...adjustmentSteps(
             resources.passes,
             edits,

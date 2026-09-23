@@ -70,6 +70,7 @@ export function Histogram({ renderer }: HistogramProps) {
   const curve = useEditStore((state) => state.curve);
   const lut = useLutStore((state) => state.cube);
   const locals = useEditStore((state) => state.locals);
+  const retouch = useEditStore((state) => state.retouch);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -82,11 +83,11 @@ export function Histogram({ renderer }: HistogramProps) {
 
     // Defer one frame so a just-uploaded photo is on the GPU before we read it.
     const frame = requestAnimationFrame(() => {
-      const sample = renderer.readHistogramSample(params, geometry, curve, lut, locals);
+      const sample = renderer.readHistogramSample(params, geometry, curve, lut, locals, retouch);
       if (sample) drawHistogram(canvas, computeHistogram(sample));
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderer, image, fileName, params, geometry, curve, lut, locals]);
+  }, [renderer, image, fileName, params, geometry, curve, lut, locals, retouch]);
 
   return (
     <section className={styles.root} aria-labelledby="histogram-heading">
