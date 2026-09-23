@@ -26,6 +26,7 @@ function snap(value: number): EditSnapshot {
     geometry: IDENTITY_GEOMETRY,
     curve: defaultChannelCurves(),
     locals: [],
+    retouch: [],
   };
 }
 

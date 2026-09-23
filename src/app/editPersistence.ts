@@ -35,13 +35,13 @@ export type OpenFile = (file: File) => Promise<void>;
 
 async function persistRecord(file: File): Promise<void> {
   const id = photoIdFor(file);
-  const { params, geometry, curve, locals } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch } = useEditStore.getState();
   await putPhotoRecord({
     id,
     name: file.name,
     size: file.size,
     lastModified: file.lastModified,
-    edits: toEditState(params, geometry, curve, locals),
+    edits: toEditState(params, geometry, curve, locals, retouch),
     updatedAt: Date.now(),
   });
   const pressure = await checkStoragePressure();
@@ -77,6 +77,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
           geometry: state.geometry,
           curve: state.curve,
           locals: state.locals,
+          retouch: state.retouch,
         });
       return;
     } catch (error) {
@@ -90,6 +91,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
         geometry: IDENTITY_GEOMETRY,
         curve: defaultChannelCurves(),
         locals: [],
+        retouch: [],
       });
       return;
     }
@@ -102,6 +104,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     geometry: IDENTITY_GEOMETRY,
     curve: defaultChannelCurves(),
     locals: [],
+    retouch: [],
   });
   await putBlob(id, file);
   await persistRecord(file);
@@ -112,10 +115,10 @@ async function saveCurrentEdits(): Promise<void> {
   if (!id) return;
   const record = await getPhotoRecord(id);
   if (!record) return; // The blob/metadata are written when the photo is first opened.
-  const { params, geometry, curve, locals } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch } = useEditStore.getState();
   await putPhotoRecord({
     ...record,
-    edits: toEditState(params, geometry, curve, locals),
+    edits: toEditState(params, geometry, curve, locals, retouch),
     updatedAt: Date.now(),
   });
 }
@@ -131,7 +134,8 @@ export function startEditAutosave(): () => void {
       state.params === previous.params &&
       state.geometry === previous.geometry &&
       state.curve === previous.curve &&
-      state.locals === previous.locals
+      state.locals === previous.locals &&
+      state.retouch === previous.retouch
     ) {
       return;
     }

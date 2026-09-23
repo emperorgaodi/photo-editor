@@ -64,6 +64,7 @@ export const useVersionStore = create<VersionState>()((set, get) => ({
             geometry: state.geometry,
             curve: state.curve,
             locals: state.locals,
+            retouch: state.retouch,
           },
           `Restore "${version.name}"`,
         );

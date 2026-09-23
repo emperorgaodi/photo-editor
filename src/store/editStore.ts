@@ -26,6 +26,12 @@ import {
   type History,
 } from '@/edits/history';
 import { makeLocal, type LocalAdjustment, type Mask } from '@/edits/mask';
+import {
+  makeRetouchSpot,
+  type RetouchDisc,
+  type RetouchPoint,
+  type RetouchSpot,
+} from '@/edits/retouch';
 import { clampToRange, createDefaultEdits } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
 
@@ -34,12 +40,13 @@ const INITIAL_PARAMS = createDefaultEdits(false);
 /** The mutable edit fields carried by a snapshot, for undo/redo/jump to restore. */
 function snapshotState(
   snapshot: EditSnapshot,
-): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals'> {
+): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals' | 'retouch'> {
   return {
     params: snapshot.params,
     geometry: snapshot.geometry,
     curve: snapshot.curve,
     locals: snapshot.locals,
+    retouch: snapshot.retouch,
   };
 }
 
@@ -61,6 +68,8 @@ interface EditState {
   curve: ChannelCurves;
   /** Local adjustments (masked edits), applied in order after the global chain. */
   locals: LocalAdjustment[];
+  /** Retouch spots (heal/clone), applied to the linear source before every pass. */
+  retouch: RetouchSpot[];
   /** Undo/redo stack. Grows on `commit`, not on every live change. */
   history: History;
   /** Sets one field, clamped to its range. Live; commit on the interaction boundary. */
@@ -87,6 +96,12 @@ interface EditState {
   setLocalParam: (id: string, key: EditKey, value: number) => void;
   /** Flips a local's inside/outside coverage, as one undo step. */
   toggleLocalInvert: (id: string) => void;
+  /** Adds a retouch spot from a destination disc and source point, as one undo step. */
+  addRetouch: (kind: 'heal' | 'clone', dst: RetouchDisc, src: RetouchPoint) => void;
+  /** Patches a retouch spot's fields (drag dst/src, feather/opacity). Live; commit on release. */
+  updateRetouch: (id: string, patch: Partial<Omit<RetouchSpot, 'id'>>) => void;
+  /** Removes a retouch spot by id, as one undo step. */
+  removeRetouch: (id: string) => void;
   /** Clears crop, rotation and flips. */
   resetGeometry: () => void;
   /** Restores every adjustment and the geometry to defaults. */
@@ -124,6 +139,7 @@ const INITIAL_SNAPSHOT: EditSnapshot = {
   geometry: IDENTITY_GEOMETRY,
   curve: defaultChannelCurves(),
   locals: [],
+  retouch: [],
 };
 
 export const useEditStore = create<EditState>()((set) => ({
@@ -132,6 +148,7 @@ export const useEditStore = create<EditState>()((set) => ({
   geometry: IDENTITY_GEOMETRY,
   curve: defaultChannelCurves(),
   locals: [],
+  retouch: [],
   history: createHistory(INITIAL_SNAPSHOT),
   setParam: (key, value) =>
     set((state) => ({ params: { ...state.params, [key]: clampToRange(key, value) } })),
@@ -206,6 +223,38 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
+  addRetouch: (kind, dst, src) =>
+    set((state) => {
+      const retouch = [...state.retouch, makeRetouchSpot(kind, dst, src)];
+      return {
+        retouch,
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), retouch },
+          'Retouch',
+          null,
+          Date.now(),
+        ),
+      };
+    }),
+  updateRetouch: (id, patch) =>
+    set((state) => ({
+      retouch: state.retouch.map((spot) => (spot.id === id ? { ...spot, ...patch } : spot)),
+    })),
+  removeRetouch: (id) =>
+    set((state) => {
+      const retouch = state.retouch.filter((spot) => spot.id !== id);
+      return {
+        retouch,
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), retouch },
+          'Delete retouch',
+          null,
+          Date.now(),
+        ),
+      };
+    }),
   resetGeometry: () => set({ geometry: IDENTITY_GEOMETRY }),
   reset: () =>
     set({
@@ -213,6 +262,7 @@ export const useEditStore = create<EditState>()((set) => ({
       geometry: IDENTITY_GEOMETRY,
       curve: defaultChannelCurves(),
       locals: [],
+      retouch: [],
     }),
   resetAll: () =>
     set((state) => {
@@ -221,6 +271,7 @@ export const useEditStore = create<EditState>()((set) => ({
         geometry: IDENTITY_GEOMETRY,
         curve: defaultChannelCurves(),
         locals: [],
+        retouch: [],
       };
       return {
         ...next,

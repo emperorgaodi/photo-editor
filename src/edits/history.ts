@@ -9,6 +9,7 @@
  */
 import type { ChannelCurves } from '@/edits/curve';
 import type { LocalAdjustment } from '@/edits/mask';
+import type { RetouchSpot } from '@/edits/retouch';
 import type { Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
 
@@ -20,6 +21,8 @@ export interface EditSnapshot {
   curve: ChannelCurves;
   /** Local adjustments (masked edits). */
   locals: LocalAdjustment[];
+  /** Retouch spots (heal/clone). */
+  retouch: RetouchSpot[];
 }
 
 /** One undoable step. */

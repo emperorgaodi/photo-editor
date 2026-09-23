@@ -15,7 +15,23 @@ describe('toEditState', () => {
       geometry: IDENTITY_GEOMETRY,
       curve,
       locals: [],
+      retouch: [],
     });
+  });
+
+  it('validates and clamps retouch spots, dropping malformed entries', () => {
+    const migrated = migrate({
+      version: 1,
+      retouch: [
+        { id: 'a', kind: 'clone', dst: { x: 0.3, y: 0.4, r: 5 }, src: { x: 0.6, y: 0.4 }, feather: 2, opacity: -1 },
+        'nonsense',
+        { kind: 'bogus', dst: {}, src: {} },
+      ],
+    });
+    expect(migrated.retouch).toHaveLength(2);
+    expect(migrated.retouch[0]).toMatchObject({ id: 'a', kind: 'clone', feather: 1, opacity: 0 });
+    expect(migrated.retouch[0]?.dst.r).toBe(1); // clamped to max
+    expect(migrated.retouch[1]?.kind).toBe('heal'); // unknown kind → heal
   });
 
   it('round-trips through JSON and back via migrate', () => {

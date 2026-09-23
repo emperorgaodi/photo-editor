@@ -16,6 +16,7 @@ import {
   type CurvePoint,
 } from '@/edits/curve';
 import type { LocalAdjustment, Mask } from '@/edits/mask';
+import type { RetouchSpot } from '@/edits/retouch';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -38,6 +39,8 @@ export interface EditState {
   curve: ChannelCurves;
   /** Local adjustments (masked edits), applied in order after the global chain. */
   locals: LocalAdjustment[];
+  /** Retouch spots (heal/clone), applied to the linear source before every pass. */
+  retouch: RetouchSpot[];
 }
 
 /** The version this build writes. */
@@ -220,6 +223,30 @@ function validateLocals(raw: unknown): LocalAdjustment[] {
   return locals;
 }
 
+/** Validates retouch spots; drops malformed entries, clamps every coordinate. */
+function validateRetouch(raw: unknown): RetouchSpot[] {
+  if (!Array.isArray(raw)) return [];
+  const spots: RetouchSpot[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue;
+    const dst = isRecord(entry.dst) ? entry.dst : {};
+    const src = isRecord(entry.src) ? entry.src : {};
+    spots.push({
+      id: typeof entry.id === 'string' ? entry.id : `retouch-${spots.length}`,
+      kind: entry.kind === 'clone' ? 'clone' : 'heal',
+      dst: {
+        x: num(dst.x, 0.5),
+        y: num(dst.y, 0.5),
+        r: Math.min(1, Math.max(1e-4, num(dst.r, 0.05))),
+      },
+      src: { x: num(src.x, 0.5), y: num(src.y, 0.5) },
+      feather: Math.min(1, Math.max(0, num(entry.feather, 0.5))),
+      opacity: Math.min(1, Math.max(0, num(entry.opacity, 1))),
+    });
+  }
+  return spots;
+}
+
 /** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
 function validateGlobal(raw: unknown): EditParams {
   const params = createDefaultEdits(false);
@@ -265,6 +292,7 @@ export function migrate(stored: unknown): EditState {
     geometry: validateGeometry(state.geometry),
     curve: validateCurve(state.curve),
     locals: validateLocals(state.locals),
+    retouch: validateRetouch(state.retouch),
   };
 }
 
@@ -274,6 +302,7 @@ export function toEditState(
   geometry: Geometry,
   curve: ChannelCurves,
   locals: LocalAdjustment[] = [],
+  retouch: RetouchSpot[] = [],
 ): EditState {
-  return { version: CURRENT_VERSION, global, geometry, curve, locals };
+  return { version: CURRENT_VERSION, global, geometry, curve, locals, retouch };
 }
