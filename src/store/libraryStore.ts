@@ -17,6 +17,15 @@ export interface LibraryPhoto {
   label?: string;
 }
 
+/** The colour labels a photo can carry, with their swatch colours. */
+export const PHOTO_LABELS: ReadonlyArray<{ name: string; color: string }> = [
+  { name: 'red', color: '#d9534f' },
+  { name: 'yellow', color: '#e2b93b' },
+  { name: 'green', color: '#5cb85c' },
+  { name: 'blue', color: '#4a90d9' },
+  { name: 'purple', color: '#9b59b6' },
+];
+
 /** How the grid is ordered. */
 export type LibrarySort = 'newest' | 'name' | 'rating';
 
@@ -26,6 +35,8 @@ export interface LibraryFilter {
   minRating: number;
   /** Restrict to picks, rejects, or all. */
   flag: 'all' | 'pick' | 'reject';
+  /** Restrict to a colour label, 'none' (unlabelled), or 'all'. */
+  label: string;
 }
 
 /** Applies the filter then the sort to `photos`, returning a new array (pure). */
@@ -37,6 +48,8 @@ export function visiblePhotos(
   const filtered = photos.filter((p) => {
     if ((p.rating ?? 0) < filter.minRating) return false;
     if (filter.flag !== 'all' && p.flag !== filter.flag) return false;
+    if (filter.label === 'none' && p.label) return false;
+    if (filter.label !== 'all' && filter.label !== 'none' && p.label !== filter.label) return false;
     return true;
   });
   const sorted = [...filtered];
@@ -75,7 +88,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   photos: [],
   progress: null,
   sort: 'newest',
-  filter: { minRating: 0, flag: 'all' },
+  filter: { minRating: 0, flag: 'all', label: 'all' },
   refresh: async () => {
     const records = await getAllPhotos();
     set({

@@ -12,6 +12,7 @@ import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import {
+  PHOTO_LABELS,
   useLibraryStore,
   visiblePhotos,
   type LibraryPhoto,
@@ -148,6 +149,25 @@ function LibraryTile({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => voi
             </button>
           </span>
         </div>
+        <span className={styles.labelGroup} role="group" aria-label="Colour label">
+          {PHOTO_LABELS.map((label) => (
+            <button
+              key={label.name}
+              type="button"
+              className={styles.labelSwatch}
+              data-on={photo.label === label.name}
+              style={{ background: label.color }}
+              aria-label={label.name}
+              aria-pressed={photo.label === label.name}
+              title={label.name}
+              onClick={() =>
+                setAttributes(photo.id, {
+                  label: photo.label === label.name ? undefined : label.name,
+                })
+              }
+            />
+          ))}
+        </span>
       </div>
     </div>
   );
@@ -228,6 +248,22 @@ export function LibraryGrid({ loader }: Props) {
             <option value="all">All</option>
             <option value="pick">Picks</option>
             <option value="reject">Rejects</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Label
+          <select
+            value={filter.label}
+            onChange={(event) => setFilter({ label: event.target.value })}
+            className={styles.barSelect}
+          >
+            <option value="all">All</option>
+            <option value="none">None</option>
+            {PHOTO_LABELS.map((label) => (
+              <option key={label.name} value={label.name}>
+                {label.name}
+              </option>
+            ))}
           </select>
         </label>
         {progress && (

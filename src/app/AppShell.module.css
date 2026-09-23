@@ -293,6 +293,26 @@
   background: var(--c-surface-raised, var(--c-canvas));
 }
 
+.labelGroup {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.labelSwatch {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.labelSwatch[data-on='true'] {
+  opacity: 1;
+  border-color: var(--c-text);
+}
+
 .libraryBar {
   display: flex;
   flex-wrap: wrap;
