@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
+import { MaskOverlay } from '@/app/MaskOverlay';
+import { MasksPanel } from '@/app/MasksPanel';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog } from '@/app/ExportDialog';
@@ -29,6 +31,7 @@ import type { Renderer } from '@/engine/renderer';
 import type { Size } from '@/engine/view';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
 import { useEditStore } from '@/store/editStore';
+import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
 import { useVersionStore } from '@/store/versionStore';
 import { useViewStore } from '@/store/viewStore';
@@ -93,6 +96,8 @@ export function AppShell() {
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const isCropping = useToolStore((state) => state.isCropping);
+  const maskSelectedId = useMaskUiStore((state) => state.selectedId);
+  const isMaskOverlayShown = useMaskUiStore((state) => state.isOverlayShown);
   const hasImage = useViewStore((state) => state.image !== null);
   const fileName = usePhotoStore((state) => state.fileName);
 
@@ -157,6 +162,9 @@ export function AppShell() {
         const geo = useEditStore.getState().geometry;
         const canCrop = geo.rotate90 === 0 && !geo.flipH && !geo.flipV;
         if (useViewStore.getState().image !== null && canCrop) useToolStore.getState().startCrop();
+      } else if (key === 'o') {
+        // Toggle the selected mask's on-canvas overlay.
+        if (useMaskUiStore.getState().selectedId !== null) useMaskUiStore.getState().toggleOverlay();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -252,6 +260,9 @@ export function AppShell() {
             <Viewport onRendererChange={handleRendererChange} />
             <PhotoOpener loader={photoLoader} />
             {isCropping && hasImage && <CropTool />}
+            {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
+              <MaskOverlay />
+            )}
           </>
         ) : (
           <p className={styles.centerHint}>The photo grid arrives in M6.</p>
@@ -276,6 +287,7 @@ export function AppShell() {
             <BasicPanel renderer={renderer} />
             <CurveEditor />
             <LooksControl />
+            <MasksPanel />
             <HistoryPanel />
           </aside>
         </>

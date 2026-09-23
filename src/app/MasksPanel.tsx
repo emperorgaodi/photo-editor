@@ -1,0 +1,148 @@
+/**
+ * The Masks panel (M5): create linear/radial local adjustments, list them, select
+ * one to edit its sliders, invert or delete it. The on-canvas handles live in
+ * `MaskOverlay`. Draft UI/copy pending owner taste sign-off.
+ */
+import styles from '@/app/AppShell.module.css';
+import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
+import type { EditKey } from '@/edits/types';
+import { useEditStore } from '@/store/editStore';
+import { useMaskUiStore } from '@/store/maskUiStore';
+import { Slider } from '@/ui/Slider';
+
+/** Label + readout formatter for each field, reused from the global panel metadata. */
+const FIELD_META = new Map(EDIT_GROUPS.flatMap((group) => group.fields).map((f) => [f.key, f]));
+
+/** The subset of adjustments a local adjustment exposes (Lightroom-like). */
+const LOCAL_FIELDS: readonly EditKey[] = [
+  'exposure',
+  'contrast',
+  'highlights',
+  'shadows',
+  'whites',
+  'blacks',
+  'texture',
+  'clarity',
+  'dehaze',
+  'saturation',
+  'temperature',
+  'tint',
+];
+
+export function MasksPanel() {
+  const locals = useEditStore((state) => state.locals);
+  const addLocal = useEditStore((state) => state.addLocal);
+  const removeLocal = useEditStore((state) => state.removeLocal);
+  const setLocalParam = useEditStore((state) => state.setLocalParam);
+  const setLocalMask = useEditStore((state) => state.setLocalMask);
+  const toggleLocalInvert = useEditStore((state) => state.toggleLocalInvert);
+  const commit = useEditStore((state) => state.commit);
+  const selectedId = useMaskUiStore((state) => state.selectedId);
+  const select = useMaskUiStore((state) => state.select);
+
+  const add = (kind: 'linear' | 'radial') => {
+    addLocal(kind);
+    const created = useEditStore.getState().locals.at(-1);
+    if (created) select(created.id);
+  };
+
+  const selected = locals.find((local) => local.id === selectedId) ?? null;
+
+  return (
+    <section className={styles.panelSection} aria-labelledby="masks-heading">
+      <h2 id="masks-heading" className={styles.panelHeading}>
+        Masks
+      </h2>
+      <div className={styles.geoRow} role="group" aria-label="Add mask">
+        <button type="button" className={styles.geoButton} onClick={() => add('linear')}>
+          + Gradient
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('radial')}>
+          + Radial
+        </button>
+      </div>
+
+      {locals.length === 0 && <p className={styles.panelNote}>No masks yet.</p>}
+
+      {locals.map((local, index) => {
+        const label = `${local.mask.kind === 'linear' ? 'Gradient' : 'Radial'} ${index + 1}`;
+        const isSelected = local.id === selectedId;
+        return (
+          <div key={local.id} className={styles.geoRow}>
+            <button
+              type="button"
+              className={styles.geoButton}
+              aria-pressed={isSelected}
+              onClick={() => select(isSelected ? null : local.id)}
+              style={{ flex: 1 }}
+            >
+              {label}
+              {local.invert ? ' (inv)' : ''}
+            </button>
+            <button
+              type="button"
+              className={styles.geoButton}
+              onClick={() => toggleLocalInvert(local.id)}
+              title="Invert mask"
+              aria-label={`Invert ${label}`}
+            >
+              ⇄
+            </button>
+            <button
+              type="button"
+              className={styles.geoButton}
+              onClick={() => {
+                if (selectedId === local.id) select(null);
+                removeLocal(local.id);
+              }}
+              title="Delete mask"
+              aria-label={`Delete ${label}`}
+            >
+              ✕
+            </button>
+          </div>
+        );
+      })}
+
+      {selected && (
+        <div aria-label="Selected mask adjustments">
+          {selected.mask.kind === 'radial' && (
+            <Slider
+              label="Feather"
+              value={Math.round(selected.mask.feather * 100)}
+              min={0}
+              max={100}
+              step={1}
+              defaultValue={50}
+              onChange={(v) => {
+                if (selected.mask.kind === 'radial') {
+                  setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
+                }
+              }}
+              onCommit={() => commit('Local: Feather')}
+              format={(v) => `${v}`}
+            />
+          )}
+          {LOCAL_FIELDS.map((key) => {
+            const range = EDIT_RANGES[key];
+            const meta = FIELD_META.get(key);
+            return (
+              <Slider
+                key={key}
+                label={meta?.label ?? key}
+                value={selected.params[key] ?? 0}
+                min={range.min}
+                max={range.max}
+                step={range.step}
+                defaultValue={0}
+                onChange={(v) => setLocalParam(selected.id, key, v)}
+                onCommit={() => commit(`Local: ${meta?.label ?? key}`)}
+                format={meta?.format}
+              />
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
