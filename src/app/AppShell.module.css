@@ -214,6 +214,7 @@
   width: 100%;
   aspect-ratio: 3 / 2;
   background: var(--c-canvas);
+  object-fit: cover;
 }
 
 .libraryName {
