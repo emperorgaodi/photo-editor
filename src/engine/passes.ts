@@ -51,6 +51,8 @@ export interface StandardPasses {
   readonly maskRadial: Pass;
   /** Luminance-range mask from the source luminance. Reads `u_range`, `u_feather`. */
   readonly maskLuminance: Pass;
+  /** Colour-range mask from the source colour. Reads `u_color`, `u_tolerance`, `u_feather`. */
+  readonly maskColorRange: Pass;
   /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
   readonly mixMask: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
@@ -106,6 +108,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       maskLinear: compile('mask-linear', SHADERS.maskLinearFrag),
       maskRadial: compile('mask-radial', SHADERS.maskRadialFrag),
       maskLuminance: compile('mask-luminance', SHADERS.maskLuminanceFrag),
+      maskColorRange: compile('mask-color-range', SHADERS.maskColorRangeFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),

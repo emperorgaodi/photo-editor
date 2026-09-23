@@ -13,6 +13,7 @@ import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
 import lut3dFrag from '@/engine/shaders/lut3d.frag?raw';
 import localContrastFrag from '@/engine/shaders/local_contrast.frag?raw';
 import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
+import maskColorRangeFrag from '@/engine/shaders/mask_color_range.frag?raw';
 import maskLinearFrag from '@/engine/shaders/mask_linear.frag?raw';
 import maskLuminanceFrag from '@/engine/shaders/mask_luminance.frag?raw';
 import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
@@ -48,6 +49,7 @@ export const SHADERS = {
   gradingFrag,
   agxFrag,
   lut3dFrag,
+  maskColorRangeFrag,
   maskLinearFrag,
   maskRadialFrag,
   maskLuminanceFrag,

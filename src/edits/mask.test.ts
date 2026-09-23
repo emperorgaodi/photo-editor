@@ -7,11 +7,13 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultLinearMask,
   defaultRadialMask,
+  colorRangeCoverage,
   linearCoverage,
   luminanceCoverage,
   makeLocal,
   maskCoverage,
   radialCoverage,
+  type ColorRangeMask,
   type LinearMask,
   type LuminanceMask,
   type RadialMask,
@@ -98,6 +100,25 @@ describe('luminanceCoverage', () => {
   it('makeLocal("luminance") defaults to a midtone band', () => {
     const local = makeLocal('luminance');
     expect(local.mask.kind).toBe('luminance');
+  });
+});
+
+describe('colorRangeCoverage', () => {
+  const mask: ColorRangeMask = { kind: 'colorRange', color: [0.5, 0.2, 0.2], tolerance: 0.1, feather: 0.1 };
+
+  it('is 1 at the target colour and 0 for a distant colour', () => {
+    expect(colorRangeCoverage(mask, 0.5, 0.2, 0.2)).toBeCloseTo(1, 5);
+    expect(colorRangeCoverage(mask, 0.0, 0.9, 0.9)).toBeCloseTo(0, 5);
+  });
+
+  it('feathers to 0.5 at tolerance + half-feather distance', () => {
+    // Distance exactly tolerance + feather/2 along one channel.
+    const d = mask.tolerance + mask.feather / 2;
+    expect(colorRangeCoverage(mask, 0.5 + d, 0.2, 0.2)).toBeCloseTo(0.5, 5);
+  });
+
+  it('makeLocal("colorRange") starts at a neutral target', () => {
+    expect(makeLocal('colorRange').mask.kind).toBe('colorRange');
   });
 });
 

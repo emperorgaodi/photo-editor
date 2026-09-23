@@ -56,8 +56,23 @@ export interface LuminanceMask {
   feather: number;
 }
 
+/**
+ * A colour-range mask: covers pixels whose colour is within `tolerance` of a
+ * target `color` (picked with the eyedropper), feathering beyond it. Distance is
+ * Euclidean in linear RGB (a documented approximation — a perceptual space is a
+ * refinement). Image-driven, so no on-canvas handles. `color` is linear RGB.
+ */
+export interface ColorRangeMask {
+  kind: 'colorRange';
+  color: [number, number, number];
+  /** Colour distance covered fully (0..1-ish; linear-RGB units). */
+  tolerance: number;
+  /** Feather distance beyond the tolerance (0..1). */
+  feather: number;
+}
+
 /** Every supported mask shape. Brush / AI kinds arrive in later M5/M8. */
-export type Mask = LinearMask | RadialMask | LuminanceMask;
+export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask;
 
 /** One local adjustment: a mask, the edits it applies, and whether to invert coverage. */
 export interface LocalAdjustment {
@@ -113,10 +128,23 @@ export function luminanceCoverage(mask: LuminanceMask, lum: number): number {
   return smoothstep(lo - f, lo, lum) * (1 - smoothstep(hi, hi + f, lum));
 }
 
+/** Coverage (0..1) of a colour-range mask for a linear-RGB pixel. */
+export function colorRangeCoverage(
+  mask: ColorRangeMask,
+  r: number,
+  g: number,
+  b: number,
+): number {
+  const [cr, cg, cb] = mask.color;
+  const d = Math.hypot(r - cr, g - cg, b - cb);
+  const f = Math.max(1e-4, clamp01(mask.feather));
+  return 1 - smoothstep(mask.tolerance, mask.tolerance + f, d);
+}
+
 /**
  * Coverage of a *geometric* mask at a point, before `LocalAdjustment.invert`.
- * Luminance masks depend on the image, not position, so they return 1 here and
- * are evaluated per-pixel in the shader instead.
+ * Image-driven masks (luminance, colour range) depend on the pixel, not position,
+ * so they return 1 here and are evaluated per-pixel in the shader instead.
  */
 export function maskCoverage(mask: Mask, x: number, y: number): number {
   if (mask.kind === 'linear') return linearCoverage(mask, x, y);
@@ -146,10 +174,16 @@ export function defaultLuminanceMask(): LuminanceMask {
   return { kind: 'luminance', range: [0.25, 0.75], feather: 0.15 };
 }
 
+/** A default colour-range mask targeting mid-grey until the eyedropper is used. */
+export function defaultColorRangeMask(): ColorRangeMask {
+  return { kind: 'colorRange', color: [0.18, 0.18, 0.18], tolerance: 0.3, feather: 0.15 };
+}
+
 function defaultMask(kind: Mask['kind']): Mask {
   if (kind === 'linear') return defaultLinearMask();
   if (kind === 'radial') return defaultRadialMask();
-  return defaultLuminanceMask();
+  if (kind === 'luminance') return defaultLuminanceMask();
+  return defaultColorRangeMask();
 }
 
 /** A fresh local adjustment with a default mask of `kind` and no edits yet. */

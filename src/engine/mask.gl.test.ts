@@ -4,9 +4,11 @@
  */
 import { afterEach, describe, expect, test } from 'vitest';
 import {
+  colorRangeCoverage,
   linearCoverage,
   luminanceCoverage,
   radialCoverage,
+  type ColorRangeMask,
   type LinearMask,
   type LuminanceMask,
   type RadialMask,
@@ -105,6 +107,35 @@ describe('mask passes match the CPU maths', () => {
     const px = readFloat(gl, target);
     for (let x = 0; x < N; x++) {
       expect(px[x * 4] ?? NaN).toBeCloseTo(luminanceCoverage(mask, x / (N - 1)), 2);
+    }
+  });
+
+  test('colour range', () => {
+    const mask: ColorRangeMask = { kind: 'colorRange', color: [0.5, 0.5, 0.5], tolerance: 0.2, feather: 0.2 };
+    const { gl, passes } = setup();
+    // A horizontal grey ramp: colour (v,v,v), v = x/(N-1).
+    const data = new Float32Array(N * N * 4);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const v = x / (N - 1);
+        const i = (y * N + x) * 4;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 1;
+      }
+    }
+    const source = createTexture(gl, { width: N, height: N, format: 'rgba16f', data });
+    const target = createRenderTarget(gl, N, N, 'rgba16f');
+    passes.maskColorRange.run(source, target, {
+      u_color: mask.color,
+      u_tolerance: mask.tolerance,
+      u_feather: mask.feather,
+    });
+    const px = readFloat(gl, target);
+    for (let x = 0; x < N; x++) {
+      const v = x / (N - 1);
+      expect(px[x * 4] ?? NaN).toBeCloseTo(colorRangeCoverage(mask, v, v, v), 2);
     }
   });
 });

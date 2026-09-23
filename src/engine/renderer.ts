@@ -464,10 +464,17 @@ function renderMaskInto(
       u_rotation: mask.rotation,
       u_feather: mask.feather,
     });
-  } else {
-    // Luminance mask: reads the source luminance (`dummyInput` is the source here).
+  } else if (mask.kind === 'luminance') {
+    // Reads the source luminance (`dummyInput` is the source here).
     resources.passes.maskLuminance.run(dummyInput, target, {
       u_range: [mask.range[0], mask.range[1]],
+      u_feather: mask.feather,
+    });
+  } else {
+    // Colour range: distance to the target colour in the source.
+    resources.passes.maskColorRange.run(dummyInput, target, {
+      u_color: mask.color,
+      u_tolerance: mask.tolerance,
       u_feather: mask.feather,
     });
   }

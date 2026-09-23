@@ -13,6 +13,7 @@ import { Renderer, type Rgb } from '@/engine/renderer';
 import { imagePointAt, type Size } from '@/engine/view';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
+import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
 import { useViewStore } from '@/store/viewStore';
 
@@ -67,6 +68,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const isSplitting = useViewStore((state) => state.isSplitting);
   const splitX = useViewStore((state) => state.splitX);
   const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
+  const isPickingMaskColor = useToolStore((state) => state.isPickingMaskColor);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -190,6 +192,37 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     return () => canvas.removeEventListener('pointerdown', handlePick);
   }, [isPickingWhiteBalance]);
 
+  // Colour-range mask eyedropper: sample the clicked source pixel as the selected
+  // mask's target colour.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isPickingMaskColor) return;
+
+    const handlePick = (event: PointerEvent) => {
+      const renderer = rendererRef.current;
+      const { view, viewport, image } = useViewStore.getState();
+      if (!renderer || !image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      const id = useMaskUiStore.getState().selectedId;
+      const local = useEditStore.getState().locals.find((l) => l.id === id);
+      if (rgb && local && local.mask.kind === 'colorRange') {
+        useEditStore.getState().setLocalMask(local.id, { ...local.mask, color: rgb });
+        useEditStore.getState().commit('Mask colour');
+      }
+      useToolStore.getState().stopMaskColorPick();
+    };
+
+    canvas.addEventListener('pointerdown', handlePick);
+    return () => canvas.removeEventListener('pointerdown', handlePick);
+  }, [isPickingMaskColor]);
+
   return (
     <div className={styles.root}>
       <canvas
@@ -197,7 +230,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         className={styles.canvas}
         data-has-image={hasImage}
         data-dragging={isDragging}
-        data-picking={isPickingWhiteBalance}
+        data-picking={isPickingWhiteBalance || isPickingMaskColor}
         aria-label="Photo"
         role="img"
       />

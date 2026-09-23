@@ -8,7 +8,14 @@ import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { EditKey } from '@/edits/types';
 import { useEditStore } from '@/store/editStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
+import { useToolStore } from '@/store/toolStore';
 import { Slider } from '@/ui/Slider';
+
+/** Approx linear-RGB → sRGB hex for a swatch preview. */
+function swatchColor([r, g, b]: [number, number, number]): string {
+  const to = (c: number) => Math.round(Math.min(1, Math.max(0, c)) ** (1 / 2.2) * 255);
+  return `rgb(${to(r)}, ${to(g)}, ${to(b)})`;
+}
 
 /** Label + readout formatter for each field, reused from the global panel metadata. */
 const FIELD_META = new Map(EDIT_GROUPS.flatMap((group) => group.fields).map((f) => [f.key, f]));
@@ -40,14 +47,22 @@ export function MasksPanel() {
   const selectedId = useMaskUiStore((state) => state.selectedId);
   const select = useMaskUiStore((state) => state.select);
 
-  const add = (kind: 'linear' | 'radial' | 'luminance') => {
+  const startMaskColorPick = useToolStore((state) => state.startMaskColorPick);
+
+  const add = (kind: 'linear' | 'radial' | 'luminance' | 'colorRange') => {
     addLocal(kind);
     const created = useEditStore.getState().locals.at(-1);
     if (created) select(created.id);
   };
 
-  const maskLabel = (kind: 'linear' | 'radial' | 'luminance') =>
-    kind === 'linear' ? 'Gradient' : kind === 'radial' ? 'Radial' : 'Luminance';
+  const maskLabel = (kind: 'linear' | 'radial' | 'luminance' | 'colorRange') =>
+    kind === 'linear'
+      ? 'Gradient'
+      : kind === 'radial'
+        ? 'Radial'
+        : kind === 'luminance'
+          ? 'Luminance'
+          : 'Colour';
 
   const selected = locals.find((local) => local.id === selectedId) ?? null;
 
@@ -65,6 +80,9 @@ export function MasksPanel() {
         </button>
         <button type="button" className={styles.geoButton} onClick={() => add('luminance')}>
           + Luminance
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('colorRange')}>
+          + Colour
         </button>
       </div>
 
@@ -153,6 +171,59 @@ export function MasksPanel() {
                 defaultValue={15}
                 onChange={(v) => {
                   if (selected.mask.kind === 'luminance') {
+                    setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
+                  }
+                }}
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
+            </>
+          )}
+          {selected.mask.kind === 'colorRange' && (
+            <>
+              <div className={styles.geoRow}>
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  onClick={startMaskColorPick}
+                  style={{ flex: 1 }}
+                >
+                  Pick colour…
+                </button>
+                <span
+                  aria-label="Target colour"
+                  style={{
+                    width: 28,
+                    borderRadius: 'var(--radius)',
+                    border: '1px solid var(--c-border-strong)',
+                    background: swatchColor(selected.mask.color),
+                  }}
+                />
+              </div>
+              <Slider
+                label="Tolerance"
+                value={Math.round(selected.mask.tolerance * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={30}
+                onChange={(v) => {
+                  if (selected.mask.kind === 'colorRange') {
+                    setLocalMask(selected.id, { ...selected.mask, tolerance: v / 100 });
+                  }
+                }}
+                onCommit={() => commit('Local: Tolerance')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(selected.mask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={15}
+                onChange={(v) => {
+                  if (selected.mask.kind === 'colorRange') {
                     setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
                   }
                 }}

@@ -170,6 +170,15 @@ function validateMask(raw: unknown): Mask | null {
       feather: Math.min(1, Math.max(0, num(raw.feather, 0.15))),
     };
   }
+  if (raw.kind === 'colorRange') {
+    const c = Array.isArray(raw.color) ? raw.color : [];
+    return {
+      kind: 'colorRange',
+      color: [num(c[0], 0.18), num(c[1], 0.18), num(c[2], 0.18)],
+      tolerance: Math.min(2, Math.max(0, num(raw.tolerance, 0.3))),
+      feather: Math.min(1, Math.max(0, num(raw.feather, 0.15))),
+    };
+  }
   return null;
 }
 
