@@ -5,11 +5,12 @@
  * loupe view are follow-ups (fine until libraries get large). Draft copy pending
  * owner taste sign-off.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef, type ChangeEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
+import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import {
   useLibraryStore,
   visiblePhotos,
@@ -21,6 +22,47 @@ import { useUiStore } from '@/store/uiStore';
 
 interface Props {
   loader: PhotoLoader;
+}
+
+/** "Import files…" (hidden multi-input) and, where supported, "Import folder…". */
+function ImportButtons() {
+  const importFiles = useLibraryStore((state) => state.importFiles);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const onInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    if (files.length > 0) void importFiles(files);
+  };
+
+  const onFolder = () => {
+    void pickFolderFiles().then((files) => {
+      if (files && files.length > 0) void importFiles(files);
+    });
+  };
+
+  return (
+    <span className={styles.importButtons}>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={onInput}
+      />
+      <button type="button" className={styles.geoButton} onClick={() => inputRef.current?.click()}>
+        Import files…
+      </button>
+      {isDirectoryPickerSupported() && (
+        <button type="button" className={styles.geoButton} onClick={onFolder}>
+          Import folder…
+        </button>
+      )}
+    </span>
+  );
 }
 
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -132,6 +174,7 @@ export function LibraryGrid({ loader }: Props) {
     return (
       <div className={styles.libraryEmpty}>
         <p className={styles.centerHint}>No photos yet. Import some to get started.</p>
+        <ImportButtons />
       </div>
     );
   }
@@ -141,6 +184,7 @@ export function LibraryGrid({ loader }: Props) {
   return (
     <div className={styles.libraryScroll}>
       <div className={styles.libraryBar}>
+        <ImportButtons />
         <label className={styles.barControl}>
           Sort
           <select
