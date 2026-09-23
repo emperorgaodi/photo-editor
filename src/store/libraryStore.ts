@@ -4,35 +4,99 @@
  * re-reads it, and `importFiles` writes to it then refreshes.
  */
 import { create } from 'zustand';
-import { getAllPhotos } from '@/library/db';
+import { getAllPhotos, setPhotoAttributes, type PhotoAttributes } from '@/library/db';
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
 
-/** A grid entry: enough to list and open a photo without loading its blob. */
+/** A grid entry: enough to list, organise and open a photo without its blob. */
 export interface LibraryPhoto {
   id: string;
   name: string;
   updatedAt: number;
+  rating?: number;
+  flag?: 'pick' | 'reject';
+  label?: string;
+}
+
+/** How the grid is ordered. */
+export type LibrarySort = 'newest' | 'name' | 'rating';
+
+/** Which photos the grid shows. */
+export interface LibraryFilter {
+  /** Minimum star rating (0 = show all). */
+  minRating: number;
+  /** Restrict to picks, rejects, or all. */
+  flag: 'all' | 'pick' | 'reject';
+}
+
+/** Applies the filter then the sort to `photos`, returning a new array (pure). */
+export function visiblePhotos(
+  photos: readonly LibraryPhoto[],
+  filter: LibraryFilter,
+  sort: LibrarySort,
+): LibraryPhoto[] {
+  const filtered = photos.filter((p) => {
+    if ((p.rating ?? 0) < filter.minRating) return false;
+    if (filter.flag !== 'all' && p.flag !== filter.flag) return false;
+    return true;
+  });
+  const sorted = [...filtered];
+  if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sort === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  else sorted.sort((a, b) => b.updatedAt - a.updatedAt); // newest
+  return sorted;
+}
+
+/** Applies an attribute patch to a grid entry, clearing keys set to undefined. */
+function applyPatch(photo: LibraryPhoto, patch: PhotoAttributes): LibraryPhoto {
+  const next = { ...photo, ...patch };
+  if ('rating' in patch && patch.rating === undefined) delete next.rating;
+  if ('flag' in patch && patch.flag === undefined) delete next.flag;
+  if ('label' in patch && patch.label === undefined) delete next.label;
+  return next;
 }
 
 interface LibraryState {
   photos: LibraryPhoto[];
   /** `{done,total}` while importing, else null. */
   progress: { done: number; total: number } | null;
+  sort: LibrarySort;
+  filter: LibraryFilter;
   /** Re-reads the catalogue from IndexedDB. */
   refresh: () => Promise<void>;
   /** Imports files (dedup + persist), tracking progress, then refreshes the list. */
   importFiles: (files: readonly File[]) => Promise<ImportResult>;
+  /** Sets rating/flag/label on a photo (persisted + reflected locally). */
+  setAttributes: (id: string, patch: PhotoAttributes) => void;
+  setSort: (sort: LibrarySort) => void;
+  setFilter: (patch: Partial<LibraryFilter>) => void;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
   photos: [],
   progress: null,
+  sort: 'newest',
+  filter: { minRating: 0, flag: 'all' },
   refresh: async () => {
     const records = await getAllPhotos();
     set({
-      photos: records.map((r) => ({ id: r.id, name: r.name, updatedAt: r.updatedAt })),
+      photos: records.map((r) => ({
+        id: r.id,
+        name: r.name,
+        updatedAt: r.updatedAt,
+        rating: r.rating,
+        flag: r.flag,
+        label: r.label,
+      })),
     });
   },
+  setAttributes: (id, patch) => {
+    set((state) => ({
+      photos: state.photos.map((p) => (p.id === id ? applyPatch(p, patch) : p)),
+    }));
+    void setPhotoAttributes(id, patch);
+  },
+  setSort: (sort) => set({ sort }),
+  setFilter: (patch) => set((state) => ({ filter: { ...state.filter, ...patch } })),
   importFiles: async (files) => {
     set({ progress: { done: 0, total: files.length } });
     try {

@@ -194,19 +194,25 @@
 .libraryTile {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
   width: 100%;
-  padding: 0;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   background: var(--c-surface);
   color: var(--c-text);
-  cursor: pointer;
   overflow: hidden;
 }
 
 .libraryTile:hover {
   border-color: var(--c-border-strong);
+}
+
+.libraryOpen {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
 .libraryThumb {
@@ -217,13 +223,91 @@
   object-fit: cover;
 }
 
+.libraryMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-2);
+}
+
 .libraryName {
-  padding: 0 var(--s-2) var(--s-2);
   font-size: var(--fs-sm);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.libraryControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.stars {
+  display: inline-flex;
+}
+
+.star {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  line-height: 1;
+  color: var(--c-text-faint);
+}
+
+.star[data-on='true'] {
+  color: var(--c-accent, #e2b93b);
+}
+
+.flagGroup {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.flagButton {
+  padding: 0 var(--s-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-text-faint);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.flagButton[data-on='true'] {
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+  background: var(--c-surface-raised, var(--c-canvas));
+}
+
+.libraryBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.barControl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-faint);
+}
+
+.barSelect {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
 }
 
 /*

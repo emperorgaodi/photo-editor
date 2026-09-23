@@ -1,15 +1,21 @@
 /**
- * The Library grid (M6, first cut): lists every catalogued photo and opens one in
- * Develop on click. Thumbnails arrive in the next M6 issue — for now each tile is
- * a neutral placeholder with the file name. Virtualisation is a follow-up (fine
- * until libraries get large).
+ * The Library grid (M6): lists catalogued photos with cached thumbnails, opens
+ * one in Develop on click, and lets the user rate (0–5 stars) and flag (pick /
+ * reject) each photo. A toolbar sorts and filters the grid. Virtualisation and a
+ * loupe view are follow-ups (fine until libraries get large). Draft copy pending
+ * owner taste sign-off.
  */
 import { useEffect } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
-import { useLibraryStore } from '@/store/libraryStore';
+import {
+  useLibraryStore,
+  visiblePhotos,
+  type LibraryPhoto,
+  type LibrarySort,
+} from '@/store/libraryStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -17,30 +23,100 @@ interface Props {
   loader: PhotoLoader;
 }
 
-/** One grid tile: its thumbnail (once generated) plus the file name. */
-function LibraryTile({ id, name, onOpen }: { id: string; name: string; onOpen: () => void }) {
-  const url = useThumbnailStore((state) => state.urls[id]);
+const STARS = [1, 2, 3, 4, 5] as const;
+
+/** A 0–5 star control: clicking a star sets that rating; clicking the current one clears it. */
+function StarRating({ rating, onRate }: { rating: number; onRate: (value: number) => void }) {
+  return (
+    <span className={styles.stars} role="group" aria-label="Rating">
+      {STARS.map((star) => (
+        <button
+          key={star}
+          type="button"
+          className={styles.star}
+          data-on={star <= rating}
+          aria-label={`${star} star${star === 1 ? '' : 's'}`}
+          aria-pressed={star <= rating}
+          onClick={() => onRate(star === rating ? 0 : star)}
+        >
+          {star <= rating ? '★' : '☆'}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** One grid tile: thumbnail (opens on click) plus name, rating and flag controls. */
+function LibraryTile({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => void }) {
+  const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
+  const setAttributes = useLibraryStore((state) => state.setAttributes);
 
   useEffect(() => {
-    request(id);
-  }, [id, request]);
+    request(photo.id);
+  }, [photo.id, request]);
+
+  const toggleFlag = (flag: 'pick' | 'reject') =>
+    setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
 
   return (
-    <button type="button" className={styles.libraryTile} onClick={onOpen} title={name}>
-      {url ? (
-        <img className={styles.libraryThumb} src={url} alt="" loading="lazy" />
-      ) : (
-        <span className={styles.libraryThumb} aria-hidden="true" />
-      )}
-      <span className={styles.libraryName}>{name}</span>
-    </button>
+    <div className={styles.libraryTile}>
+      <button
+        type="button"
+        className={styles.libraryOpen}
+        onClick={onOpen}
+        title={`Open ${photo.name}`}
+      >
+        {url ? (
+          <img className={styles.libraryThumb} src={url} alt="" loading="lazy" />
+        ) : (
+          <span className={styles.libraryThumb} aria-hidden="true" />
+        )}
+      </button>
+      <div className={styles.libraryMeta}>
+        <span className={styles.libraryName}>{photo.name}</span>
+        <div className={styles.libraryControls}>
+          <StarRating
+            rating={photo.rating ?? 0}
+            onRate={(value) => setAttributes(photo.id, { rating: value || undefined })}
+          />
+          <span className={styles.flagGroup}>
+            <button
+              type="button"
+              className={styles.flagButton}
+              data-on={photo.flag === 'pick'}
+              aria-pressed={photo.flag === 'pick'}
+              aria-label="Pick"
+              title="Pick"
+              onClick={() => toggleFlag('pick')}
+            >
+              ✓
+            </button>
+            <button
+              type="button"
+              className={styles.flagButton}
+              data-on={photo.flag === 'reject'}
+              aria-pressed={photo.flag === 'reject'}
+              aria-label="Reject"
+              title="Reject"
+              onClick={() => toggleFlag('reject')}
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function LibraryGrid({ loader }: Props) {
   const photos = useLibraryStore((state) => state.photos);
   const progress = useLibraryStore((state) => state.progress);
+  const sort = useLibraryStore((state) => state.sort);
+  const filter = useLibraryStore((state) => state.filter);
+  const setSort = useLibraryStore((state) => state.setSort);
+  const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
   const setModule = useUiStore((state) => state.setModule);
 
@@ -60,20 +136,70 @@ export function LibraryGrid({ loader }: Props) {
     );
   }
 
+  const shown = visiblePhotos(photos, filter, sort);
+
   return (
     <div className={styles.libraryScroll}>
-      {progress && (
-        <p className={styles.panelNote} role="status">
-          Importing… {progress.done} / {progress.total}
-        </p>
+      <div className={styles.libraryBar}>
+        <label className={styles.barControl}>
+          Sort
+          <select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as LibrarySort)}
+            className={styles.barSelect}
+          >
+            <option value="newest">Newest</option>
+            <option value="name">Name</option>
+            <option value="rating">Rating</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Min rating
+          <select
+            value={filter.minRating}
+            onChange={(event) => setFilter({ minRating: Number(event.target.value) })}
+            className={styles.barSelect}
+          >
+            <option value={0}>All</option>
+            <option value={1}>★ 1+</option>
+            <option value={2}>★ 2+</option>
+            <option value={3}>★ 3+</option>
+            <option value={4}>★ 4+</option>
+            <option value={5}>★ 5</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Flag
+          <select
+            value={filter.flag}
+            onChange={(event) =>
+              setFilter({ flag: event.target.value as 'all' | 'pick' | 'reject' })
+            }
+            className={styles.barSelect}
+          >
+            <option value="all">All</option>
+            <option value="pick">Picks</option>
+            <option value="reject">Rejects</option>
+          </select>
+        </label>
+        {progress && (
+          <span className={styles.panelNote} role="status">
+            Importing… {progress.done} / {progress.total}
+          </span>
+        )}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className={styles.centerHint}>No photos match the filter.</p>
+      ) : (
+        <ul className={styles.libraryGrid} aria-label="Photo grid">
+          {shown.map((photo) => (
+            <li key={photo.id}>
+              <LibraryTile photo={photo} onOpen={() => openPhoto(photo.id)} />
+            </li>
+          ))}
+        </ul>
       )}
-      <ul className={styles.libraryGrid} aria-label="Photo grid">
-        {photos.map((photo) => (
-          <li key={photo.id}>
-            <LibraryTile id={photo.id} name={photo.name} onOpen={() => openPhoto(photo.id)} />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
