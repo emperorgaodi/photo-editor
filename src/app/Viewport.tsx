@@ -69,6 +69,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const splitX = useViewStore((state) => state.splitX);
   const isPickingWhiteBalance = useToolStore((state) => state.isPickingWhiteBalance);
   const isPickingMaskColor = useToolStore((state) => state.isPickingMaskColor);
+  const isBrushingMask = useToolStore((state) => state.isBrushingMask);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -223,6 +224,61 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     return () => canvas.removeEventListener('pointerdown', handlePick);
   }, [isPickingMaskColor]);
 
+  // Brush mask: while brushing, canvas drags append soft dabs to the selected
+  // brush mask. Hold Alt to erase. Pressure (when the device reports it) scales
+  // the dab size. Coords are normalised image space so dabs survive zoom/pan.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isBrushingMask) return;
+
+    const dabAt = (event: PointerEvent) => {
+      const { view, viewport, image } = useViewStore.getState();
+      if (!image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      const id = useMaskUiStore.getState().selectedId;
+      const local = useEditStore.getState().locals.find((l) => l.id === id);
+      if (!local || local.mask.kind !== 'brush') return;
+      const pressure = event.pressure > 0 && event.pressure < 1 ? event.pressure : 1;
+      const radius = useToolStore.getState().brushRadius * (0.5 + 0.5 * pressure);
+      const dab = { x: uv.x, y: uv.y, radius, erase: event.altKey };
+      useEditStore.getState().setLocalMask(local.id, {
+        ...local.mask,
+        dabs: [...local.mask.dabs, dab],
+      });
+    };
+
+    let painting = false;
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      painting = true;
+      canvas.setPointerCapture?.(event.pointerId);
+      dabAt(event);
+    };
+    const handleMove = (event: PointerEvent) => {
+      if (painting) dabAt(event);
+    };
+    const handleUp = () => {
+      if (!painting) return;
+      painting = false;
+      useEditStore.getState().commit('Brush mask');
+    };
+
+    canvas.addEventListener('pointerdown', handleDown);
+    canvas.addEventListener('pointermove', handleMove);
+    canvas.addEventListener('pointerup', handleUp);
+    return () => {
+      canvas.removeEventListener('pointerdown', handleDown);
+      canvas.removeEventListener('pointermove', handleMove);
+      canvas.removeEventListener('pointerup', handleUp);
+    };
+  }, [isBrushingMask]);
+
   return (
     <div className={styles.root}>
       <canvas
@@ -230,7 +286,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         className={styles.canvas}
         data-has-image={hasImage}
         data-dragging={isDragging}
-        data-picking={isPickingWhiteBalance || isPickingMaskColor}
+        data-picking={isPickingWhiteBalance || isPickingMaskColor || isBrushingMask}
         aria-label="Photo"
         role="img"
       />

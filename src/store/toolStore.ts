@@ -17,7 +17,17 @@ interface ToolState {
   isPickingMaskColor: boolean;
   startMaskColorPick: () => void;
   stopMaskColorPick: () => void;
+  /** True while canvas drags paint onto the selected brush mask. */
+  isBrushingMask: boolean;
+  /** Brush dab radius in normalised image units. */
+  brushRadius: number;
+  startBrushMask: () => void;
+  stopBrushMask: () => void;
+  setBrushRadius: (radius: number) => void;
 }
+
+/** Default brush radius (normalised image units). */
+const DEFAULT_BRUSH_RADIUS = 0.05;
 
 export const useToolStore = create<ToolState>()((set) => ({
   isPickingWhiteBalance: false,
@@ -25,9 +35,27 @@ export const useToolStore = create<ToolState>()((set) => ({
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
   isCropping: false,
   // Cropping and the eyedroppers are mutually exclusive canvas tools.
-  startCrop: () => set({ isCropping: true, isPickingWhiteBalance: false, isPickingMaskColor: false }),
+  startCrop: () =>
+    set({
+      isCropping: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isBrushingMask: false,
+    }),
   stopCrop: () => set({ isCropping: false }),
   isPickingMaskColor: false,
-  startMaskColorPick: () => set({ isPickingMaskColor: true, isPickingWhiteBalance: false }),
+  startMaskColorPick: () =>
+    set({ isPickingMaskColor: true, isPickingWhiteBalance: false, isBrushingMask: false }),
   stopMaskColorPick: () => set({ isPickingMaskColor: false }),
+  isBrushingMask: false,
+  brushRadius: DEFAULT_BRUSH_RADIUS,
+  startBrushMask: () =>
+    set({
+      isBrushingMask: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+    }),
+  stopBrushMask: () => set({ isBrushingMask: false }),
+  setBrushRadius: (radius) => set({ brushRadius: Math.min(0.5, Math.max(0.005, radius)) }),
 }));

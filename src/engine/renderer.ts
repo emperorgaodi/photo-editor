@@ -15,7 +15,8 @@ import {
 import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
-import type { LocalAdjustment, Mask } from '@/edits/mask';
+import { brushDabTexels, MAX_BRUSH_DABS, type LocalAdjustment, type Mask } from '@/edits/mask';
+import { createTexture } from '@/engine/texture';
 import type { EditParams } from '@/edits/types';
 import { CurveLut } from '@/engine/curveLut';
 import { Lut3d } from '@/engine/lut3d';
@@ -464,6 +465,23 @@ function renderMaskInto(
       u_rotation: mask.rotation,
       u_feather: mask.feather,
     });
+  } else if (mask.kind === 'brush') {
+    // Upload the dabs as a 1-row RGBA16F data texture, rasterise, then free it.
+    // ponytail: re-uploads every frame (no cache) — same perf follow-up as the
+    // other masks; a persistent per-mask texture is the upgrade if it stutters.
+    const { gl } = resources.context;
+    const { data, count } = brushDabTexels(mask);
+    const dabTex = createTexture(gl, {
+      width: MAX_BRUSH_DABS,
+      height: 1,
+      format: 'rgba16f',
+      data,
+      filter: 'nearest',
+    });
+    resources.passes.maskBrush.run(dummyInput, target, { u_dabCount: count, u_feather: mask.feather }, [
+      { name: 'u_dabs', texture: dabTex, unit: 1 },
+    ]);
+    gl.deleteTexture(dabTex);
   } else if (mask.kind === 'luminance') {
     // Reads the source luminance (`dummyInput` is the source here).
     resources.passes.maskLuminance.run(dummyInput, target, {

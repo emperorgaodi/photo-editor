@@ -71,8 +71,38 @@ export interface ColorRangeMask {
   feather: number;
 }
 
-/** Every supported mask shape. Brush / AI kinds arrive in later M5/M8. */
-export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask;
+/**
+ * One brush stamp ("dab"): a soft round spot painted (or erased) at a normalised
+ * image point. Pointer sampling drops one dab per move; overlapping dabs read as a
+ * continuous stroke. `radius` is normalised (fraction of the image); the feather
+ * ramp is shared by the whole mask.
+ */
+export interface BrushDab {
+  x: number;
+  y: number;
+  /** Dab radius in normalised image units. */
+  radius: number;
+  /** Erase subtracts coverage instead of adding it (`Alt` while painting). */
+  erase: boolean;
+}
+
+/**
+ * A brush mask: coverage painted by hand as a list of soft round dabs. Paint dabs
+ * add coverage, erase dabs subtract it. Position-driven (like the geometric masks)
+ * but with no draggable handles — the canvas is the handle. Feather (0..1) softens
+ * every dab edge.
+ */
+export interface BrushMask {
+  kind: 'brush';
+  dabs: BrushDab[];
+  feather: number;
+}
+
+/** Every supported mask shape. AI kinds arrive in M8. */
+export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask | BrushMask;
+
+/** Cap on dabs rasterised per brush mask (matches the shader loop bound). */
+export const MAX_BRUSH_DABS = 1024;
 
 /** One local adjustment: a mask, the edits it applies, and whether to invert coverage. */
 export interface LocalAdjustment {
@@ -141,6 +171,43 @@ export function colorRangeCoverage(
   return 1 - smoothstep(mask.tolerance, mask.tolerance + f, d);
 }
 
+/** Coverage (0..1) of a brush mask at a normalised image point. Mirrors mask_brush.frag. */
+export function brushCoverage(mask: BrushMask, x: number, y: number): number {
+  const f = Math.max(1e-4, clamp01(mask.feather));
+  let paint = 0;
+  let erase = 0;
+  for (const dab of mask.dabs) {
+    const d = Math.hypot(x - dab.x, y - dab.y) / (dab.radius || 1e-6);
+    const c = 1 - smoothstep(1 - f, 1, d);
+    if (dab.erase) erase = Math.max(erase, c);
+    else paint = Math.max(paint, c);
+  }
+  return clamp01(paint - erase);
+}
+
+/**
+ * Flattens a brush mask's dabs into an RGBA data texture payload for the GPU:
+ * one texel per dab (xy = centre, z = radius, w = ±1 paint/erase). When there are
+ * more than `MAX_BRUSH_DABS`, keeps an evenly-spaced subset.
+ * ponytail: naive decimation (every Nth dab); a stroke-aware simplify is the
+ * upgrade if long strokes ever visibly thin out.
+ */
+export function brushDabTexels(mask: BrushMask): { data: Float32Array; count: number } {
+  const all = mask.dabs;
+  const step = all.length > MAX_BRUSH_DABS ? all.length / MAX_BRUSH_DABS : 1;
+  const data = new Float32Array(MAX_BRUSH_DABS * 4);
+  let count = 0;
+  for (let i = 0; count < MAX_BRUSH_DABS && Math.floor(i) < all.length; i += step) {
+    const dab = all[Math.floor(i)]!;
+    data[count * 4] = dab.x;
+    data[count * 4 + 1] = dab.y;
+    data[count * 4 + 2] = dab.radius;
+    data[count * 4 + 3] = dab.erase ? -1 : 1;
+    count++;
+  }
+  return { data, count };
+}
+
 /**
  * Coverage of a *geometric* mask at a point, before `LocalAdjustment.invert`.
  * Image-driven masks (luminance, colour range) depend on the pixel, not position,
@@ -149,6 +216,7 @@ export function colorRangeCoverage(
 export function maskCoverage(mask: Mask, x: number, y: number): number {
   if (mask.kind === 'linear') return linearCoverage(mask, x, y);
   if (mask.kind === 'radial') return radialCoverage(mask, x, y);
+  if (mask.kind === 'brush') return brushCoverage(mask, x, y);
   return 1;
 }
 
@@ -179,10 +247,16 @@ export function defaultColorRangeMask(): ColorRangeMask {
   return { kind: 'colorRange', color: [0.18, 0.18, 0.18], tolerance: 0.3, feather: 0.15 };
 }
 
+/** A default (empty) brush mask: paint onto it on the canvas. */
+export function defaultBrushMask(): BrushMask {
+  return { kind: 'brush', dabs: [], feather: 0.5 };
+}
+
 function defaultMask(kind: Mask['kind']): Mask {
   if (kind === 'linear') return defaultLinearMask();
   if (kind === 'radial') return defaultRadialMask();
   if (kind === 'luminance') return defaultLuminanceMask();
+  if (kind === 'brush') return defaultBrushMask();
   return defaultColorRangeMask();
 }
 

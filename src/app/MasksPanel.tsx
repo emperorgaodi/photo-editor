@@ -3,13 +3,18 @@
  * one to edit its sliders, invert or delete it. The on-canvas handles live in
  * `MaskOverlay`. Draft UI/copy pending owner taste sign-off.
  */
+import { useEffect } from 'react';
+
 import styles from '@/app/AppShell.module.css';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { EditKey } from '@/edits/types';
 import { useEditStore } from '@/store/editStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
+import type { Mask } from '@/edits/mask';
 import { Slider } from '@/ui/Slider';
+
+type MaskKind = Mask['kind'];
 
 /** Approx linear-RGB → sRGB hex for a swatch preview. */
 function swatchColor([r, g, b]: [number, number, number]): string {
@@ -48,23 +53,35 @@ export function MasksPanel() {
   const select = useMaskUiStore((state) => state.select);
 
   const startMaskColorPick = useToolStore((state) => state.startMaskColorPick);
+  const isBrushingMask = useToolStore((state) => state.isBrushingMask);
+  const startBrushMask = useToolStore((state) => state.startBrushMask);
+  const stopBrushMask = useToolStore((state) => state.stopBrushMask);
+  const brushRadius = useToolStore((state) => state.brushRadius);
+  const setBrushRadius = useToolStore((state) => state.setBrushRadius);
 
-  const add = (kind: 'linear' | 'radial' | 'luminance' | 'colorRange') => {
+  const add = (kind: MaskKind) => {
     addLocal(kind);
     const created = useEditStore.getState().locals.at(-1);
     if (created) select(created.id);
   };
 
-  const maskLabel = (kind: 'linear' | 'radial' | 'luminance' | 'colorRange') =>
+  const maskLabel = (kind: MaskKind) =>
     kind === 'linear'
       ? 'Gradient'
       : kind === 'radial'
         ? 'Radial'
         : kind === 'luminance'
           ? 'Luminance'
-          : 'Colour';
+          : kind === 'brush'
+            ? 'Brush'
+            : 'Colour';
 
   const selected = locals.find((local) => local.id === selectedId) ?? null;
+
+  // Painting only makes sense for a selected brush mask; leave the mode otherwise.
+  useEffect(() => {
+    if (isBrushingMask && selected?.mask.kind !== 'brush') stopBrushMask();
+  }, [isBrushingMask, selected, stopBrushMask]);
 
   return (
     <section className={styles.panelSection} aria-labelledby="masks-heading">
@@ -83,6 +100,9 @@ export function MasksPanel() {
         </button>
         <button type="button" className={styles.geoButton} onClick={() => add('colorRange')}>
           + Colour
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('brush')}>
+          + Brush
         </button>
       </div>
 
@@ -224,6 +244,58 @@ export function MasksPanel() {
                 defaultValue={15}
                 onChange={(v) => {
                   if (selected.mask.kind === 'colorRange') {
+                    setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
+                  }
+                }}
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
+            </>
+          )}
+          {selected.mask.kind === 'brush' && (
+            <>
+              <div className={styles.geoRow}>
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  aria-pressed={isBrushingMask}
+                  onClick={() => (isBrushingMask ? stopBrushMask() : startBrushMask())}
+                  style={{ flex: 1 }}
+                >
+                  {isBrushingMask ? 'Painting… (Alt = erase)' : 'Paint'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  onClick={() => {
+                    if (selected.mask.kind !== 'brush') return;
+                    setLocalMask(selected.id, { ...selected.mask, dabs: [] });
+                    commit('Clear brush');
+                  }}
+                  title="Clear painted area"
+                >
+                  Clear
+                </button>
+              </div>
+              <Slider
+                label="Size"
+                value={Math.round(brushRadius * 100)}
+                min={1}
+                max={50}
+                step={1}
+                defaultValue={5}
+                onChange={(v) => setBrushRadius(v / 100)}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(selected.mask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={50}
+                onChange={(v) => {
+                  if (selected.mask.kind === 'brush') {
                     setLocalMask(selected.id, { ...selected.mask, feather: v / 100 });
                   }
                 }}

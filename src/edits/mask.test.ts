@@ -7,12 +7,16 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultLinearMask,
   defaultRadialMask,
+  brushCoverage,
+  brushDabTexels,
   colorRangeCoverage,
   linearCoverage,
   luminanceCoverage,
   makeLocal,
   maskCoverage,
   radialCoverage,
+  MAX_BRUSH_DABS,
+  type BrushMask,
   type ColorRangeMask,
   type LinearMask,
   type LuminanceMask,
@@ -122,10 +126,72 @@ describe('colorRangeCoverage', () => {
   });
 });
 
+describe('brushCoverage', () => {
+  const mask: BrushMask = {
+    kind: 'brush',
+    dabs: [{ x: 0.5, y: 0.5, radius: 0.2, erase: false }],
+    feather: 0.5,
+  };
+
+  it('is 1 at a paint dab centre and 0 well outside every dab', () => {
+    expect(brushCoverage(mask, 0.5, 0.5)).toBeCloseTo(1, 5);
+    expect(brushCoverage(mask, 0.95, 0.95)).toBeCloseTo(0, 5);
+  });
+
+  it('erase dabs subtract coverage', () => {
+    const erased: BrushMask = {
+      kind: 'brush',
+      dabs: [
+        { x: 0.5, y: 0.5, radius: 0.2, erase: false },
+        { x: 0.5, y: 0.5, radius: 0.2, erase: true },
+      ],
+      feather: 0.5,
+    };
+    expect(brushCoverage(erased, 0.5, 0.5)).toBeCloseTo(0, 5);
+  });
+
+  it('an empty mask covers nothing', () => {
+    expect(brushCoverage({ kind: 'brush', dabs: [], feather: 0.5 }, 0.5, 0.5)).toBe(0);
+    expect(maskCoverage({ kind: 'brush', dabs: [], feather: 0.5 }, 0.5, 0.5)).toBe(0);
+  });
+});
+
+describe('brushDabTexels', () => {
+  it('packs each dab as xy/radius/sign', () => {
+    const { data, count } = brushDabTexels({
+      kind: 'brush',
+      dabs: [{ x: 0.25, y: 0.75, radius: 0.1, erase: true }],
+      feather: 0.5,
+    });
+    expect(count).toBe(1);
+    expect(data[0]).toBeCloseTo(0.25, 5);
+    expect(data[1]).toBeCloseTo(0.75, 5);
+    expect(data[2]).toBeCloseTo(0.1, 5);
+    expect(data[3]).toBe(-1);
+  });
+
+  it('caps the packed dab count at MAX_BRUSH_DABS', () => {
+    const dabs = Array.from({ length: MAX_BRUSH_DABS + 500 }, () => ({
+      x: 0.5,
+      y: 0.5,
+      radius: 0.05,
+      erase: false,
+    }));
+    const { count } = brushDabTexels({ kind: 'brush', dabs, feather: 0.5 });
+    expect(count).toBe(MAX_BRUSH_DABS);
+  });
+});
+
 describe('maskCoverage / makeLocal', () => {
   it('dispatches by mask kind', () => {
     expect(maskCoverage(defaultLinearMask(), 0.5, 0)).toBeCloseTo(1, 3);
     expect(maskCoverage(defaultRadialMask(), 0.5, 0.5)).toBeCloseTo(1, 3);
+  });
+
+  it('makeLocal("brush") starts empty', () => {
+    const local = makeLocal('brush');
+    expect(local.mask.kind).toBe('brush');
+    if (local.mask.kind === 'brush') expect(local.mask.dabs).toEqual([]);
   });
 
   it('makes a local with a default mask, no params and unique ids', () => {

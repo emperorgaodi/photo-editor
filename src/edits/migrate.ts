@@ -170,6 +170,20 @@ function validateMask(raw: unknown): Mask | null {
       feather: Math.min(1, Math.max(0, num(raw.feather, 0.15))),
     };
   }
+  if (raw.kind === 'brush') {
+    const rawDabs = Array.isArray(raw.dabs) ? raw.dabs : [];
+    const dabs = [];
+    for (const d of rawDabs) {
+      if (!isRecord(d)) continue;
+      dabs.push({
+        x: num(d.x, 0.5),
+        y: num(d.y, 0.5),
+        radius: Math.min(1, Math.max(1e-4, num(d.radius, 0.05))),
+        erase: d.erase === true,
+      });
+    }
+    return { kind: 'brush', dabs, feather: Math.min(1, Math.max(0, num(raw.feather, 0.5))) };
+  }
   if (raw.kind === 'colorRange') {
     const c = Array.isArray(raw.color) ? raw.color : [];
     return {

@@ -4,10 +4,14 @@
  */
 import { afterEach, describe, expect, test } from 'vitest';
 import {
+  brushCoverage,
+  brushDabTexels,
   colorRangeCoverage,
   linearCoverage,
   luminanceCoverage,
   radialCoverage,
+  MAX_BRUSH_DABS,
+  type BrushMask,
   type ColorRangeMask,
   type LinearMask,
   type LuminanceMask,
@@ -136,6 +140,38 @@ describe('mask passes match the CPU maths', () => {
     for (let x = 0; x < N; x++) {
       const v = x / (N - 1);
       expect(px[x * 4] ?? NaN).toBeCloseTo(colorRangeCoverage(mask, v, v, v), 2);
+    }
+  });
+
+  test('brush', () => {
+    const mask: BrushMask = {
+      kind: 'brush',
+      dabs: [
+        { x: 0.35, y: 0.4, radius: 0.25, erase: false },
+        { x: 0.65, y: 0.6, radius: 0.2, erase: true },
+      ],
+      feather: 0.5,
+    };
+    const { gl, passes, dummy } = setup();
+    const { data, count } = brushDabTexels(mask);
+    const dabTex = createTexture(gl, {
+      width: MAX_BRUSH_DABS,
+      height: 1,
+      format: 'rgba16f',
+      data,
+      filter: 'nearest',
+    });
+    const target = createRenderTarget(gl, N, N, 'rgba16f');
+    passes.maskBrush.run(dummy, target, { u_dabCount: count, u_feather: mask.feather }, [
+      { name: 'u_dabs', texture: dabTex, unit: 1 },
+    ]);
+    const px = readFloat(gl, target);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const uvx = (x + 0.5) / N;
+        const uvy = (y + 0.5) / N;
+        expect(px[(y * N + x) * 4] ?? NaN).toBeCloseTo(brushCoverage(mask, uvx, uvy), 2);
+      }
     }
   });
 });
