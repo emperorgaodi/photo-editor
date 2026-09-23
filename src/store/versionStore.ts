@@ -32,8 +32,11 @@ export const useVersionStore = create<VersionState>()((set, get) => ({
   create: (name) => {
     const { photoId, versions } = get();
     if (!photoId) return;
-    const { params, geometry, curve } = useEditStore.getState();
-    const next = [...versions, makeVersion(name, toEditState(params, geometry, curve))];
+    const { params, geometry, curve, locals, retouch } = useEditStore.getState();
+    const next = [
+      ...versions,
+      makeVersion(name, toEditState(params, geometry, curve, locals, retouch)),
+    ];
     set({ versions: next });
     void saveVersions(photoId, next);
   },
