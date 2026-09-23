@@ -12,6 +12,7 @@ import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { EditMigrationError, migrate, toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
+import { readMetadata } from '@/io/exif';
 import {
   checkStoragePressure,
   getBlob,
@@ -22,6 +23,7 @@ import {
   putPhotoRecord,
 } from '@/library/db';
 import { useEditStore } from '@/store/editStore';
+import { useMetadataStore } from '@/store/metadataStore';
 import { useVersionStore } from '@/store/versionStore';
 
 /** Debounce window for autosave (ARCHITECTURE §8). */
@@ -29,6 +31,9 @@ const AUTOSAVE_MS = 500;
 
 /** The photo autosave currently targets, or null when none is loadable. */
 let currentPhotoId: string | null = null;
+
+/** The id of the most recent open, so a slow metadata parse can't clobber a newer photo. */
+let latestOpenedId: string | null = null;
 
 /** Opens a photo on the GPU, then loads or resets its edits. */
 export type OpenFile = (file: File) => Promise<void>;
@@ -62,7 +67,15 @@ async function persistRecord(file: File): Promise<void> {
  */
 export async function openPhotoWithPersistence(open: OpenFile, file: File): Promise<void> {
   const id = photoIdFor(file);
+  latestOpenedId = id;
   await open(file);
+
+  // Metadata is derived from the file, not an edit; parse it off the main flow.
+  // Guard against a superseded open overwriting a newer photo's metadata.
+  useMetadataStore.getState().setMetadata(null);
+  void readMetadata(file).then((metadata) => {
+    if (latestOpenedId === id) useMetadataStore.getState().setMetadata(metadata);
+  });
 
   const record = await getPhotoRecord(id);
   if (record) {

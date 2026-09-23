@@ -10,6 +10,7 @@ import { BasicPanel } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { MasksPanel } from '@/app/MasksPanel';
+import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
@@ -291,6 +292,7 @@ export function AppShell() {
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
+            <MetadataPanel />
             <GeometryControls />
             <BasicPanel renderer={renderer} />
             <CurveEditor />
