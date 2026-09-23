@@ -17,6 +17,7 @@ import {
   type LibraryPhoto,
   type LibrarySort,
 } from '@/store/libraryStore';
+import { useBatchExportStore } from '@/store/batchExportStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -161,6 +162,9 @@ export function LibraryGrid({ loader }: Props) {
   const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
   const setModule = useUiStore((state) => state.setModule);
+  const exportProgress = useBatchExportStore((state) => state.progress);
+  const runExport = useBatchExportStore((state) => state.run);
+  const cancelExport = useBatchExportStore((state) => state.cancel);
 
   useEffect(() => {
     void refresh();
@@ -230,6 +234,25 @@ export function LibraryGrid({ loader }: Props) {
           <span className={styles.panelNote} role="status">
             Importing… {progress.done} / {progress.total}
           </span>
+        )}
+        {exportProgress ? (
+          <span className={styles.importButtons}>
+            <span className={styles.panelNote} role="status">
+              Exporting… {exportProgress.done} / {exportProgress.total}
+            </span>
+            <button type="button" className={styles.geoButton} onClick={cancelExport}>
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.geoButton}
+            disabled={shown.length === 0}
+            onClick={() => runExport(shown.map((p) => p.id))}
+          >
+            Export {shown.length}…
+          </button>
         )}
       </div>
 
