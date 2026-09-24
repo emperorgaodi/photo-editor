@@ -278,6 +278,20 @@
   opacity: 0.7;
 }
 
+.formatBadge {
+  position: absolute;
+  bottom: var(--s-1);
+  left: var(--s-1);
+  padding: 0 var(--s-1);
+  border-radius: var(--s-1);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
 .stackBadge {
   position: absolute;
   top: var(--s-1);

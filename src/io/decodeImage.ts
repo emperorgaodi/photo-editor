@@ -6,8 +6,11 @@
  * outcome is a serializable {@link DecodeResult}, because exceptions do not
  * survive the trip back across a worker boundary.
  */
+import { decodeWithStrategy } from '@/io/decoders';
 import {
+  decodeStrategyFor,
   detectImageFormat,
+  formatLabel,
   FORMAT_SNIFF_BYTES,
   SUPPORTED_FORMAT_LABELS,
   type ImageFormat,
@@ -85,7 +88,10 @@ export class DecodeError extends Error {
 
 /** Platform functions the decoder needs, injected so tests can supply fakes. */
 export interface DecodeDeps {
-  createImageBitmap: (image: Blob, options: ImageBitmapOptions) => Promise<ImageBitmap>;
+  createImageBitmap: (
+    image: ImageBitmapSource,
+    options: ImageBitmapOptions,
+  ) => Promise<ImageBitmap>;
 }
 
 function failure(code: DecodeErrorCode, message: string): DecodeResult {
@@ -133,10 +139,26 @@ export async function decodeImage(
     return failure('unsupported-format', `Unsupported file type. Supported formats: ${supported}.`);
   }
 
+  const strategy = decodeStrategyFor(format);
   let bitmap: ImageBitmap;
   try {
-    bitmap = await deps.createImageBitmap(file, BITMAP_OPTIONS);
+    if (strategy === 'native') {
+      bitmap = await deps.createImageBitmap(file, BITMAP_OPTIONS);
+    } else {
+      const imageData = await decodeWithStrategy(strategy, file);
+      if (!imageData) {
+        return failure('decode-failed', `The ${formatLabel(format)} file has no decodable image.`);
+      }
+      bitmap = await deps.createImageBitmap(imageData, BITMAP_OPTIONS);
+    }
   } catch {
+    // HEIC and JPEG XL decode only where the browser supports them natively.
+    if (format === 'heic' || format === 'jxl') {
+      return failure(
+        'unsupported-format',
+        `${formatLabel(format)} is not supported by this browser.`,
+      );
+    }
     return failure('decode-failed', 'The image could not be decoded. The file may be corrupt.');
   }
 

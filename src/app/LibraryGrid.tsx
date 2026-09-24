@@ -132,6 +132,7 @@ function LibraryTile({
             ⧉ {stackSize}
           </span>
         ) : null}
+        {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
       </button>
       <div className={styles.libraryMeta}>
         <span className={styles.libraryName}>{photo.name}</span>

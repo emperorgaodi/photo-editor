@@ -20,6 +20,8 @@ export interface LibraryPhoto {
   blurScore?: number;
   /** Perceptual hash (M6) for near-duplicate stacking. */
   dHash?: string;
+  /** Detected format label (M6), e.g. 'TIFF', for the grid badge. */
+  format?: string;
 }
 
 /**
@@ -132,6 +134,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
         label: r.label,
         blurScore: r.blurScore,
         dHash: r.dHash,
+        format: r.format,
       })),
     });
   },

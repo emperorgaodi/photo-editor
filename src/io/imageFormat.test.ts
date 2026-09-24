@@ -2,7 +2,14 @@
 // These modules never touch the DOM, and Node's Blob/File follow the web spec
 // (jsdom's Blob lacks arrayBuffer()), so Node is the closer match to a worker.
 import { describe, expect, test } from 'vitest';
-import { detectImageFormat, FORMAT_SNIFF_BYTES, SUPPORTED_FORMAT_LABELS } from '@/io/imageFormat';
+import {
+  decodeStrategyFor,
+  detectFormatLabel,
+  detectImageFormat,
+  formatLabel,
+  FORMAT_SNIFF_BYTES,
+  SUPPORTED_FORMAT_LABELS,
+} from '@/io/imageFormat';
 
 /** A complete, valid 1×1 PNG — proves detection matches real file bytes. */
 const PNG_1X1 = Uint8Array.from(
@@ -35,9 +42,19 @@ describe('detectImageFormat', () => {
     expect(detectImageFormat(header)).toBeNull();
   });
 
-  test('rejects formats that are not supported yet', () => {
+  test('recognises the M6 formats by signature', () => {
+    expect(detectImageFormat(bytes(0x49, 0x49, 0x2a, 0x00))).toBe('tiff'); // little-endian
+    expect(detectImageFormat(bytes(0x4d, 0x4d, 0x00, 0x2a))).toBe('tiff'); // big-endian
+    expect(detectImageFormat(bytes(...ascii('8BPS')))).toBe('psd');
+    // HEIC: ISO-BMFF box, "ftyp" at offset 4, "heic" brand at offset 8.
+    expect(detectImageFormat(bytes(0, 0, 0, 0x18, ...ascii('ftypheic')))).toBe('heic');
+    expect(detectImageFormat(bytes(0xff, 0x0a))).toBe('jxl'); // codestream
+  });
+
+  test('rejects formats that are still not supported', () => {
     expect(detectImageFormat(bytes(...ascii('GIF89a')))).toBeNull();
-    expect(detectImageFormat(bytes(0x49, 0x49, 0x2a, 0x00))).toBeNull(); // TIFF, arrives in M6
+    // An ISO-BMFF file with a non-HEIF brand is not our HEIC.
+    expect(detectImageFormat(bytes(0, 0, 0, 0x18, ...ascii('ftypmp42')))).toBeNull();
   });
 
   test('rejects text disguised with an image extension', () => {
@@ -57,6 +74,33 @@ describe('format constants', () => {
   });
 
   test('lists every supported format for error messages', () => {
-    expect(SUPPORTED_FORMAT_LABELS).toEqual(['JPEG', 'PNG', 'WebP']);
+    expect(SUPPORTED_FORMAT_LABELS).toEqual([
+      'JPEG',
+      'PNG',
+      'WebP',
+      'TIFF',
+      'PSD',
+      'HEIC',
+      'JPEG XL',
+    ]);
+  });
+});
+
+describe('format helpers', () => {
+  test('formatLabel maps a format to its display name', () => {
+    expect(formatLabel('tiff')).toBe('TIFF');
+    expect(formatLabel('jxl')).toBe('JPEG XL');
+  });
+
+  test('decodeStrategyFor names the decode path', () => {
+    expect(decodeStrategyFor('jpeg')).toBe('native');
+    expect(decodeStrategyFor('tiff')).toBe('tiff');
+    expect(decodeStrategyFor('psd')).toBe('psd');
+    expect(decodeStrategyFor('heic')).toBe('native');
+  });
+
+  test('detectFormatLabel returns a label or null for the grid badge', () => {
+    expect(detectFormatLabel(bytes(...ascii('8BPS')))).toBe('PSD');
+    expect(detectFormatLabel(bytes(...ascii('nope')))).toBeNull();
   });
 });

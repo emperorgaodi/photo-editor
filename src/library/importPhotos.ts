@@ -13,6 +13,7 @@ import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
 import { getPhotoRecord, photoIdFor, putBlob, putPhotoRecord } from '@/library/db';
+import { detectFormatLabel, FORMAT_SNIFF_BYTES } from '@/io/imageFormat';
 
 /** Outcome of an import run. */
 export interface ImportResult {
@@ -26,7 +27,17 @@ export type ImportProgress = (done: number, total: number) => void;
 /** True for a file we will try to catalogue (an image by MIME type or extension). */
 function looksLikeImage(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
-  return /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif)$/i.test(file.name);
+  return /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif|jxl|psd)$/i.test(file.name);
+}
+
+/** Sniffs a file's format label from its leading bytes, or undefined if unknown. */
+async function sniffFormat(file: File): Promise<string | undefined> {
+  try {
+    const header = new Uint8Array(await file.slice(0, FORMAT_SNIFF_BYTES).arrayBuffer());
+    return detectFormatLabel(header) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The default edit state for a freshly imported photo. */
@@ -65,6 +76,7 @@ export async function importFiles(
       size: file.size,
       lastModified: file.lastModified,
       edits: defaultEdits(),
+      format: await sniffFormat(file),
       updatedAt: Date.now(),
     });
     imported++;

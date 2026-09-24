@@ -68,7 +68,8 @@ describe('decodeImage', () => {
     expect(result).toEqual({
       ok: false,
       code: 'unsupported-format',
-      message: 'Unsupported file type. Supported formats: JPEG, PNG, WebP.',
+      message:
+        'Unsupported file type. Supported formats: JPEG, PNG, WebP, TIFF, PSD, HEIC, JPEG XL.',
     });
     expect(deps.createImageBitmap).not.toHaveBeenCalled();
   });
