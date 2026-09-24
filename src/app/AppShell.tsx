@@ -16,6 +16,7 @@ import { RetouchPanel } from '@/app/RetouchPanel';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog } from '@/app/ExportDialog';
+import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
@@ -308,11 +309,7 @@ export function AppShell() {
         </>
       )}
 
-      {isFilmstripOpen && (
-        <footer className={styles.filmstrip} aria-label="Filmstrip">
-          <span>Imported photos appear here in M6.</span>
-        </footer>
-      )}
+      {isFilmstripOpen && <Filmstrip loader={photoLoader} />}
 
       {isExportOpen && renderer && hasImage && (
         <ExportDialog
