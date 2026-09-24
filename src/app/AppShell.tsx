@@ -27,6 +27,7 @@ import { isModKey } from '@/app/platform';
 import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { VersionsPopover } from '@/app/VersionsPopover';
+import { JobsPill } from '@/app/JobsPill';
 import { Viewport } from '@/app/Viewport';
 import { Histogram } from '@/ui/Histogram';
 import { outputSize } from '@/edits/geometry';
@@ -167,7 +168,8 @@ export function AppShell() {
         if (useViewStore.getState().image !== null && canCrop) useToolStore.getState().startCrop();
       } else if (key === 'o') {
         // Toggle the selected mask's on-canvas overlay.
-        if (useMaskUiStore.getState().selectedId !== null) useMaskUiStore.getState().toggleOverlay();
+        if (useMaskUiStore.getState().selectedId !== null)
+          useMaskUiStore.getState().toggleOverlay();
       } else if (key === 'h') {
         // Toggle retouch mode (place heal/clone spots on the canvas).
         if (useViewStore.getState().image !== null) {
@@ -224,6 +226,7 @@ export function AppShell() {
         <ModuleSwitch />
         <div className={styles.spacer} />
         <VersionsPopover />
+        <JobsPill />
         <button
           type="button"
           className={styles.textButton}

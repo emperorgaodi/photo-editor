@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { getAllPhotos, setPhotoAttributes, type PhotoAttributes } from '@/library/db';
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
+import { useJobStore } from '@/store/jobStore';
 
 /** A grid entry: enough to list, organise and open a photo without its blob. */
 export interface LibraryPhoto {
@@ -144,10 +145,19 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   setFilter: (patch) => set((state) => ({ filter: { ...state.filter, ...patch } })),
   importFiles: async (files) => {
     set({ progress: { done: 0, total: files.length } });
+    const jobs = useJobStore.getState();
+    const jobId = jobs.start({ kind: 'import', label: `Importing ${files.length} photos` });
     try {
-      const result = await runImport(files, (done, total) => set({ progress: { done, total } }));
+      const result = await runImport(files, (done, total) => {
+        set({ progress: { done, total } });
+        jobs.update(jobId, { progress: total > 0 ? done / total : 0 });
+      });
       await get().refresh();
+      jobs.finish(jobId, 'done');
       return result;
+    } catch (error) {
+      jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Import failed.');
+      throw error;
     } finally {
       set({ progress: null });
     }
