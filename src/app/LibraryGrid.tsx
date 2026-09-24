@@ -5,11 +5,12 @@
  * loupe view are follow-ups (fine until libraries get large). Draft copy pending
  * owner taste sign-off.
  */
-import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
+import { computeGridWindow } from '@/library/gridWindow';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import { groupDuplicates } from '@/library/imageAnalysis';
 import {
@@ -188,6 +189,32 @@ function LibraryTile({
   );
 }
 
+/** Tile widths the size slider offers (px column stride). */
+const TILE_WIDTHS = [140, 180, 220, 280, 340] as const;
+/** Fixed height reserved for a tile's name/rating/flag/label meta, px. */
+const META_HEIGHT = 100;
+
+/** Tracks a scroll element's scrollTop and client size (for virtualisation). */
+function useScrollMetrics(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [metrics, setMetrics] = useState({ scrollTop: 0, width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () =>
+      setMetrics({ scrollTop: el.scrollTop, width: el.clientWidth, height: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, [active]);
+  return { ref, metrics };
+}
+
 export function LibraryGrid({ loader }: Props) {
   const photos = useLibraryStore((state) => state.photos);
   const progress = useLibraryStore((state) => state.progress);
@@ -210,6 +237,23 @@ export function LibraryGrid({ loader }: Props) {
   };
 
   const shown = visiblePhotos(photos, filter, sort);
+
+  const [tileWidth, setTileWidth] = useState<number>(220);
+  const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
+  const columnWidth =
+    metrics.width > 0
+      ? metrics.width / Math.max(1, Math.floor(metrics.width / tileWidth))
+      : tileWidth;
+  const rowHeight = Math.round((columnWidth * 2) / 3) + META_HEIGHT;
+  const grid = computeGridWindow({
+    itemCount: shown.length,
+    containerWidth: metrics.width,
+    viewportHeight: metrics.height,
+    scrollTop: metrics.scrollTop,
+    tileWidth,
+    rowHeight,
+  });
+  const windowed = shown.slice(grid.startIndex, grid.endIndex);
 
   // Stack near-duplicates: badge the first tile of each group with its size (M6).
   // Full expand/collapse stacking is a follow-up (owner taste).
@@ -234,7 +278,7 @@ export function LibraryGrid({ loader }: Props) {
   }
 
   return (
-    <div className={styles.libraryScroll}>
+    <div className={styles.libraryPane}>
       <div className={styles.libraryBar}>
         <ImportButtons />
         <label className={styles.barControl}>
@@ -302,6 +346,18 @@ export function LibraryGrid({ loader }: Props) {
           />
           Hide blurry
         </label>
+        <label className={styles.barControl}>
+          Size
+          <input
+            type="range"
+            min={0}
+            max={TILE_WIDTHS.length - 1}
+            step={1}
+            value={Math.max(0, TILE_WIDTHS.indexOf(tileWidth as (typeof TILE_WIDTHS)[number]))}
+            onChange={(event) => setTileWidth(TILE_WIDTHS[Number(event.target.value)] ?? 220)}
+            aria-label="Thumbnail size"
+          />
+        </label>
         {progress && (
           <span className={styles.panelNote} role="status">
             Importing… {progress.done} / {progress.total}
@@ -328,21 +384,32 @@ export function LibraryGrid({ loader }: Props) {
         )}
       </div>
 
-      {shown.length === 0 ? (
-        <p className={styles.centerHint}>No photos match the filter.</p>
-      ) : (
-        <ul className={styles.libraryGrid} aria-label="Photo grid">
-          {shown.map((photo) => (
-            <li key={photo.id}>
-              <LibraryTile
-                photo={photo}
-                onOpen={() => openPhoto(photo.id)}
-                stackSize={stackSizes.get(photo.id)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={styles.gridViewport} ref={viewportRef}>
+        {shown.length === 0 ? (
+          <p className={styles.centerHint}>No photos match the filter.</p>
+        ) : (
+          <div style={{ paddingTop: grid.topPad, paddingBottom: grid.bottomPad }}>
+            <ul
+              className={styles.libraryGrid}
+              aria-label="Photo grid"
+              style={{
+                gridTemplateColumns: `repeat(${grid.columns}, 1fr)`,
+                gridAutoRows: `${rowHeight}px`,
+              }}
+            >
+              {windowed.map((photo) => (
+                <li key={photo.id}>
+                  <LibraryTile
+                    photo={photo}
+                    onOpen={() => openPhoto(photo.id)}
+                    stackSize={stackSizes.get(photo.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
