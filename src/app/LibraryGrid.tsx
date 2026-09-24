@@ -9,7 +9,9 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
+import { Loupe } from '@/app/Loupe';
 import type { PhotoLoader } from '@/app/photoLoader';
+import { isEditableTarget } from '@/app/viewInput';
 import { computeGridWindow } from '@/library/gridWindow';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import { groupDuplicates } from '@/library/imageAnalysis';
@@ -97,10 +99,12 @@ function StarRating({ rating, onRate }: { rating: number; onRate: (value: number
 function LibraryTile({
   photo,
   onOpen,
+  onLoupe,
   stackSize,
 }: {
   photo: LibraryPhoto;
   onOpen: () => void;
+  onLoupe: () => void;
   stackSize?: number;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
@@ -133,6 +137,15 @@ function LibraryTile({
           </span>
         ) : null}
         {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
+      </button>
+      <button
+        type="button"
+        className={styles.loupeButton}
+        aria-label={`View ${photo.name} in the loupe`}
+        title="View (E)"
+        onClick={onLoupe}
+      >
+        ⛶
       </button>
       <div className={styles.libraryMeta}>
         <span className={styles.libraryName}>{photo.name}</span>
@@ -238,6 +251,7 @@ export function LibraryGrid({ loader }: Props) {
   };
 
   const shown = visiblePhotos(photos, filter, sort);
+  const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
 
   const [tileWidth, setTileWidth] = useState<number>(220);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
@@ -255,6 +269,19 @@ export function LibraryGrid({ loader }: Props) {
     rowHeight,
   });
   const windowed = shown.slice(grid.startIndex, grid.endIndex);
+
+  // Loupe: `E` opens the first visible photo; per-tile buttons open a specific one.
+  const loupeStart = grid.startIndex;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'e' || isEditableTarget(event.target)) return;
+      if (loupeIndex !== null || shown.length === 0) return; // loupe owns its own keys
+      event.preventDefault();
+      setLoupeIndex(loupeStart);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [loupeIndex, shown.length, loupeStart]);
 
   // Stack near-duplicates: badge the first tile of each group with its size (M6).
   // Full expand/collapse stacking is a follow-up (owner taste).
@@ -398,11 +425,12 @@ export function LibraryGrid({ loader }: Props) {
                 gridAutoRows: `${rowHeight}px`,
               }}
             >
-              {windowed.map((photo) => (
+              {windowed.map((photo, localIndex) => (
                 <li key={photo.id}>
                   <LibraryTile
                     photo={photo}
                     onOpen={() => openPhoto(photo.id)}
+                    onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
                     stackSize={stackSizes.get(photo.id)}
                   />
                 </li>
@@ -411,6 +439,19 @@ export function LibraryGrid({ loader }: Props) {
           </div>
         )}
       </div>
+
+      {loupeIndex !== null && shown[loupeIndex] && (
+        <Loupe
+          photos={shown}
+          index={loupeIndex}
+          onIndex={setLoupeIndex}
+          onClose={() => setLoupeIndex(null)}
+          onOpenDevelop={(id) => {
+            setLoupeIndex(null);
+            openPhoto(id);
+          }}
+        />
+      )}
     </div>
   );
 }
