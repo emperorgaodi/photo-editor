@@ -5,13 +5,15 @@
  * loupe view are follow-ups (fine until libraries get large). Draft copy pending
  * owner taste sign-off.
  */
-import { useEffect, useRef, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
+import { groupDuplicates } from '@/library/imageAnalysis';
 import {
+  DUPLICATE_MAX_DISTANCE,
   PHOTO_LABELS,
   useLibraryStore,
   visiblePhotos,
@@ -91,7 +93,15 @@ function StarRating({ rating, onRate }: { rating: number; onRate: (value: number
 }
 
 /** One grid tile: thumbnail (opens on click) plus name, rating and flag controls. */
-function LibraryTile({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => void }) {
+function LibraryTile({
+  photo,
+  onOpen,
+  stackSize,
+}: {
+  photo: LibraryPhoto;
+  onOpen: () => void;
+  stackSize?: number;
+}) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
   const setAttributes = useLibraryStore((state) => state.setAttributes);
@@ -116,6 +126,11 @@ function LibraryTile({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => voi
         ) : (
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}
+        {stackSize && stackSize > 1 ? (
+          <span className={styles.stackBadge} title={`${stackSize} similar photos`}>
+            ⧉ {stackSize}
+          </span>
+        ) : null}
       </button>
       <div className={styles.libraryMeta}>
         <span className={styles.libraryName}>{photo.name}</span>
@@ -194,6 +209,21 @@ export function LibraryGrid({ loader }: Props) {
     void openStoredPhoto((file) => loader.open(file), id).then(() => setModule('develop'));
   };
 
+  const shown = visiblePhotos(photos, filter, sort);
+
+  // Stack near-duplicates: badge the first tile of each group with its size (M6).
+  // Full expand/collapse stacking is a follow-up (owner taste).
+  const stackSizes = useMemo(() => {
+    const groups = groupDuplicates(shown, DUPLICATE_MAX_DISTANCE);
+    const order = new Map(shown.map((p, i) => [p.id, i]));
+    const sizes = new Map<string, number>();
+    for (const group of groups) {
+      const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
+      sizes.set(lead, group.length);
+    }
+    return sizes;
+  }, [shown]);
+
   if (photos.length === 0 && !progress) {
     return (
       <div className={styles.libraryEmpty}>
@@ -202,8 +232,6 @@ export function LibraryGrid({ loader }: Props) {
       </div>
     );
   }
-
-  const shown = visiblePhotos(photos, filter, sort);
 
   return (
     <div className={styles.libraryScroll}>
@@ -266,6 +294,14 @@ export function LibraryGrid({ loader }: Props) {
             ))}
           </select>
         </label>
+        <label className={styles.barControl}>
+          <input
+            type="checkbox"
+            checked={filter.hideBlurry ?? false}
+            onChange={(event) => setFilter({ hideBlurry: event.target.checked })}
+          />
+          Hide blurry
+        </label>
         {progress && (
           <span className={styles.panelNote} role="status">
             Importing… {progress.done} / {progress.total}
@@ -298,7 +334,11 @@ export function LibraryGrid({ loader }: Props) {
         <ul className={styles.libraryGrid} aria-label="Photo grid">
           {shown.map((photo) => (
             <li key={photo.id}>
-              <LibraryTile photo={photo} onOpen={() => openPhoto(photo.id)} />
+              <LibraryTile
+                photo={photo}
+                onOpen={() => openPhoto(photo.id)}
+                stackSize={stackSizes.get(photo.id)}
+              />
             </li>
           ))}
         </ul>

@@ -52,4 +52,19 @@ describe('visiblePhotos', () => {
       visiblePhotos(photos, { minRating: 0, flag: 'all', label: 'none' }, 'name').map((p) => p.id),
     ).toEqual(['b', 'c']);
   });
+
+  it('hides blurry photos below the threshold, keeping unscored ones', () => {
+    const scored: LibraryPhoto[] = [
+      { id: 'sharp', name: 's.png', updatedAt: 3, blurScore: 100 },
+      { id: 'blurry', name: 'b.png', updatedAt: 2, blurScore: 10 },
+      { id: 'unscored', name: 'u.png', updatedAt: 1 },
+    ];
+    expect(
+      visiblePhotos(
+        scored,
+        { minRating: 0, flag: 'all', label: 'all', hideBlurry: true, blurThreshold: 40 },
+        'newest',
+      ).map((p) => p.id),
+    ).toEqual(['sharp', 'unscored']);
+  });
 });

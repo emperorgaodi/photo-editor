@@ -15,7 +15,20 @@ export interface LibraryPhoto {
   rating?: number;
   flag?: 'pick' | 'reject';
   label?: string;
+  /** Blur score (M6); lower = blurrier. Absent until the thumbnail is analysed. */
+  blurScore?: number;
+  /** Perceptual hash (M6) for near-duplicate stacking. */
+  dHash?: string;
 }
+
+/**
+ * Below this blur score a photo counts as blurry (variance of Laplacian on the
+ * 320px thumbnail). An approximate default; the grid exposes it as a slider.
+ */
+export const DEFAULT_BLUR_THRESHOLD = 40;
+
+/** Max dHash Hamming distance for two photos to stack as near-duplicates (M6). */
+export const DUPLICATE_MAX_DISTANCE = 6;
 
 /** The colour labels a photo can carry, with their swatch colours. */
 export const PHOTO_LABELS: ReadonlyArray<{ name: string; color: string }> = [
@@ -37,6 +50,10 @@ export interface LibraryFilter {
   flag: 'all' | 'pick' | 'reject';
   /** Restrict to a colour label, 'none' (unlabelled), or 'all'. */
   label: string;
+  /** Hide photos whose blur score is below `blurThreshold` (M6). */
+  hideBlurry?: boolean;
+  /** Blur-score cutoff for `hideBlurry` (defaults to `DEFAULT_BLUR_THRESHOLD`). */
+  blurThreshold?: number;
 }
 
 /** Applies the filter then the sort to `photos`, returning a new array (pure). */
@@ -50,6 +67,13 @@ export function visiblePhotos(
     if (filter.flag !== 'all' && p.flag !== filter.flag) return false;
     if (filter.label === 'none' && p.label) return false;
     if (filter.label !== 'all' && filter.label !== 'none' && p.label !== filter.label) return false;
+    // Only hide photos we have actually scored (absent = not analysed yet).
+    if (
+      filter.hideBlurry &&
+      p.blurScore !== undefined &&
+      p.blurScore < (filter.blurThreshold ?? DEFAULT_BLUR_THRESHOLD)
+    )
+      return false;
     return true;
   });
   const sorted = [...filtered];
@@ -88,7 +112,13 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   photos: [],
   progress: null,
   sort: 'newest',
-  filter: { minRating: 0, flag: 'all', label: 'all' },
+  filter: {
+    minRating: 0,
+    flag: 'all',
+    label: 'all',
+    hideBlurry: false,
+    blurThreshold: DEFAULT_BLUR_THRESHOLD,
+  },
   refresh: async () => {
     const records = await getAllPhotos();
     set({
@@ -99,6 +129,8 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
         rating: r.rating,
         flag: r.flag,
         label: r.label,
+        blurScore: r.blurScore,
+        dHash: r.dHash,
       })),
     });
   },
