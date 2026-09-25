@@ -11,23 +11,48 @@ import { dHash, toGrayscale, varianceOfLaplacian } from '@/library/imageAnalysis
 /** Long-edge size of a generated thumbnail, in CSS-ish px (retina-friendly). */
 export const THUMBNAIL_LONG_EDGE = 320;
 
+/** Long-edge size of the loupe preview: big enough to inspect, small to cache. */
+export const PREVIEW_LONG_EDGE = 1024;
+
 /** JPEG quality for cached thumbnails. */
 const THUMBNAIL_QUALITY = 0.82;
+
+/** JPEG quality for the larger loupe preview. */
+const PREVIEW_QUALITY = 0.88;
 
 /** The cache key for a photo's thumbnail. */
 function thumbKey(id: string): string {
   return `thumb:${id}`;
 }
 
+/** The cache key for a photo's loupe preview. */
+function previewKey(id: string): string {
+  return `preview:${id}`;
+}
+
 /** Encodes a canvas to a JPEG blob, rejecting if the browser returns none. */
-function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Thumbnail encoding failed.'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error('Image encoding failed.'))),
       'image/jpeg',
-      THUMBNAIL_QUALITY,
+      quality,
     );
   });
+}
+
+/** Draws `bitmap` scaled to fit `longEdge` onto a fresh canvas (never upscales). */
+function scaleToCanvas(bitmap: ImageBitmap, longEdge: number): HTMLCanvasElement {
+  const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No 2D context for image scaling.');
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  return canvas;
 }
 
 /** A generated thumbnail plus the pixels used to analyse it (blur/dHash). */
@@ -38,17 +63,11 @@ interface GeneratedThumbnail {
 
 /** Renders `bitmap` scaled to fit the long-edge target and reads its pixels. */
 async function encodeThumbnail(bitmap: ImageBitmap): Promise<GeneratedThumbnail> {
-  const scale = Math.min(1, THUMBNAIL_LONG_EDGE / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  const canvas = scaleToCanvas(bitmap, THUMBNAIL_LONG_EDGE);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('No 2D context for thumbnail.');
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const blob = await canvasToBlob(canvas);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const blob = await canvasToBlob(canvas, THUMBNAIL_QUALITY);
   return { blob, imageData };
 }
 
@@ -92,6 +111,34 @@ export async function getThumbnail(id: string): Promise<Blob | null> {
     const { blob, imageData } = await encodeThumbnail(bitmap);
     await putBlob(thumbKey(id), blob);
     await analyzeAndStore(id, imageData);
+    return blob;
+  } finally {
+    bitmap.close();
+  }
+}
+
+/**
+ * Returns the cached ~1024px loupe preview for `id`, generating and caching it
+ * from the stored original the first time. Keeps the loupe off the full-size
+ * original (which can be tens of MB). Returns `null` if the original is missing
+ * or cannot be decoded, so the loupe can fall back or show nothing.
+ */
+export async function getPreview(id: string): Promise<Blob | null> {
+  const cached = await getBlob(previewKey(id));
+  if (cached) return cached;
+
+  const source = await getBlob(id);
+  if (!source) return null;
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(source);
+  } catch {
+    return null; // unsupported/corrupt file — no preview
+  }
+  try {
+    const blob = await canvasToBlob(scaleToCanvas(bitmap, PREVIEW_LONG_EDGE), PREVIEW_QUALITY);
+    await putBlob(previewKey(id), blob);
     return blob;
   } finally {
     bitmap.close();

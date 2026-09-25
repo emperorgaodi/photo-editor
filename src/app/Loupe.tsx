@@ -4,14 +4,13 @@
  * and steps through the visible photos with the arrow keys. `Esc`/`E` closes;
  * a button opens the current photo in Develop. Draft copy pending owner taste.
  *
- * ponytail: loads the original blob straight into an <img> (the browser
- * downscales it) rather than caching a dedicated 1024px preview — upgrade to a
- * cached preview only if opening large originals feels slow.
+ * Shows a cached ~1024px preview (generated once, reused) rather than the
+ * full-size original, so opening large files stays cheap.
  */
 import { useEffect, useState } from 'react';
 
 import styles from '@/app/AppShell.module.css';
-import { getBlob } from '@/library/db';
+import { getPreview } from '@/library/thumbnails';
 import type { LibraryPhoto } from '@/store/libraryStore';
 
 interface Props {
@@ -26,12 +25,12 @@ export function Loupe({ photos, index, onIndex, onClose, onOpenDevelop }: Props)
   const photo = photos[index];
   const [url, setUrl] = useState<string | null>(null);
 
-  // Load the current original as an object URL, revoking the previous one.
+  // Load the cached preview as an object URL, revoking the previous one.
   useEffect(() => {
     if (!photo) return;
     let revoked = false;
     let objectUrl: string | null = null;
-    void getBlob(photo.id).then((blob) => {
+    void getPreview(photo.id).then((blob) => {
       if (revoked || !blob) return;
       objectUrl = URL.createObjectURL(blob);
       setUrl(objectUrl);
