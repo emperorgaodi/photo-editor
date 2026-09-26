@@ -4,7 +4,12 @@
  * three sort orders, independent of IndexedDB.
  */
 import { describe, expect, it } from 'vitest';
-import { visiblePhotos, type LibraryPhoto } from '@/store/libraryStore';
+import {
+  isReviewed,
+  nextUnreviewedIndex,
+  visiblePhotos,
+  type LibraryPhoto,
+} from '@/store/libraryStore';
 
 const photos: LibraryPhoto[] = [
   { id: 'a', name: 'banana.png', updatedAt: 30, rating: 2, flag: 'pick', label: 'red' },
@@ -66,5 +71,26 @@ describe('visiblePhotos', () => {
         'newest',
       ).map((p) => p.id),
     ).toEqual(['sharp', 'unscored']);
+  });
+});
+
+describe('cull review helpers', () => {
+  it('treats a flag or any rating as reviewed', () => {
+    expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0 })).toBe(false);
+    expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, rating: 0 })).toBe(false);
+    expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, rating: 3 })).toBe(true);
+    expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, flag: 'reject' })).toBe(true);
+  });
+
+  it('finds the next unreviewed photo after an index, or -1', () => {
+    const photos: LibraryPhoto[] = [
+      { id: 'a', name: 'a', updatedAt: 0, rating: 4 },
+      { id: 'b', name: 'b', updatedAt: 0 }, // unreviewed
+      { id: 'c', name: 'c', updatedAt: 0, flag: 'pick' },
+      { id: 'd', name: 'd', updatedAt: 0 }, // unreviewed
+    ];
+    expect(nextUnreviewedIndex(photos, -1)).toBe(1);
+    expect(nextUnreviewedIndex(photos, 1)).toBe(3);
+    expect(nextUnreviewedIndex(photos, 3)).toBe(-1);
   });
 });

@@ -59,6 +59,23 @@ export interface LibraryFilter {
   blurThreshold?: number;
 }
 
+/** A photo counts as "reviewed" for culling once it has a flag or any rating. */
+export function isReviewed(photo: LibraryPhoto): boolean {
+  return photo.flag !== undefined || (photo.rating ?? 0) > 0;
+}
+
+/**
+ * The index of the next unreviewed photo after `from` (exclusive), for the cull
+ * workflow's "jump to next to review". Returns -1 when none remain. Does not wrap.
+ */
+export function nextUnreviewedIndex(photos: readonly LibraryPhoto[], from: number): number {
+  for (let i = from + 1; i < photos.length; i++) {
+    const photo = photos[i];
+    if (photo && !isReviewed(photo)) return i;
+  }
+  return -1;
+}
+
 /** Applies the filter then the sort to `photos`, returning a new array (pure). */
 export function visiblePhotos(
   photos: readonly LibraryPhoto[],
