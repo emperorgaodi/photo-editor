@@ -16,6 +16,7 @@ describe('toEditState', () => {
       curve,
       locals: [],
       retouch: [],
+      patches: [],
     });
   });
 
@@ -23,7 +24,14 @@ describe('toEditState', () => {
     const migrated = migrate({
       version: 1,
       retouch: [
-        { id: 'a', kind: 'clone', dst: { x: 0.3, y: 0.4, r: 5 }, src: { x: 0.6, y: 0.4 }, feather: 2, opacity: -1 },
+        {
+          id: 'a',
+          kind: 'clone',
+          dst: { x: 0.3, y: 0.4, r: 5 },
+          src: { x: 0.6, y: 0.4 },
+          feather: 2,
+          opacity: -1,
+        },
         'nonsense',
         { kind: 'bogus', dst: {}, src: {} },
       ],
@@ -64,7 +72,14 @@ describe('toEditState', () => {
         {
           id: 'a',
           invert: true,
-          mask: { kind: 'radial', center: { x: 0.5, y: 0.5 }, radiusX: 0.3, radiusY: 0.3, rotation: 0, feather: 0.5 },
+          mask: {
+            kind: 'radial',
+            center: { x: 0.5, y: 0.5 },
+            radiusX: 0.3,
+            radiusY: 0.3,
+            rotation: 0,
+            feather: 0.5,
+          },
           params: { exposure: 99, bogus: 1 }, // exposure clamps to 5, bogus dropped
         },
         { id: 'b', mask: { kind: 'nope' }, params: {} }, // unknown mask → dropped
@@ -84,7 +99,11 @@ describe('toEditState', () => {
       { x: 1, y: 0.9 },
     ];
     // Pre-per-channel builds stored `curve` as a plain point array.
-    const stored = { version: CURRENT_VERSION, global: createDefaultEdits(false), curve: legacyArray };
+    const stored = {
+      version: CURRENT_VERSION,
+      global: createDefaultEdits(false),
+      curve: legacyArray,
+    };
     const restored = migrate(stored);
     expect(restored.curve.master).toEqual(legacyArray);
     expect(restored.curve.red).toEqual(defaultChannelCurves().red);

@@ -25,10 +25,7 @@ export class CurveLut {
    * Returns the LUT texture for `points`, rebuilding it only when they change.
    * The curve value is written to every channel so the shader can read `.r`.
    */
-  ensure(
-    curves: ChannelCurves,
-    parametric: ParametricCurve = IDENTITY_PARAMETRIC,
-  ): WebGLTexture {
+  ensure(curves: ChannelCurves, parametric: ParametricCurve = IDENTITY_PARAMETRIC): WebGLTexture {
     const key = JSON.stringify([curves, parametric]);
     if (this.texture && key === this.key) return this.texture;
 

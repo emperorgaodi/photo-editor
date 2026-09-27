@@ -159,12 +159,7 @@ export function luminanceCoverage(mask: LuminanceMask, lum: number): number {
 }
 
 /** Coverage (0..1) of a colour-range mask for a linear-RGB pixel. */
-export function colorRangeCoverage(
-  mask: ColorRangeMask,
-  r: number,
-  g: number,
-  b: number,
-): number {
+export function colorRangeCoverage(mask: ColorRangeMask, r: number, g: number, b: number): number {
   const [cr, cg, cb] = mask.color;
   const d = Math.hypot(r - cr, g - cg, b - cb);
   const f = Math.max(1e-4, clamp01(mask.feather));

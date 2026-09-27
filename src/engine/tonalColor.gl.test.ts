@@ -15,7 +15,11 @@ type Rgb = [number, number, number];
 afterEach(releaseTestResources);
 
 /** Runs `choose(passes)` on a solid colour and returns the resulting RGB. */
-function run(rgb: Rgb, choose: (passes: ReturnType<typeof createStandardPasses>) => Pass, uniforms: Uniforms): Rgb {
+function run(
+  rgb: Rgb,
+  choose: (passes: ReturnType<typeof createStandardPasses>) => Pass,
+  uniforms: Uniforms,
+): Rgb {
   const { gl } = createTestContext(1, 1);
   const passes = createStandardPasses(gl);
   onCleanup(() => passes.dispose());
@@ -37,7 +41,10 @@ const spread = (c: Rgb): number => Math.max(...c) - Math.min(...c);
 describe('whites/blacks pass', () => {
   test('is identity at 0/0', () => {
     for (const v of [0.05, 0.18, 0.6]) {
-      expect(run(grey(v), (p) => p.whitesBlacks, { u_whites: 0, u_blacks: 0 })[0]).toBeCloseTo(v, 3);
+      expect(run(grey(v), (p) => p.whitesBlacks, { u_whites: 0, u_blacks: 0 })[0]).toBeCloseTo(
+        v,
+        3,
+      );
     }
   });
 
@@ -49,9 +56,9 @@ describe('whites/blacks pass', () => {
   });
 
   test('blacks lift the darkest tones', () => {
-    expect(run(grey(0.05), (p) => p.whitesBlacks, { u_whites: 0, u_blacks: 100 })[0]).toBeGreaterThan(
-      0.05,
-    );
+    expect(
+      run(grey(0.05), (p) => p.whitesBlacks, { u_whites: 0, u_blacks: 100 })[0],
+    ).toBeGreaterThan(0.05);
   });
 });
 
@@ -64,7 +71,10 @@ describe('vibrance/saturation pass', () => {
   });
 
   test('saturation -100 collapses to greyscale luminance', () => {
-    const [r, g, b] = run(color, (p) => p.vibranceSaturation, { u_vibrance: 0, u_saturation: -100 });
+    const [r, g, b] = run(color, (p) => p.vibranceSaturation, {
+      u_vibrance: 0,
+      u_saturation: -100,
+    });
     const lum = color[0] * LUMA[0] + color[1] * LUMA[1] + color[2] * LUMA[2];
     expect(r).toBeCloseTo(lum, 3);
     expect(g).toBeCloseTo(lum, 3);

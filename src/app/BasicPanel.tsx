@@ -38,21 +38,21 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
             <WhiteBalanceControls fields={group.fields} renderer={renderer} />
           ) : (
             group.fields.map((field) => {
-            const range = EDIT_RANGES[field.key];
-            return (
-              <Slider
-                key={field.key}
-                label={field.label}
-                value={params[field.key]}
-                min={range.min}
-                max={range.max}
-                step={range.step}
-                defaultValue={range.default}
-                format={field.format}
-                onChange={(value) => setParam(field.key, value)}
-                onCommit={(value) => commit(`${field.label} ${field.format(value)}`, field.key)}
-              />
-            );
+              const range = EDIT_RANGES[field.key];
+              return (
+                <Slider
+                  key={field.key}
+                  label={field.label}
+                  value={params[field.key]}
+                  min={range.min}
+                  max={range.max}
+                  step={range.step}
+                  defaultValue={range.default}
+                  format={field.format}
+                  onChange={(value) => setParam(field.key, value)}
+                  onCommit={(value) => commit(`${field.label} ${field.format(value)}`, field.key)}
+                />
+              );
             })
           )}
         </section>

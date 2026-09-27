@@ -85,17 +85,10 @@ export function GeometryControls() {
           Reset
         </button>
       </div>
-      <button
-        type="button"
-        className={styles.textButton}
-        onClick={startCrop}
-        disabled={!canCrop}
-      >
+      <button type="button" className={styles.textButton} onClick={startCrop} disabled={!canCrop}>
         Crop… (R)
       </button>
-      {!canCrop && (
-        <p className={styles.panelNote}>Reset the rotation to crop.</p>
-      )}
+      {!canCrop && <p className={styles.panelNote}>Reset the rotation to crop.</p>}
     </section>
   );
 }

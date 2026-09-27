@@ -10,6 +10,8 @@ import type { Renderer } from '@/engine/renderer';
 import type { Size } from '@/engine/view';
 import { DecodeError } from '@/io/decodeImage';
 import type { Decoder } from '@/io/decoder';
+import type { RasterPatch } from '@/edits/patch';
+import { composeSource, prunePatchCache } from '@/app/patchCompositor';
 
 /** The part of the renderer the loader uses. */
 export type PhotoRenderer = Pick<Renderer, 'setImage' | 'capabilities'>;
@@ -54,6 +56,12 @@ export class PhotoLoader {
   private inFlight: AbortController | null = null;
   private generation = 0;
   private opened = 0;
+  /** The GPU-fitted, UNpatched base bitmap, kept so patches can be re-composited. */
+  private base: ImageBitmap | null = null;
+  /** Content-aware-fill patches currently baked onto the shown source. */
+  private patches: readonly RasterPatch[] = [];
+  /** Bumped per compose so the renderer re-converts the source. */
+  private patchGeneration = 0;
 
   constructor(private readonly deps: PhotoLoaderDeps) {}
 
@@ -78,7 +86,57 @@ export class PhotoLoader {
    */
   async open(file: File): Promise<void> {
     this.opened += 1;
+    // A new photo starts unpatched; the caller applies its stored patches via
+    // `setPatches` once the edits load.
+    this.patches = [];
     await this.load(file, `photo-${this.opened}`);
+  }
+
+  /**
+   * Bakes `patches` (content-aware fill) onto the current base and re-uploads, so
+   * export and the histogram — which read the renderer's source — include them.
+   * No-op until a photo is loaded; the newest call wins if several race.
+   */
+  readonly setPatches = async (patches: readonly RasterPatch[]): Promise<void> => {
+    this.patches = patches;
+    prunePatchCache(patches.map((p) => p.id));
+    const base = this.base;
+    const renderer = this.renderer;
+    const current = this.current;
+    if (!base || !renderer || !current) return;
+    const generation = ++this.patchGeneration;
+    const composited = await composeSource(base, patches);
+    if (generation !== this.patchGeneration) {
+      if (composited !== base) composited.close();
+      return;
+    }
+    try {
+      renderer.setImage(`${current.key}#p${generation}`, composited);
+    } finally {
+      if (composited !== base) composited.close();
+    }
+  };
+
+  /**
+   * The current source pixels (base with patches baked in) as ImageData, for
+   * content-aware fill to sample and inpaint. Null until a photo is loaded.
+   */
+  async getSourcePixels(): Promise<ImageData | null> {
+    const base = this.base;
+    if (!base) return null;
+    // Compose base + existing patches so successive fills stack correctly.
+    const composited = await composeSource(base, this.patches);
+    const canvas = document.createElement('canvas');
+    canvas.width = composited.width;
+    canvas.height = composited.height;
+    const ctx = canvas.getContext('2d');
+    try {
+      if (!ctx) return null;
+      ctx.drawImage(composited, 0, 0);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } finally {
+      if (composited !== base) composited.close();
+    }
   }
 
   /** Cancels any load and shuts the decoder down. A later `open` starts a new one. */
@@ -87,6 +145,8 @@ export class PhotoLoader {
     this.inFlight = null;
     this.decoder?.dispose();
     this.decoder = null;
+    this.base?.close();
+    this.base = null;
   }
 
   private async load(file: File, key: string): Promise<void> {
@@ -97,20 +157,25 @@ export class PhotoLoader {
     this.decoder ??= this.deps.createDecoder();
 
     const { bitmap: decoded } = await this.decoder.decode(file, controller.signal);
-    let bitmap = decoded;
+    const fitted = await this.fitToGpu(decoded);
+    // Bake any current patches onto the base before upload (fill parity for export).
+    const composited = await composeSource(fitted, this.patches);
     try {
-      bitmap = await this.fitToGpu(decoded);
       if (generation !== this.generation) {
         throw new DecodeError('aborted', file.name, 'A newer photo was opened.');
       }
       // Upload first: if the GPU rejects it, the previous photo stays current.
-      this.renderer?.setImage(key, bitmap);
+      this.renderer?.setImage(key, composited);
       this.current = { file, key };
-      this.deps.onImageSize({ width: bitmap.width, height: bitmap.height });
+      // Retain the unpatched base so patches can be re-composited later.
+      if (this.base && this.base !== fitted) this.base.close();
+      this.base = fitted;
+      this.deps.onImageSize({ width: composited.width, height: composited.height });
     } finally {
-      // The GPU now holds its own copy; the File is enough to reload later.
-      bitmap.close();
-      decoded.close();
+      // The GPU holds its own copy; keep only the retained base for re-composites.
+      if (composited !== fitted) composited.close();
+      if (decoded !== fitted) decoded.close();
+      if (this.base !== fitted) fitted.close(); // not retained (e.g. superseded)
       if (this.inFlight === controller) this.inFlight = null;
     }
   }

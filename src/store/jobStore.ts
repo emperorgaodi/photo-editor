@@ -9,7 +9,7 @@
 import { create } from 'zustand';
 
 /** What a job is doing (for the pill label/grouping). */
-export type JobKind = 'import' | 'thumbnail' | 'export' | 'ai';
+export type JobKind = 'import' | 'thumbnail' | 'export' | 'ai' | 'fill';
 
 /** A job's lifecycle state. */
 export type JobStatus = 'running' | 'done' | 'error' | 'cancelled';

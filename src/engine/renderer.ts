@@ -387,7 +387,16 @@ function detailStepsFor(
 }
 
 /** Band order matching the CENTER array in hsl.frag (red → magenta). */
-const HSL_BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'] as const;
+const HSL_BANDS = [
+  'Red',
+  'Orange',
+  'Yellow',
+  'Green',
+  'Aqua',
+  'Blue',
+  'Purple',
+  'Magenta',
+] as const;
 
 /**
  * The per-band HSL step (OKLCH, ADR-002), or `null` when every band's hue,
@@ -444,9 +453,7 @@ function lut3dStepFor(resources: GpuResources, lut: CubeLut | null | undefined):
         u_domainMax: lut.domainMax,
         u_size: lut.size,
       },
-      extraTextures: [
-        { name: 'u_lut', texture, unit: 1, target: resources.context.gl.TEXTURE_3D },
-      ],
+      extraTextures: [{ name: 'u_lut', texture, unit: 1, target: resources.context.gl.TEXTURE_3D }],
     },
   ];
 }
@@ -512,9 +519,12 @@ function renderMaskInto(
       data,
       filter: 'nearest',
     });
-    resources.passes.maskBrush.run(dummyInput, target, { u_dabCount: count, u_feather: mask.feather }, [
-      { name: 'u_dabs', texture: dabTex, unit: 1 },
-    ]);
+    resources.passes.maskBrush.run(
+      dummyInput,
+      target,
+      { u_dabCount: count, u_feather: mask.feather },
+      [{ name: 'u_dabs', texture: dabTex, unit: 1 }],
+    );
     gl.deleteTexture(dabTex);
   } else if (mask.kind === 'luminance') {
     // Reads the source luminance (`dummyInput` is the source here).
@@ -870,7 +880,13 @@ export class Renderer {
     const options: RenderOptions = { edits, geometry, curve, lut, locals, retouch };
     try {
       if (hasLocals(options)) {
-        const edited = composeEdited(resources, source, { width, height }, options, this.conversions);
+        const edited = composeEdited(
+          resources,
+          source,
+          { width, height },
+          options,
+          this.conversions,
+        );
         try {
           resources.passes.linearToSrgb.run(edited.texture, target, {
             u_ditherAmount: 0,

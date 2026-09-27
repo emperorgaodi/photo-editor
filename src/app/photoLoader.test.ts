@@ -62,7 +62,9 @@ describe('PhotoLoader', () => {
 
     expect(renderer?.setImage).toHaveBeenCalledWith('photo-1', bitmap);
     expect(onImageSize).toHaveBeenCalledWith({ width: 60, height: 40 });
-    expect(bitmap.close).toHaveBeenCalled();
+    // The fitted base is now retained so content-aware-fill patches can be
+    // re-composited onto it; it is freed on the next load or on dispose.
+    expect(bitmap.close).not.toHaveBeenCalled();
   });
 
   test('creates the decoder only when the first photo is opened', async () => {
@@ -122,7 +124,8 @@ describe('PhotoLoader', () => {
     expect(resizeBitmap).toHaveBeenCalledWith(original, { width: 4096, height: 2730 });
     expect(renderer.setImage).toHaveBeenCalledWith('photo-1', resized);
     expect(original.close).toHaveBeenCalled();
-    expect(resized.close).toHaveBeenCalled();
+    // The resized bitmap is the retained base now, so it is not freed here.
+    expect(resized.close).not.toHaveBeenCalled();
   });
 
   test('a newly attached renderer is given the current photo again', async () => {

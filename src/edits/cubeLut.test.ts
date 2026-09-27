@@ -34,7 +34,9 @@ describe('parseCubeLut', () => {
   });
 
   it('reads custom DOMAIN_MIN/MAX', () => {
-    const lut = parseCubeLut(`LUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 2 2 2\n${'0 0 0\n'.repeat(8)}`);
+    const lut = parseCubeLut(
+      `LUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 2 2 2\n${'0 0 0\n'.repeat(8)}`,
+    );
     expect(lut.domainMax).toEqual([2, 2, 2]);
   });
 

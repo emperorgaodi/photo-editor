@@ -108,7 +108,12 @@ describe('luminanceCoverage', () => {
 });
 
 describe('colorRangeCoverage', () => {
-  const mask: ColorRangeMask = { kind: 'colorRange', color: [0.5, 0.2, 0.2], tolerance: 0.1, feather: 0.1 };
+  const mask: ColorRangeMask = {
+    kind: 'colorRange',
+    color: [0.5, 0.2, 0.2],
+    tolerance: 0.1,
+    feather: 0.1,
+  };
 
   it('is 1 at the target colour and 0 for a distant colour', () => {
     expect(colorRangeCoverage(mask, 0.5, 0.2, 0.2)).toBeCloseTo(1, 5);

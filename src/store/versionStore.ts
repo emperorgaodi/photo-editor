@@ -32,10 +32,10 @@ export const useVersionStore = create<VersionState>()((set, get) => ({
   create: (name) => {
     const { photoId, versions } = get();
     if (!photoId) return;
-    const { params, geometry, curve, locals, retouch } = useEditStore.getState();
+    const { params, geometry, curve, locals, retouch, patches } = useEditStore.getState();
     const next = [
       ...versions,
-      makeVersion(name, toEditState(params, geometry, curve, locals, retouch)),
+      makeVersion(name, toEditState(params, geometry, curve, locals, retouch, patches)),
     ];
     set({ versions: next });
     void saveVersions(photoId, next);
@@ -59,18 +59,17 @@ export const useVersionStore = create<VersionState>()((set, get) => ({
     if (!version) return;
     try {
       const state = migrate(version.edits);
-      useEditStore
-        .getState()
-        .applyEdits(
-          {
-            params: state.global,
-            geometry: state.geometry,
-            curve: state.curve,
-            locals: state.locals,
-            retouch: state.retouch,
-          },
-          `Restore "${version.name}"`,
-        );
+      useEditStore.getState().applyEdits(
+        {
+          params: state.global,
+          geometry: state.geometry,
+          curve: state.curve,
+          locals: state.locals,
+          retouch: state.retouch,
+          patches: state.patches,
+        },
+        `Restore "${version.name}"`,
+      );
     } catch (error) {
       if (!(error instanceof EditMigrationError)) throw error;
       console.warn(`Could not restore version "${version.name}": ${error.message}`);

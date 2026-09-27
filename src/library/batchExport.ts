@@ -14,6 +14,7 @@ import { migrate } from '@/edits/migrate';
 import { Renderer } from '@/engine/renderer';
 import { encodeImage, exportFileName, type ExportOptions } from '@/io/export';
 import { getBlob, getPhotoRecord } from '@/library/db';
+import { composeSource } from '@/app/patchCompositor';
 
 /** Progress for a running batch export. */
 export interface BatchProgress {
@@ -77,10 +78,12 @@ export async function exportPhotosToZip(
       if (signal?.aborted) throw new DOMException('Batch export cancelled.', 'AbortError');
       const [record, blob] = await Promise.all([getPhotoRecord(id), getBlob(id)]);
       if (record && blob) {
-        const bitmap = await fitToGpu(await createImageBitmap(blob), maxEdge);
+        const fitted = await fitToGpu(await createImageBitmap(blob), maxEdge);
+        const state = migrate(record.edits);
+        // Bake content-aware-fill patches onto the source, matching the editor.
+        const bitmap = await composeSource(fitted, state.patches);
         try {
           renderer.setImage(id, bitmap);
-          const state = migrate(record.edits);
           const image = renderer.readImage(
             state.global,
             state.geometry,
@@ -92,7 +95,8 @@ export async function exportPhotosToZip(
           const jpeg = await encodeImage(image, EXPORT_OPTIONS);
           zip.file(uniqueName(exportFileName(record.name, 'jpeg'), usedNames), jpeg);
         } finally {
-          bitmap.close();
+          if (bitmap !== fitted) bitmap.close();
+          fitted.close();
         }
       }
       done += 1;

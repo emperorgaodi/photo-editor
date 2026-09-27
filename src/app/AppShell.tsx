@@ -13,6 +13,10 @@ import { LibraryGrid } from '@/app/LibraryGrid';
 import { MasksPanel } from '@/app/MasksPanel';
 import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
+import { FillPanel } from '@/app/FillPanel';
+import { fillRegion } from '@/app/contentAwareFill';
+import { makePatch } from '@/edits/patch';
+import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog } from '@/app/ExportDialog';
@@ -92,6 +96,15 @@ export function AppShell() {
     return stopAutosave;
   }, [photoLoader]);
 
+  // Re-bake content-aware-fill patches onto the source whenever they change
+  // (undo/redo, restore, load) so the canvas + export reflect the current fills.
+  useEffect(() => {
+    void photoLoader.setPatches(useEditStore.getState().patches);
+    return useEditStore.subscribe((state, previous) => {
+      if (state.patches !== previous.patches) void photoLoader.setPatches(state.patches);
+    });
+  }, [photoLoader]);
+
   // Crop/rotate change the displayed size, so re-fit the view to the new output.
   useEffect(() => {
     const source = sourceSizeRef.current;
@@ -111,6 +124,32 @@ export function AppShell() {
     (next: Renderer | null) => {
       photoLoader.attachRenderer(next);
       setRenderer(next);
+    },
+    [photoLoader],
+  );
+
+  // Content-aware fill: read the current source, remove the clicked disc in the
+  // PatchMatch worker, and store the result as a raster patch (one undo step).
+  const handleFillAt = useCallback(
+    (nx: number, ny: number) => {
+      const jobs = useJobStore.getState();
+      const jobId = jobs.start({ kind: 'fill', label: 'Content-aware fill' });
+      void (async () => {
+        try {
+          const source = await photoLoader.getSourcePixels();
+          if (!source) {
+            jobs.finish(jobId, 'error', 'No photo to fill.');
+            return;
+          }
+          const radiusPx =
+            useToolStore.getState().fillRadius * Math.min(source.width, source.height);
+          const blob = await fillRegion(source, nx * source.width, ny * source.height, radiusPx);
+          if (blob) useEditStore.getState().addPatch(makePatch(blob));
+          jobs.finish(jobId, 'done');
+        } catch (error) {
+          jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Fill failed.');
+        }
+      })();
     },
     [photoLoader],
   );
@@ -271,7 +310,7 @@ export function AppShell() {
       <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
         {module === 'develop' ? (
           <>
-            <Viewport onRendererChange={handleRendererChange} />
+            <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
             <PhotoOpener loader={photoLoader} />
             {isCropping && hasImage && <CropTool />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
@@ -304,6 +343,7 @@ export function AppShell() {
             <LooksControl />
             <MasksPanel />
             <RetouchPanel />
+            <FillPanel />
             <HistoryPanel />
           </aside>
         </>

@@ -24,6 +24,8 @@ export interface ViewportProps {
    * is restored (the photo must then be set again) — and `null` on unmount.
    */
   onRendererChange?: (renderer: Renderer | null) => void;
+  /** Content-aware fill: a click maps to a normalised image point (0..1) to fill. */
+  onFillAt?: (nx: number, ny: number) => void;
 }
 
 /** Used if the `--c-canvas` theme token is missing or not a `#rrggbb` colour. */
@@ -58,7 +60,7 @@ function observeDevicePixels(observer: ResizeObserver, element: Element): void {
   }
 }
 
-export function Viewport({ onRendererChange }: ViewportProps) {
+export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
   const onRendererChangeRef = useRef(onRendererChange);
@@ -72,6 +74,7 @@ export function Viewport({ onRendererChange }: ViewportProps) {
   const isPickingMaskColor = useToolStore((state) => state.isPickingMaskColor);
   const isBrushingMask = useToolStore((state) => state.isBrushingMask);
   const isRetouching = useToolStore((state) => state.isRetouching);
+  const isFilling = useToolStore((state) => state.isFilling);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -336,6 +339,27 @@ export function Viewport({ onRendererChange }: ViewportProps) {
     };
   }, [isRetouching]);
 
+  // Content-aware fill: a click removes a disc at the clicked point.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isFilling || !onFillAt) return;
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const { view, viewport, image } = useViewStore.getState();
+      if (!image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      onFillAt(uv.x, uv.y);
+    };
+    canvas.addEventListener('pointerdown', handleDown);
+    return () => canvas.removeEventListener('pointerdown', handleDown);
+  }, [isFilling, onFillAt]);
+
   return (
     <div className={styles.root}>
       <canvas
@@ -343,7 +367,9 @@ export function Viewport({ onRendererChange }: ViewportProps) {
         className={styles.canvas}
         data-has-image={hasImage}
         data-dragging={isDragging}
-        data-picking={isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching}
+        data-picking={
+          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isFilling
+        }
         aria-label="Photo"
         role="img"
       />

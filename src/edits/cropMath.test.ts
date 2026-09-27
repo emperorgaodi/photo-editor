@@ -4,19 +4,11 @@
  */
 import { describe, expect, test } from 'vitest';
 import { FULL_CROP } from '@/edits/geometry';
-import {
-  applyAspectRatio,
-  clampCrop,
-  dragCorner,
-  MIN_CROP_SIZE,
-  moveCrop,
-} from '@/edits/cropMath';
+import { applyAspectRatio, clampCrop, dragCorner, MIN_CROP_SIZE, moveCrop } from '@/edits/cropMath';
 
 /** Pixel aspect of a crop given the source image's aspect. */
-const pixelAspect = (
-  crop: { width: number; height: number },
-  imageAspect: number,
-): number => (crop.width * imageAspect) / crop.height;
+const pixelAspect = (crop: { width: number; height: number }, imageAspect: number): number =>
+  (crop.width * imageAspect) / crop.height;
 
 describe('dragCorner', () => {
   test('the south-east corner grows or shrinks from the top-left anchor', () => {

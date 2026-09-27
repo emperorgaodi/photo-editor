@@ -70,7 +70,8 @@ export function CropTool() {
   function selectAspect(ratio: number): void {
     setActiveRatio(ratio);
     const pixelRatio = ratio === -1 ? imageAspect : ratio;
-    if (pixelRatio > 0) setLocalCrop((current) => applyAspectRatio(current, pixelRatio, imageAspect));
+    if (pixelRatio > 0)
+      setLocalCrop((current) => applyAspectRatio(current, pixelRatio, imageAspect));
   }
 
   // On open: remember the current crop, fit the view and show the whole image.

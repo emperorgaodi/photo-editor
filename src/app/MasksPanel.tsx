@@ -162,7 +162,10 @@ export function MasksPanel() {
                 onChange={(v) => {
                   if (selected.mask.kind !== 'luminance') return;
                   const lo = Math.min(v / 100, selected.mask.range[1]);
-                  setLocalMask(selected.id, { ...selected.mask, range: [lo, selected.mask.range[1]] });
+                  setLocalMask(selected.id, {
+                    ...selected.mask,
+                    range: [lo, selected.mask.range[1]],
+                  });
                 }}
                 onCommit={() => commit('Local: Range low')}
                 format={(v) => `${v}`}
@@ -177,7 +180,10 @@ export function MasksPanel() {
                 onChange={(v) => {
                   if (selected.mask.kind !== 'luminance') return;
                   const hi = Math.max(v / 100, selected.mask.range[0]);
-                  setLocalMask(selected.id, { ...selected.mask, range: [selected.mask.range[0], hi] });
+                  setLocalMask(selected.id, {
+                    ...selected.mask,
+                    range: [selected.mask.range[0], hi],
+                  });
                 }}
                 onCommit={() => commit('Local: Range high')}
                 format={(v) => `${v}`}

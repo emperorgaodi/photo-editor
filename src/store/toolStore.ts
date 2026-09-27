@@ -34,6 +34,13 @@ interface ToolState {
   stopRetouch: () => void;
   setRetouchKind: (kind: 'heal' | 'clone') => void;
   setRetouchRadius: (radius: number) => void;
+  /** True while a canvas click removes a disc via content-aware fill. */
+  isFilling: boolean;
+  /** Content-aware-fill disc radius in normalised image units. */
+  fillRadius: number;
+  startFill: () => void;
+  stopFill: () => void;
+  setFillRadius: (radius: number) => void;
 }
 
 /** Default brush radius (normalised image units). */
@@ -41,7 +48,13 @@ const DEFAULT_BRUSH_RADIUS = 0.05;
 
 export const useToolStore = create<ToolState>()((set) => ({
   isPickingWhiteBalance: false,
-  startWhiteBalancePick: () => set({ isPickingWhiteBalance: true, isPickingMaskColor: false, isRetouching: false }),
+  startWhiteBalancePick: () =>
+    set({
+      isPickingWhiteBalance: true,
+      isPickingMaskColor: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
   isCropping: false,
   // Cropping and the eyedroppers are mutually exclusive canvas tools.
@@ -52,11 +65,18 @@ export const useToolStore = create<ToolState>()((set) => ({
       isPickingMaskColor: false,
       isBrushingMask: false,
       isRetouching: false,
+      isFilling: false,
     }),
   stopCrop: () => set({ isCropping: false }),
   isPickingMaskColor: false,
   startMaskColorPick: () =>
-    set({ isPickingMaskColor: true, isPickingWhiteBalance: false, isBrushingMask: false, isRetouching: false }),
+    set({
+      isPickingMaskColor: true,
+      isPickingWhiteBalance: false,
+      isBrushingMask: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
   stopMaskColorPick: () => set({ isPickingMaskColor: false }),
   isBrushingMask: false,
   brushRadius: DEFAULT_BRUSH_RADIUS,
@@ -67,6 +87,7 @@ export const useToolStore = create<ToolState>()((set) => ({
       isPickingMaskColor: false,
       isCropping: false,
       isRetouching: false,
+      isFilling: false,
     }),
   stopBrushMask: () => set({ isBrushingMask: false }),
   setBrushRadius: (radius) => set({ brushRadius: Math.min(0.5, Math.max(0.005, radius)) }),
@@ -80,8 +101,22 @@ export const useToolStore = create<ToolState>()((set) => ({
       isPickingMaskColor: false,
       isCropping: false,
       isBrushingMask: false,
+      isFilling: false,
     }),
   stopRetouch: () => set({ isRetouching: false }),
   setRetouchKind: (retouchKind) => set({ retouchKind }),
   setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isFilling: false,
+  fillRadius: DEFAULT_BRUSH_RADIUS,
+  startFill: () =>
+    set({
+      isFilling: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isBrushingMask: false,
+      isRetouching: false,
+    }),
+  stopFill: () => set({ isFilling: false }),
+  setFillRadius: (radius) => set({ fillRadius: Math.min(0.5, Math.max(0.005, radius)) }),
 }));

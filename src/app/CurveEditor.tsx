@@ -115,7 +115,10 @@ export function CurveEditor() {
   function handlePointDoubleClick(event: ReactMouseEvent, index: number): void {
     event.stopPropagation();
     if (isEndpoint(index)) return;
-    setCurve(channel, curve.filter((_, i) => i !== index));
+    setCurve(
+      channel,
+      curve.filter((_, i) => i !== index),
+    );
     commit('Tone curve');
   }
 

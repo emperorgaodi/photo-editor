@@ -75,9 +75,7 @@ const PICK_TAGS = [
 export async function readMetadata(file: Blob): Promise<PhotoMetadata> {
   try {
     const tags = (await exifr.parse(file, { tiff: true, exif: true, pick: [...PICK_TAGS] })) as
-      | Record<string, unknown>
-      | null
-      | undefined;
+      Record<string, unknown> | null | undefined;
     return formatMetadata(tags ?? {});
   } catch {
     return { ...EMPTY_METADATA };

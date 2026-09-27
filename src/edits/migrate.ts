@@ -17,6 +17,7 @@ import {
 } from '@/edits/curve';
 import type { LocalAdjustment, Mask } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
+import type { RasterPatch } from '@/edits/patch';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -41,6 +42,8 @@ export interface EditState {
   locals: LocalAdjustment[];
   /** Retouch spots (heal/clone), applied to the linear source before every pass. */
   retouch: RetouchSpot[];
+  /** Raster patches (content-aware fill), baked onto the source before rendering. */
+  patches: RasterPatch[];
 }
 
 /** The version this build writes. */
@@ -211,7 +214,8 @@ function validateLocals(raw: unknown): LocalAdjustment[] {
     const rawParams = isRecord(entry.params) ? entry.params : {};
     for (const key of EDIT_KEYS) {
       const value = rawParams[key];
-      if (typeof value === 'number' && Number.isFinite(value)) params[key] = clampToRange(key, value);
+      if (typeof value === 'number' && Number.isFinite(value))
+        params[key] = clampToRange(key, value);
     }
     locals.push({
       id: typeof entry.id === 'string' ? entry.id : `local-${locals.length}`,
@@ -245,6 +249,19 @@ function validateRetouch(raw: unknown): RetouchSpot[] {
     });
   }
   return spots;
+}
+
+/** Keeps only well-formed raster patches ({id, PNG blob}); drops the rest. */
+function validatePatches(raw: unknown): RasterPatch[] {
+  if (!Array.isArray(raw)) return [];
+  const patches: RasterPatch[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue;
+    if (typeof entry.id !== 'string') continue;
+    if (typeof Blob === 'undefined' || !(entry.blob instanceof Blob)) continue;
+    patches.push({ id: entry.id, blob: entry.blob });
+  }
+  return patches;
 }
 
 /** Fills gaps from defaults and clamps every field to its range (ARCHITECTURE §7). */
@@ -293,6 +310,7 @@ export function migrate(stored: unknown): EditState {
     curve: validateCurve(state.curve),
     locals: validateLocals(state.locals),
     retouch: validateRetouch(state.retouch),
+    patches: validatePatches(state.patches),
   };
 }
 
@@ -303,6 +321,7 @@ export function toEditState(
   curve: ChannelCurves,
   locals: LocalAdjustment[] = [],
   retouch: RetouchSpot[] = [],
+  patches: RasterPatch[] = [],
 ): EditState {
-  return { version: CURRENT_VERSION, global, geometry, curve, locals, retouch };
+  return { version: CURRENT_VERSION, global, geometry, curve, locals, retouch, patches };
 }

@@ -115,7 +115,12 @@ describe('mask passes match the CPU maths', () => {
   });
 
   test('colour range', () => {
-    const mask: ColorRangeMask = { kind: 'colorRange', color: [0.5, 0.5, 0.5], tolerance: 0.2, feather: 0.2 };
+    const mask: ColorRangeMask = {
+      kind: 'colorRange',
+      color: [0.5, 0.5, 0.5],
+      tolerance: 0.2,
+      feather: 0.2,
+    };
     const { gl, passes } = setup();
     // A horizontal grey ramp: colour (v,v,v), v = x/(N-1).
     const data = new Float32Array(N * N * 4);

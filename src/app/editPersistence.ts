@@ -40,13 +40,13 @@ export type OpenFile = (file: File) => Promise<void>;
 
 async function persistRecord(file: File): Promise<void> {
   const id = photoIdFor(file);
-  const { params, geometry, curve, locals, retouch } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch, patches } = useEditStore.getState();
   await putPhotoRecord({
     id,
     name: file.name,
     size: file.size,
     lastModified: file.lastModified,
-    edits: toEditState(params, geometry, curve, locals, retouch),
+    edits: toEditState(params, geometry, curve, locals, retouch, patches),
     updatedAt: Date.now(),
   });
   const pressure = await checkStoragePressure();
@@ -83,15 +83,14 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     try {
       const state = migrate(record.edits);
       currentPhotoId = id;
-      useEditStore
-        .getState()
-        .loadState({
-          params: state.global,
-          geometry: state.geometry,
-          curve: state.curve,
-          locals: state.locals,
-          retouch: state.retouch,
-        });
+      useEditStore.getState().loadState({
+        params: state.global,
+        geometry: state.geometry,
+        curve: state.curve,
+        locals: state.locals,
+        retouch: state.retouch,
+        patches: state.patches,
+      });
       return;
     } catch (error) {
       if (!(error instanceof EditMigrationError)) throw error;
@@ -105,6 +104,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
         curve: defaultChannelCurves(),
         locals: [],
         retouch: [],
+        patches: [],
       });
       return;
     }
@@ -118,6 +118,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     curve: defaultChannelCurves(),
     locals: [],
     retouch: [],
+    patches: [],
   });
   await putBlob(id, file);
   await persistRecord(file);
@@ -128,10 +129,10 @@ async function saveCurrentEdits(): Promise<void> {
   if (!id) return;
   const record = await getPhotoRecord(id);
   if (!record) return; // The blob/metadata are written when the photo is first opened.
-  const { params, geometry, curve, locals, retouch } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch, patches } = useEditStore.getState();
   await putPhotoRecord({
     ...record,
-    edits: toEditState(params, geometry, curve, locals, retouch),
+    edits: toEditState(params, geometry, curve, locals, retouch, patches),
     updatedAt: Date.now(),
   });
 }
@@ -148,7 +149,8 @@ export function startEditAutosave(): () => void {
       state.geometry === previous.geometry &&
       state.curve === previous.curve &&
       state.locals === previous.locals &&
-      state.retouch === previous.retouch
+      state.retouch === previous.retouch &&
+      state.patches === previous.patches
     ) {
       return;
     }
