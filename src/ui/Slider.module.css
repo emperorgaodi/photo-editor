@@ -1,0 +1,135 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-1) 0;
+  user-select: none;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 18px;
+}
+
+.label {
+  color: var(--c-text-muted);
+  cursor: ew-resize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.root[data-modified='true'] .label {
+  color: var(--c-text);
+}
+
+.readout {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  padding: 1px var(--s-1);
+  border-radius: 2px;
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+}
+
+.readoutInput {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  background: var(--c-canvas);
+  border: 1px solid var(--c-accent);
+  border-radius: 2px;
+  padding: 0 var(--s-1);
+  width: 56px;
+  text-align: right;
+}
+
+/* The track area: painted divs below, a transparent native range on top. */
+.trackArea {
+  position: relative;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+
+.track {
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-border-strong);
+}
+
+.fill {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-accent-dim);
+}
+
+.thumb {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-text);
+  border: 1px solid var(--c-canvas);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.root[data-dragging='true'] .thumb {
+  background: var(--c-accent);
+}
+
+/*
+ * The real control. Transparent and stretched over the painted track so that
+ * keyboard, screen readers and native pointer handling all work unchanged.
+ */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.root[data-disabled='true'] {
+  opacity: 0.45;
+}
+
+.input:focus-visible ~ .track {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 4px;
+}
+
+/*
+ * Touch pointers need a 44px target. The painted track stays thin; only the
+ * hit area grows, and only where there is no mouse.
+ */
+@media (pointer: coarse) {
+  .trackArea {
+    height: 44px;
+  }
+
+  .readout {
+    min-height: 44px;
+    min-width: 64px;
+  }
+}

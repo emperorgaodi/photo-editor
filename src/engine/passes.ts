@@ -1,0 +1,140 @@
+/**
+ * The engine's built-in passes, compiled once per context and shared.
+ *
+ * Adjustment passes (exposure, tone, colour…) are added here as M2+ lands.
+ */
+import { Pass } from '@/engine/pass';
+import type { RenderTarget } from '@/engine/renderTarget';
+import { SHADERS } from '@/engine/shaders';
+
+/** One quantisation step of an 8-bit channel. */
+const EIGHT_BIT_STEP = 1 / 255;
+
+export interface StandardPasses {
+  /** Copies its input unchanged. */
+  readonly passthrough: Pass;
+  /** sRGB-encoded → linear light. Runs once per photo. */
+  readonly srgbToLinear: Pass;
+  /** Linear light → sRGB-encoded, dithered for 8-bit outputs. The last pass of every render. */
+  readonly linearToSrgb: Pass;
+  /** Exposure (EV) then contrast, in linear light. Reads `u_exposure`, `u_contrast`. */
+  readonly exposureContrast: Pass;
+  /** Master tone curve via a 256-entry LUT. Reads `u_input`, `u_curveLut`. */
+  readonly curve: Pass;
+  /** Rec.709 luminance of a linear colour, for the highlights/shadows guide. */
+  readonly luminance: Pass;
+  /** One direction of a separable Gaussian blur on `.r`. Reads `u_dir`. */
+  readonly blur: Pass;
+  /** Highlights/shadows weighted by the blurred guide. Reads `u_guide`, `u_highlights`, `u_shadows`. */
+  readonly toneHs: Pass;
+  /** Local contrast (Clarity/Texture): unsharp on a blurred guide. Reads `u_guide`, `u_amount`. */
+  readonly localContrast: Pass;
+  /** Dark channel min(r,g,b), for the dehaze haze guide. */
+  readonly minChannel: Pass;
+  /** Dehaze (dark-channel prior): removes a veil estimated by `u_haze`. Reads `u_amount`. */
+  readonly dehaze: Pass;
+  /** Sharpening: luminance unsharp mask at pixel scale. Reads `u_texel`, `u_amount`. */
+  readonly sharpen: Pass;
+  /** Noise reduction: 3x3 bilateral filter. Reads `u_texel`, `u_amount`. */
+  readonly noiseReduction: Pass;
+  /** Per-band HSL in OKLCH. Reads `u_hue[8]`, `u_sat[8]`, `u_lum[8]`. */
+  readonly hsl: Pass;
+  /** Colour grading in OKLCH (shadows/mid/highlights). Reads `u_hue`, `u_sat`, `u_lum` (vec3 each). */
+  readonly grading: Pass;
+  /** AgX filmic look (final tone map before the display encode). No uniforms. */
+  readonly agx: Pass;
+  /** 3D `.cube` LUT look. Reads `u_lut` (sampler3D), `u_domainMin/Max`, `u_size`. */
+  readonly lut3d: Pass;
+  /** Linear mask coverage → all channels. Reads `u_p0`, `u_p1`. */
+  readonly maskLinear: Pass;
+  /** Radial mask coverage → all channels. Reads `u_center`, `u_radius`, `u_rotation`, `u_feather`. */
+  readonly maskRadial: Pass;
+  /** Luminance-range mask from the source luminance. Reads `u_range`, `u_feather`. */
+  readonly maskLuminance: Pass;
+  /** Colour-range mask from the source colour. Reads `u_color`, `u_tolerance`, `u_feather`. */
+  readonly maskColorRange: Pass;
+  /** Brush mask: rasterises soft dabs from `u_dabs`. Reads `u_dabCount`, `u_feather`. */
+  readonly maskBrush: Pass;
+  /** Retouch heal/clone: patches a disc with source pixels. Reads `u_dst`, `u_src`, etc. */
+  readonly retouch: Pass;
+  /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
+  readonly mixMask: Pass;
+  /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
+  readonly whiteBalance: Pass;
+  /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
+  readonly whitesBlacks: Pass;
+  /** Vibrance/saturation in linear light. Reads `u_vibrance`, `u_saturation`. */
+  readonly vibranceSaturation: Pass;
+  /** Vignette (effects slot). Reads `u_amount`, `u_midpoint`, `u_feather`, `u_roundness`. */
+  readonly vignette: Pass;
+  /** Film grain (effects slot, after vignette). Reads `u_amount`, `u_size`, `u_roughness`. */
+  readonly grain: Pass;
+  /** Geometry (pass 0): crop/rotate/flip UV remap. Reads `u_crop`, `u_rotate90`, `u_flipH`, `u_flipV`. */
+  readonly geometry: Pass;
+  /** Before/after split encode: samples `u_input` (after) and `u_before` by `u_split`. */
+  readonly splitOutput: Pass;
+  /** Frees every program. */
+  dispose(): void;
+}
+
+/**
+ * Compiles the standard passes.
+ *
+ * @throws {ShaderError} If any shader fails; passes compiled before the failure are freed.
+ */
+export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses {
+  const compiled: Pass[] = [];
+  const compile = (name: string, source: string): Pass => {
+    const pass = new Pass(gl, name, source);
+    compiled.push(pass);
+    return pass;
+  };
+
+  try {
+    return {
+      passthrough: compile('passthrough', SHADERS.passthroughFrag),
+      srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
+      linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
+      exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
+      curve: compile('curve', SHADERS.curveFrag),
+      luminance: compile('luminance', SHADERS.luminanceFrag),
+      blur: compile('blur', SHADERS.blurFrag),
+      toneHs: compile('tone-hs', SHADERS.toneHsFrag),
+      localContrast: compile('local-contrast', SHADERS.localContrastFrag),
+      minChannel: compile('min-channel', SHADERS.minChannelFrag),
+      dehaze: compile('dehaze', SHADERS.dehazeFrag),
+      sharpen: compile('sharpen', SHADERS.sharpenFrag),
+      noiseReduction: compile('noise-reduction', SHADERS.noiseReductionFrag),
+      hsl: compile('hsl', SHADERS.hslFrag),
+      grading: compile('grading', SHADERS.gradingFrag),
+      agx: compile('agx', SHADERS.agxFrag),
+      lut3d: compile('lut3d', SHADERS.lut3dFrag),
+      maskLinear: compile('mask-linear', SHADERS.maskLinearFrag),
+      maskRadial: compile('mask-radial', SHADERS.maskRadialFrag),
+      maskLuminance: compile('mask-luminance', SHADERS.maskLuminanceFrag),
+      maskColorRange: compile('mask-color-range', SHADERS.maskColorRangeFrag),
+      maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
+      retouch: compile('retouch', SHADERS.retouchFrag),
+      mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
+      whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
+      whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
+      vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
+      vignette: compile('vignette', SHADERS.vignetteFrag),
+      grain: compile('grain', SHADERS.grainFrag),
+      geometry: compile('geometry', SHADERS.geometryFrag),
+      splitOutput: compile('split-output', SHADERS.splitOutputFrag),
+      dispose: () => compiled.forEach((pass) => pass.dispose()),
+    };
+  } catch (error) {
+    compiled.forEach((pass) => pass.dispose());
+    throw error;
+  }
+}
+
+/**
+ * Dither amplitude for `linearToSrgb` given where it draws: one 8-bit step when
+ * the output quantises to 8 bits (the canvas, or an `rgba8` target), none for float.
+ */
+export function ditherAmountFor(output: RenderTarget | null): number {
+  return output === null || output.format === 'rgba8' ? EIGHT_BIT_STEP : 0;
+}

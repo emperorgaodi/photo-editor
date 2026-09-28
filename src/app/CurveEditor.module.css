@@ -1,0 +1,98 @@
+.panel {
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--c-border);
+}
+
+.headerRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--s-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.reset {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.reset:hover:not(:disabled) {
+  color: var(--c-text);
+}
+
+.reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.channels {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+
+.channel {
+  flex: 1;
+  padding: var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.channel[aria-pressed='true'] {
+  color: var(--c-text);
+  border-color: var(--c-accent);
+  background: var(--c-surface-raised);
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+
+.grid {
+  stroke: var(--c-border);
+  stroke-width: 1;
+}
+
+.diagonal {
+  stroke: var(--c-border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.curve {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2;
+}
+
+.point {
+  fill: var(--c-surface-raised);
+  stroke: var(--c-accent);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.point:hover {
+  fill: var(--c-accent);
+}
+
+.hint {
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-faint);
+}

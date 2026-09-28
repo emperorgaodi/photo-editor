@@ -1,0 +1,152 @@
+/**
+ * Image format detection by file signature ("magic bytes").
+ *
+ * A file's extension and its browser-reported MIME type are both controlled by
+ * whoever named the file, so the decoder trusts only the bytes themselves.
+ * Formats added later (TIFF, HEIC, JPEG XL, RAW — M6/M7) are new table rows.
+ */
+
+/** Formats the decoder currently accepts. */
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'tiff' | 'heic' | 'jxl' | 'psd';
+
+/** How a format reaches pixels: the browser natively, or a JS decoder (M6). */
+export type DecodeStrategy = 'native' | 'tiff' | 'psd';
+
+interface FormatSignature {
+  format: ImageFormat;
+  label: string;
+  /** Used only as a file-picker hint; detection never trusts it. */
+  mimeType: string;
+  /**
+   * Which code path decodes this format: `'native'` uses the browser's
+   * `createImageBitmap`; the others name a dedicated decoder (M6).
+   */
+  strategy: DecodeStrategy;
+  matches: (header: Uint8Array) => boolean;
+}
+
+const JPEG_MAGIC = [0xff, 0xd8, 0xff] as const;
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+const RIFF_MAGIC = [0x52, 0x49, 0x46, 0x46] as const; // "RIFF"
+const WEBP_MAGIC = [0x57, 0x45, 0x42, 0x50] as const; // "WEBP"
+/** WebP is a RIFF container: 4-byte "RIFF", 4-byte size, then "WEBP". */
+const WEBP_FOURCC_OFFSET = 8;
+const TIFF_LE_MAGIC = [0x49, 0x49, 0x2a, 0x00] as const; // "II*\0" little-endian
+const TIFF_BE_MAGIC = [0x4d, 0x4d, 0x00, 0x2a] as const; // "MM\0*" big-endian
+const PSD_MAGIC = [0x38, 0x42, 0x50, 0x53] as const; // "8BPS"
+const FTYP_MAGIC = [0x66, 0x74, 0x79, 0x70] as const; // "ftyp" at box offset 4
+const FTYP_OFFSET = 4;
+const FTYP_BRAND_OFFSET = 8;
+/** ISO-BMFF brands that mean HEIF/HEIC still-image content. */
+const HEIF_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'];
+const JXL_CODESTREAM_MAGIC = [0xff, 0x0a] as const; // raw JPEG XL codestream
+// JPEG XL ISO-BMFF container: a 12-byte signature box.
+const JXL_CONTAINER_MAGIC = [
+  0x00, 0x00, 0x00, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a,
+] as const;
+
+/** True when `bytes` contains `signature` starting at `offset`. */
+function hasBytesAt(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
+  if (bytes.length < offset + signature.length) return false;
+  return signature.every((byte, index) => bytes[offset + index] === byte);
+}
+
+/** Reads a 4-char ASCII brand from `bytes` at `offset`, or '' if out of range. */
+function fourCharAt(bytes: Uint8Array, offset: number): string {
+  if (bytes.length < offset + 4) return '';
+  return String.fromCharCode(...bytes.slice(offset, offset + 4));
+}
+
+const SIGNATURES: readonly FormatSignature[] = [
+  {
+    format: 'jpeg',
+    label: 'JPEG',
+    mimeType: 'image/jpeg',
+    strategy: 'native',
+    matches: (header) => hasBytesAt(header, JPEG_MAGIC),
+  },
+  {
+    format: 'png',
+    label: 'PNG',
+    mimeType: 'image/png',
+    strategy: 'native',
+    matches: (header) => hasBytesAt(header, PNG_MAGIC),
+  },
+  {
+    format: 'webp',
+    label: 'WebP',
+    mimeType: 'image/webp',
+    strategy: 'native',
+    matches: (header) =>
+      hasBytesAt(header, RIFF_MAGIC) && hasBytesAt(header, WEBP_MAGIC, WEBP_FOURCC_OFFSET),
+  },
+  {
+    format: 'tiff',
+    label: 'TIFF',
+    mimeType: 'image/tiff',
+    strategy: 'tiff',
+    matches: (header) => hasBytesAt(header, TIFF_LE_MAGIC) || hasBytesAt(header, TIFF_BE_MAGIC),
+  },
+  {
+    format: 'psd',
+    label: 'PSD',
+    mimeType: 'image/vnd.adobe.photoshop',
+    strategy: 'psd',
+    matches: (header) => hasBytesAt(header, PSD_MAGIC),
+  },
+  {
+    // HEIC/HEIF decode natively only where the browser supports it (e.g. Safari).
+    format: 'heic',
+    label: 'HEIC',
+    mimeType: 'image/heic',
+    strategy: 'native',
+    matches: (header) =>
+      hasBytesAt(header, FTYP_MAGIC, FTYP_OFFSET) &&
+      HEIF_BRANDS.includes(fourCharAt(header, FTYP_BRAND_OFFSET)),
+  },
+  {
+    // JPEG XL decodes natively only where the browser supports it.
+    format: 'jxl',
+    label: 'JPEG XL',
+    mimeType: 'image/jxl',
+    strategy: 'native',
+    matches: (header) =>
+      hasBytesAt(header, JXL_CODESTREAM_MAGIC) || hasBytesAt(header, JXL_CONTAINER_MAGIC),
+  },
+];
+
+/** Bytes needed from the start of a file to identify every supported format. */
+export const FORMAT_SNIFF_BYTES = 12;
+
+/** The display label for a format (e.g. 'TIFF'), or the raw format if unknown. */
+export function formatLabel(format: ImageFormat): string {
+  return SIGNATURES.find((s) => s.format === format)?.label ?? format.toUpperCase();
+}
+
+/** The decode strategy for a format, or `'native'` as the safe default. */
+export function decodeStrategyFor(format: ImageFormat): DecodeStrategy {
+  return SIGNATURES.find((s) => s.format === format)?.strategy ?? 'native';
+}
+
+/** Detects the format label from a file's leading bytes, or null. For the grid badge. */
+export function detectFormatLabel(header: Uint8Array): string | null {
+  const format = detectImageFormat(header);
+  return format ? formatLabel(format) : null;
+}
+
+/** Display names of the supported formats, in detection order. */
+export const SUPPORTED_FORMAT_LABELS: readonly string[] = SIGNATURES.map(({ label }) => label);
+
+/** MIME types of the supported formats, for a file input's `accept` hint. */
+export const SUPPORTED_MIME_TYPES: readonly string[] = SIGNATURES.map(({ mimeType }) => mimeType);
+
+/**
+ * Identifies an image format from the first bytes of a file.
+ *
+ * @param header Bytes from the start of the file. Fewer than
+ *   {@link FORMAT_SNIFF_BYTES} is allowed; it simply may not match.
+ * @returns The detected format, or `null` when no supported signature matches.
+ */
+export function detectImageFormat(header: Uint8Array): ImageFormat | null {
+  return SIGNATURES.find((signature) => signature.matches(header))?.format ?? null;
+}

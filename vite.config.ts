@@ -1,0 +1,102 @@
+/**
+ * Vite + Vitest configuration.
+ *
+ * `@/*` resolves to `src/*` so modules never need `../../..` chains.
+ * Shader sources are imported as raw strings; the engine compiles them at runtime.
+ */
+import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    // Installable, offline-capable app (laptop "Install app" + iPad Add to Home Screen).
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
+      workbox: {
+        // The tfjs/face-api chunk is large and is lazy-loaded from a CDN anyway;
+        // don't try to precache oversized bundles.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      },
+      manifest: {
+        name: 'photo-editor',
+        short_name: 'Photos',
+        description: 'Local-first photo editor and culler.',
+        theme_color: '#111111',
+        background_color: '#111111',
+        display: 'standalone',
+        start_url: '/',
+        icons: [
+          { src: 'icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/pwa-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+    }),
+  ],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  // App workers are ES module workers; ES format is required once the PWA plugin
+  // turns on code-splitting (the default 'iife' is incompatible).
+  worker: { format: 'es' },
+  test: {
+    globals: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'],
+    },
+    // Two projects: jsdom/Node for ordinary logic, and real headless Chromium for
+    // anything that needs WebGL2 (`*.gl.test.ts`). See docs/adr/003.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          setupFiles: ['./vitest.setup.ts'],
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/**/*.gl.test.ts', 'src/**/*.browser.test.{ts,tsx}'],
+        },
+      },
+      {
+        extends: true,
+        // Pre-bundle React with the testing library in one pass. Otherwise the
+        // browser runner can load two React copies and hooks see a null dispatcher.
+        optimizeDeps: {
+          include: [
+            'react',
+            'react-dom',
+            'react-dom/client',
+            'react/jsx-dev-runtime',
+            '@testing-library/react',
+          ],
+        },
+        test: {
+          name: 'gl',
+          // GPU tests, plus DOM tests that need real layout and pointer events.
+          include: ['src/**/*.gl.test.ts', 'src/**/*.browser.test.{ts,tsx}'],
+          browser: {
+            enabled: true,
+            provider: 'playwright',
+            headless: true,
+            screenshotFailures: false,
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
+  },
+});

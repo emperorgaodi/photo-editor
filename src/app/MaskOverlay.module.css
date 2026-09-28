@@ -1,0 +1,31 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+  /* The SVG only receives pointer events on the handles (below). */
+  pointer-events: none;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+}
+
+.line {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.5;
+}
+
+.handle {
+  fill: var(--c-accent);
+  stroke: #fff;
+  stroke-width: 1.5;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.handle:active {
+  cursor: grabbing;
+}

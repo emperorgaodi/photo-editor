@@ -1,0 +1,133 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--s-4);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  box-shadow: 0 12px 48px rgb(0 0 0 / 55%);
+  text-align: left;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+}
+
+.formatRow {
+  display: flex;
+  gap: var(--s-4);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--c-text);
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.number {
+  width: 8ch;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--radius);
+  background: var(--c-canvas);
+  border: 1px solid var(--c-border-strong);
+  color: var(--c-text);
+}
+
+.error {
+  margin: 0;
+  color: var(--c-danger);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.primary,
+.secondary {
+  min-height: 36px;
+  padding: 0 var(--s-4);
+  border-radius: var(--radius);
+  font-size: var(--fs-lg);
+}
+
+.primary {
+  background: var(--c-accent);
+  color: var(--c-bg);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.secondary {
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border-strong);
+  color: var(--c-text);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--c-accent);
+}
+
+@media (pointer: coarse) {
+  .primary,
+  .secondary {
+    min-height: 44px;
+  }
+}

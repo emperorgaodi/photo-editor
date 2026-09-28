@@ -1,0 +1,67 @@
+/**
+ * The Basic adjustments panel: white balance, tone and presence.
+ *
+ * Fully data-driven — one `Slider` per entry in `EDIT_GROUPS`, wired to
+ * `editStore`. Adding a field is a row in `edits/ranges.ts`, never a new
+ * component here (ARCHITECTURE §6).
+ */
+import styles from '@/app/AppShell.module.css';
+import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
+import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
+import type { Renderer } from '@/engine/renderer';
+import { useEditStore } from '@/store/editStore';
+import { Slider } from '@/ui/Slider';
+
+export interface BasicPanelProps {
+  /** Passed through to the white-balance Auto preset (samples the image). */
+  renderer: Renderer | null;
+}
+
+export function BasicPanel({ renderer }: BasicPanelProps) {
+  const params = useEditStore((state) => state.params);
+  const setParam = useEditStore((state) => state.setParam);
+  const commit = useEditStore((state) => state.commit);
+  const resetAll = useEditStore((state) => state.resetAll);
+
+  return (
+    <>
+      {EDIT_GROUPS.map((group) => (
+        <section
+          key={group.id}
+          className={styles.panelSection}
+          aria-labelledby={`${group.id}-heading`}
+        >
+          <h2 id={`${group.id}-heading`} className={styles.panelHeading}>
+            {group.label}
+          </h2>
+          {group.id === 'whiteBalance' ? (
+            <WhiteBalanceControls fields={group.fields} renderer={renderer} />
+          ) : (
+            group.fields.map((field) => {
+              const range = EDIT_RANGES[field.key];
+              return (
+                <Slider
+                  key={field.key}
+                  label={field.label}
+                  value={params[field.key]}
+                  min={range.min}
+                  max={range.max}
+                  step={range.step}
+                  defaultValue={range.default}
+                  format={field.format}
+                  onChange={(value) => setParam(field.key, value)}
+                  onCommit={(value) => commit(`${field.label} ${field.format(value)}`, field.key)}
+                />
+              );
+            })
+          )}
+        </section>
+      ))}
+      <section className={styles.panelSection}>
+        <button type="button" className={styles.textButton} onClick={resetAll}>
+          Reset all
+        </button>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,36 @@
+.list {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+}
+
+.userRow {
+  display: flex;
+  align-items: center;
+}
+
+.preset {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: var(--s-1) var(--s-2);
+  text-align: left;
+  font-size: var(--fs-base);
+  color: var(--c-text);
+  border-radius: var(--radius);
+}
+
+.preset:hover {
+  background: var(--c-surface-raised);
+}
+
+.delete {
+  padding: 0 var(--s-2);
+  color: var(--c-text-faint);
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.delete:hover {
+  color: var(--c-danger);
+}

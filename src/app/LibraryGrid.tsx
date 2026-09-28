@@ -1,0 +1,537 @@
+/**
+ * The Library grid (M6): lists catalogued photos with cached thumbnails, opens
+ * one in Develop on click, and lets the user rate (0–5 stars) and flag (pick /
+ * reject) each photo. A toolbar sorts and filters the grid. Virtualisation and a
+ * loupe view are follow-ups (fine until libraries get large). Draft copy pending
+ * owner taste sign-off.
+ */
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+
+import styles from '@/app/AppShell.module.css';
+import { openStoredPhoto } from '@/app/editPersistence';
+import { Loupe } from '@/app/Loupe';
+import type { PhotoLoader } from '@/app/photoLoader';
+import { isEditableTarget } from '@/app/viewInput';
+import { computeGridWindow } from '@/library/gridWindow';
+import { SurveyView } from '@/app/SurveyView';
+import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
+import { groupDuplicates } from '@/library/imageAnalysis';
+import {
+  DUPLICATE_MAX_DISTANCE,
+  PHOTO_LABELS,
+  useLibraryStore,
+  visiblePhotos,
+  type LibraryPhoto,
+  type LibrarySort,
+} from '@/store/libraryStore';
+import { useBatchExportStore } from '@/store/batchExportStore';
+import { useThumbnailStore } from '@/store/thumbnailStore';
+import { useUiStore } from '@/store/uiStore';
+
+interface Props {
+  loader: PhotoLoader;
+}
+
+/** "Import files…" (hidden multi-input) and, where supported, "Import folder…". */
+function ImportButtons() {
+  const importFiles = useLibraryStore((state) => state.importFiles);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const onInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    if (files.length > 0) void importFiles(files);
+  };
+
+  const onFolder = () => {
+    void pickFolderFiles().then((files) => {
+      if (files && files.length > 0) void importFiles(files);
+    });
+  };
+
+  return (
+    <span className={styles.importButtons}>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={onInput}
+      />
+      <button type="button" className={styles.geoButton} onClick={() => inputRef.current?.click()}>
+        Import files…
+      </button>
+      {isDirectoryPickerSupported() && (
+        <button type="button" className={styles.geoButton} onClick={onFolder}>
+          Import folder…
+        </button>
+      )}
+    </span>
+  );
+}
+
+const STARS = [1, 2, 3, 4, 5] as const;
+
+/** A 0–5 star control: clicking a star sets that rating; clicking the current one clears it. */
+function StarRating({ rating, onRate }: { rating: number; onRate: (value: number) => void }) {
+  return (
+    <span className={styles.stars} role="group" aria-label="Rating">
+      {STARS.map((star) => (
+        <button
+          key={star}
+          type="button"
+          className={styles.star}
+          data-on={star <= rating}
+          aria-label={`${star} star${star === 1 ? '' : 's'}`}
+          aria-pressed={star <= rating}
+          onClick={() => onRate(star === rating ? 0 : star)}
+        >
+          {star <= rating ? '★' : '☆'}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** One grid tile: thumbnail (opens on click) plus name, rating and flag controls. */
+function LibraryTile({
+  photo,
+  onOpen,
+  onLoupe,
+  onStackClick,
+  stackSize,
+}: {
+  photo: LibraryPhoto;
+  onOpen: () => void;
+  onLoupe: () => void;
+  onStackClick?: () => void;
+  stackSize?: number;
+}) {
+  const url = useThumbnailStore((state) => state.urls[photo.id]);
+  const request = useThumbnailStore((state) => state.request);
+  const setAttributes = useLibraryStore((state) => state.setAttributes);
+
+  useEffect(() => {
+    request(photo.id);
+  }, [photo.id, request]);
+
+  const toggleFlag = (flag: 'pick' | 'reject') =>
+    setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
+
+  return (
+    <div className={styles.libraryTile}>
+      <button
+        type="button"
+        className={styles.libraryOpen}
+        onClick={onOpen}
+        title={`Open ${photo.name}`}
+      >
+        {url ? (
+          <img className={styles.libraryThumb} src={url} alt="" loading="lazy" />
+        ) : (
+          <span className={styles.libraryThumb} aria-hidden="true" />
+        )}
+        {stackSize && stackSize > 1 ? (
+          <span
+            className={styles.stackBadge}
+            role="button"
+            tabIndex={0}
+            title={`Compare ${stackSize} similar photos`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onStackClick?.();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation();
+                event.preventDefault();
+                onStackClick?.();
+              }
+            }}
+          >
+            ⧉ {stackSize}
+          </span>
+        ) : null}
+        {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
+      </button>
+      <button
+        type="button"
+        className={styles.loupeButton}
+        aria-label={`View ${photo.name} in the loupe`}
+        title="View (E)"
+        onClick={onLoupe}
+      >
+        ⛶
+      </button>
+      <div className={styles.libraryMeta}>
+        <span className={styles.libraryName}>{photo.name}</span>
+        <div className={styles.libraryControls}>
+          <StarRating
+            rating={photo.rating ?? 0}
+            onRate={(value) => setAttributes(photo.id, { rating: value || undefined })}
+          />
+          <span className={styles.flagGroup}>
+            <button
+              type="button"
+              className={styles.flagButton}
+              data-on={photo.flag === 'pick'}
+              aria-pressed={photo.flag === 'pick'}
+              aria-label="Pick"
+              title="Pick"
+              onClick={() => toggleFlag('pick')}
+            >
+              ✓
+            </button>
+            <button
+              type="button"
+              className={styles.flagButton}
+              data-on={photo.flag === 'reject'}
+              aria-pressed={photo.flag === 'reject'}
+              aria-label="Reject"
+              title="Reject"
+              onClick={() => toggleFlag('reject')}
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+        <span className={styles.labelGroup} role="group" aria-label="Colour label">
+          {PHOTO_LABELS.map((label) => (
+            <button
+              key={label.name}
+              type="button"
+              className={styles.labelSwatch}
+              data-on={photo.label === label.name}
+              style={{ background: label.color }}
+              aria-label={label.name}
+              aria-pressed={photo.label === label.name}
+              title={label.name}
+              onClick={() =>
+                setAttributes(photo.id, {
+                  label: photo.label === label.name ? undefined : label.name,
+                })
+              }
+            />
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Tile widths the size slider offers (px column stride). */
+const TILE_WIDTHS = [140, 180, 220, 280, 340] as const;
+/** Fixed height reserved for a tile's name/rating/flag/label meta, px. */
+const META_HEIGHT = 100;
+
+/** Tracks a scroll element's scrollTop and client size (for virtualisation). */
+function useScrollMetrics(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [metrics, setMetrics] = useState({ scrollTop: 0, width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () =>
+      setMetrics({ scrollTop: el.scrollTop, width: el.clientWidth, height: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, [active]);
+  return { ref, metrics };
+}
+
+export function LibraryGrid({ loader }: Props) {
+  const photos = useLibraryStore((state) => state.photos);
+  const progress = useLibraryStore((state) => state.progress);
+  const sort = useLibraryStore((state) => state.sort);
+  const filter = useLibraryStore((state) => state.filter);
+  const setSort = useLibraryStore((state) => state.setSort);
+  const setFilter = useLibraryStore((state) => state.setFilter);
+  const refresh = useLibraryStore((state) => state.refresh);
+  const applyCull = useLibraryStore((state) => state.applyCull);
+  const analyzeFaces = useLibraryStore((state) => state.analyzeFaces);
+  const setModule = useUiStore((state) => state.setModule);
+  const exportProgress = useBatchExportStore((state) => state.progress);
+  const runExport = useBatchExportStore((state) => state.run);
+  const cancelExport = useBatchExportStore((state) => state.cancel);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const openPhoto = (id: string) => {
+    void openStoredPhoto((file) => loader.open(file), id).then(() => setModule('develop'));
+  };
+
+  const handleAutoCull = () => {
+    // Draft copy pending owner taste sign-off.
+    if (
+      !window.confirm(
+        'Auto-cull: keep the sharpest of each duplicate group and reject blurry photos? (Existing flags are kept.)',
+      )
+    ) {
+      return;
+    }
+    const flagged = applyCull();
+    window.alert(
+      flagged === 0
+        ? 'Nothing to cull yet.'
+        : `Flagged ${flagged} photo${flagged === 1 ? '' : 's'}.`,
+    );
+  };
+
+  const shown = visiblePhotos(photos, filter, sort);
+  const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
+  // Spray-can: when set, clicking a tile applies this rating/flag instead of opening.
+  const [spray, setSpray] = useState<string>('off');
+  // Survey/compare: the ids of a duplicate stack shown side by side, or null.
+  const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
+  const setAttributes = useLibraryStore((state) => state.setAttributes);
+
+  const handleTileClick = (id: string) => {
+    if (spray === 'off') {
+      openPhoto(id);
+    } else if (spray === 'pick' || spray === 'reject') {
+      setAttributes(id, { flag: spray });
+    } else {
+      setAttributes(id, { rating: Number(spray) || undefined });
+    }
+  };
+
+  const [tileWidth, setTileWidth] = useState<number>(220);
+  const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
+  const columnWidth =
+    metrics.width > 0
+      ? metrics.width / Math.max(1, Math.floor(metrics.width / tileWidth))
+      : tileWidth;
+  const rowHeight = Math.round((columnWidth * 2) / 3) + META_HEIGHT;
+  const grid = computeGridWindow({
+    itemCount: shown.length,
+    containerWidth: metrics.width,
+    viewportHeight: metrics.height,
+    scrollTop: metrics.scrollTop,
+    tileWidth,
+    rowHeight,
+  });
+  const windowed = shown.slice(grid.startIndex, grid.endIndex);
+
+  // Loupe: `E` opens the first visible photo; per-tile buttons open a specific one.
+  const loupeStart = grid.startIndex;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'e' || isEditableTarget(event.target)) return;
+      if (loupeIndex !== null || shown.length === 0) return; // loupe owns its own keys
+      event.preventDefault();
+      setLoupeIndex(loupeStart);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [loupeIndex, shown.length, loupeStart]);
+
+  // Stack near-duplicates: badge the first tile of each group with its size (M6).
+  // Full expand/collapse stacking is a follow-up (owner taste).
+  const stacks = useMemo(() => {
+    const groups = groupDuplicates(shown, DUPLICATE_MAX_DISTANCE);
+    const order = new Map(shown.map((p, i) => [p.id, i]));
+    const byLead = new Map<string, string[]>();
+    for (const group of groups) {
+      const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
+      byLead.set(lead, group);
+    }
+    return byLead;
+  }, [shown]);
+
+  if (photos.length === 0 && !progress) {
+    return (
+      <div className={styles.libraryEmpty}>
+        <p className={styles.centerHint}>No photos yet. Import some to get started.</p>
+        <ImportButtons />
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.libraryPane}>
+      <div className={styles.libraryBar}>
+        <ImportButtons />
+        <label className={styles.barControl}>
+          Sort
+          <select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as LibrarySort)}
+            className={styles.barSelect}
+          >
+            <option value="newest">Newest</option>
+            <option value="name">Name</option>
+            <option value="rating">Rating</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Min rating
+          <select
+            value={filter.minRating}
+            onChange={(event) => setFilter({ minRating: Number(event.target.value) })}
+            className={styles.barSelect}
+          >
+            <option value={0}>All</option>
+            <option value={1}>★ 1+</option>
+            <option value={2}>★ 2+</option>
+            <option value={3}>★ 3+</option>
+            <option value={4}>★ 4+</option>
+            <option value={5}>★ 5</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Flag
+          <select
+            value={filter.flag}
+            onChange={(event) =>
+              setFilter({ flag: event.target.value as 'all' | 'pick' | 'reject' })
+            }
+            className={styles.barSelect}
+          >
+            <option value="all">All</option>
+            <option value="pick">Picks</option>
+            <option value="reject">Rejects</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Label
+          <select
+            value={filter.label}
+            onChange={(event) => setFilter({ label: event.target.value })}
+            className={styles.barSelect}
+          >
+            <option value="all">All</option>
+            <option value="none">None</option>
+            {PHOTO_LABELS.map((label) => (
+              <option key={label.name} value={label.name}>
+                {label.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          <input
+            type="checkbox"
+            checked={filter.hideBlurry ?? false}
+            onChange={(event) => setFilter({ hideBlurry: event.target.checked })}
+          />
+          Hide blurry
+        </label>
+        <button type="button" className={styles.geoButton} onClick={() => void analyzeFaces()}>
+          Analyse faces
+        </button>
+        <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
+          Auto-cull
+        </button>
+        <label className={styles.barControl}>
+          Spray
+          <select
+            value={spray}
+            onChange={(event) => setSpray(event.target.value)}
+            className={styles.barSelect}
+            title="Click tiles to apply this"
+          >
+            <option value="off">Off (open)</option>
+            <option value="pick">Pick</option>
+            <option value="reject">Reject</option>
+            <option value="1">★ 1</option>
+            <option value="2">★ 2</option>
+            <option value="3">★ 3</option>
+            <option value="4">★ 4</option>
+            <option value="5">★ 5</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
+          Size
+          <input
+            type="range"
+            min={0}
+            max={TILE_WIDTHS.length - 1}
+            step={1}
+            value={Math.max(0, TILE_WIDTHS.indexOf(tileWidth as (typeof TILE_WIDTHS)[number]))}
+            onChange={(event) => setTileWidth(TILE_WIDTHS[Number(event.target.value)] ?? 220)}
+            aria-label="Thumbnail size"
+          />
+        </label>
+        {progress && (
+          <span className={styles.panelNote} role="status">
+            Importing… {progress.done} / {progress.total}
+          </span>
+        )}
+        {exportProgress ? (
+          <span className={styles.importButtons}>
+            <span className={styles.panelNote} role="status">
+              Exporting… {exportProgress.done} / {exportProgress.total}
+            </span>
+            <button type="button" className={styles.geoButton} onClick={cancelExport}>
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.geoButton}
+            disabled={shown.length === 0}
+            onClick={() => runExport(shown.map((p) => p.id))}
+          >
+            Export {shown.length}…
+          </button>
+        )}
+      </div>
+
+      <div className={styles.gridViewport} ref={viewportRef}>
+        {shown.length === 0 ? (
+          <p className={styles.centerHint}>No photos match the filter.</p>
+        ) : (
+          <div style={{ paddingTop: grid.topPad, paddingBottom: grid.bottomPad }}>
+            <ul
+              className={styles.libraryGrid}
+              aria-label="Photo grid"
+              style={{
+                gridTemplateColumns: `repeat(${grid.columns}, 1fr)`,
+                gridAutoRows: `${rowHeight}px`,
+              }}
+            >
+              {windowed.map((photo, localIndex) => (
+                <li key={photo.id}>
+                  <LibraryTile
+                    photo={photo}
+                    onOpen={() => handleTileClick(photo.id)}
+                    onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
+                    onStackClick={() => setSurveyIds(stacks.get(photo.id) ?? null)}
+                    stackSize={stacks.get(photo.id)?.length}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
+
+      {loupeIndex !== null && shown[loupeIndex] && (
+        <Loupe
+          photos={shown}
+          index={loupeIndex}
+          onIndex={setLoupeIndex}
+          onClose={() => setLoupeIndex(null)}
+          onOpenDevelop={(id) => {
+            setLoupeIndex(null);
+            openPhoto(id);
+          }}
+        />
+      )}
+    </div>
+  );
+}

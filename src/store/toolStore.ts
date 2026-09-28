@@ -1,0 +1,122 @@
+/**
+ * Transient tool state that a control and the canvas share — currently just the
+ * white-balance eyedropper. Session-only; nothing here is worth persisting.
+ */
+import { create } from 'zustand';
+
+interface ToolState {
+  /** True while the next canvas click should sample a neutral white balance. */
+  isPickingWhiteBalance: boolean;
+  startWhiteBalancePick: () => void;
+  stopWhiteBalancePick: () => void;
+  /** True while the crop overlay is active. */
+  isCropping: boolean;
+  startCrop: () => void;
+  stopCrop: () => void;
+  /** True while the next canvas click should sample a colour-range mask's target colour. */
+  isPickingMaskColor: boolean;
+  startMaskColorPick: () => void;
+  stopMaskColorPick: () => void;
+  /** True while canvas drags paint onto the selected brush mask. */
+  isBrushingMask: boolean;
+  /** Brush dab radius in normalised image units. */
+  brushRadius: number;
+  startBrushMask: () => void;
+  stopBrushMask: () => void;
+  setBrushRadius: (radius: number) => void;
+  /** True while canvas clicks place retouch spots. */
+  isRetouching: boolean;
+  /** Whether new spots heal (blend) or clone (copy). */
+  retouchKind: 'heal' | 'clone';
+  /** Retouch spot radius in normalised image units. */
+  retouchRadius: number;
+  startRetouch: () => void;
+  stopRetouch: () => void;
+  setRetouchKind: (kind: 'heal' | 'clone') => void;
+  setRetouchRadius: (radius: number) => void;
+  /** True while a canvas click removes a disc via content-aware fill. */
+  isFilling: boolean;
+  /** Content-aware-fill disc radius in normalised image units. */
+  fillRadius: number;
+  startFill: () => void;
+  stopFill: () => void;
+  setFillRadius: (radius: number) => void;
+}
+
+/** Default brush radius (normalised image units). */
+const DEFAULT_BRUSH_RADIUS = 0.05;
+
+export const useToolStore = create<ToolState>()((set) => ({
+  isPickingWhiteBalance: false,
+  startWhiteBalancePick: () =>
+    set({
+      isPickingWhiteBalance: true,
+      isPickingMaskColor: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
+  stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
+  isCropping: false,
+  // Cropping and the eyedroppers are mutually exclusive canvas tools.
+  startCrop: () =>
+    set({
+      isCropping: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isBrushingMask: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
+  stopCrop: () => set({ isCropping: false }),
+  isPickingMaskColor: false,
+  startMaskColorPick: () =>
+    set({
+      isPickingMaskColor: true,
+      isPickingWhiteBalance: false,
+      isBrushingMask: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
+  stopMaskColorPick: () => set({ isPickingMaskColor: false }),
+  isBrushingMask: false,
+  brushRadius: DEFAULT_BRUSH_RADIUS,
+  startBrushMask: () =>
+    set({
+      isBrushingMask: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
+  stopBrushMask: () => set({ isBrushingMask: false }),
+  setBrushRadius: (radius) => set({ brushRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isRetouching: false,
+  retouchKind: 'heal',
+  retouchRadius: DEFAULT_BRUSH_RADIUS,
+  startRetouch: () =>
+    set({
+      isRetouching: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isBrushingMask: false,
+      isFilling: false,
+    }),
+  stopRetouch: () => set({ isRetouching: false }),
+  setRetouchKind: (retouchKind) => set({ retouchKind }),
+  setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isFilling: false,
+  fillRadius: DEFAULT_BRUSH_RADIUS,
+  startFill: () =>
+    set({
+      isFilling: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isBrushingMask: false,
+      isRetouching: false,
+    }),
+  stopFill: () => set({ isFilling: false }),
+  setFillRadius: (radius) => set({ fillRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+}));

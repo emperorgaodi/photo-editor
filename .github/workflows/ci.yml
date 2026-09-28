@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same branch to save minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # GPU tests (*.gl.test.ts) run in real headless Chromium — see docs/adr/003.
+      - name: Install Chromium for GL tests
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Lint, typecheck, unit and GL tests
+        run: npm run check
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Production build
+        run: npm run build
+
+      - name: End-to-end tests (production build, Chromium + WebKit)
+        run: npm run test:e2e
