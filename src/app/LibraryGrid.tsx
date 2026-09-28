@@ -257,6 +257,7 @@ export function LibraryGrid({ loader }: Props) {
   const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
   const applyCull = useLibraryStore((state) => state.applyCull);
+  const analyzeFaces = useLibraryStore((state) => state.analyzeFaces);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
@@ -426,6 +427,9 @@ export function LibraryGrid({ loader }: Props) {
           />
           Hide blurry
         </label>
+        <button type="button" className={styles.geoButton} onClick={() => void analyzeFaces()}>
+          Analyse faces
+        </button>
         <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
           Auto-cull
         </button>

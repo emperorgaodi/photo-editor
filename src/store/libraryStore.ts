@@ -4,10 +4,18 @@
  * re-reads it, and `importFiles` writes to it then refreshes.
  */
 import { create } from 'zustand';
-import { getAllPhotos, setPhotoAttributes, type PhotoAttributes } from '@/library/db';
+import {
+  getAllPhotos,
+  getBlob,
+  setPhotoAttributes,
+  setPhotoFaces,
+  type PhotoAttributes,
+} from '@/library/db';
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
 import { useJobStore } from '@/store/jobStore';
 import { groupDuplicates } from '@/library/imageAnalysis';
+import { detectFaceSummary } from '@/library/faceDetect';
+import { hasClosedEyes, keeperScore, type FaceSummary } from '@/edits/faceAnalysis';
 
 /** A grid entry: enough to list, organise and open a photo without its blob. */
 export interface LibraryPhoto {
@@ -23,6 +31,8 @@ export interface LibraryPhoto {
   dHash?: string;
   /** Detected format label (M6), e.g. 'TIFF', for the grid badge. */
   format?: string;
+  /** Face cull signals (M6): face count, least-open eye, best smile. */
+  faces?: FaceSummary;
 }
 
 /**
@@ -65,7 +75,7 @@ export interface CullProposal {
   id: string;
   flag: 'pick' | 'reject';
   /** Why it was proposed, for a summary/undo message. */
-  reason: 'blurry' | 'duplicate' | 'best-of-group';
+  reason: 'blurry' | 'duplicate' | 'best-of-group' | 'closed-eyes';
 }
 
 /**
@@ -91,7 +101,10 @@ export function proposeCull(
       .map((id) => byId.get(id))
       .filter((p): p is LibraryPhoto => p !== undefined);
     if (members.length < 2) continue;
-    const best = members.reduce((a, b) => ((a.blurScore ?? 0) >= (b.blurScore ?? 0) ? a : b));
+    // Best-of-group prefers open eyes + a smile, then sharpness (keeperScore).
+    const best = members.reduce((a, b) =>
+      keeperScore(a.blurScore, a.faces) >= keeperScore(b.blurScore, b.faces) ? a : b,
+    );
     for (const photo of members) {
       decided.add(photo.id);
       if (photo.flag !== undefined) continue; // respect an existing decision
@@ -103,10 +116,12 @@ export function proposeCull(
     }
   }
 
-  // 2. Blurry singletons: reject anything scored below the threshold.
+  // 2. Singletons: reject closed-eye shots, then blurry ones below the threshold.
   for (const photo of photos) {
     if (decided.has(photo.id) || photo.flag !== undefined) continue;
-    if (photo.blurScore !== undefined && photo.blurScore < blurThreshold) {
+    if (hasClosedEyes(photo.faces)) {
+      proposals.push({ id: photo.id, flag: 'reject', reason: 'closed-eyes' });
+    } else if (photo.blurScore !== undefined && photo.blurScore < blurThreshold) {
       proposals.push({ id: photo.id, flag: 'reject', reason: 'blurry' });
     }
   }
@@ -183,6 +198,8 @@ interface LibraryState {
   setFilter: (patch: Partial<LibraryFilter>) => void;
   /** Runs the heuristic first-pass cull and applies the flags. Returns the count. */
   applyCull: () => number;
+  /** Detects faces (closed eyes / smiles) across the library, tracked as a job. */
+  analyzeFaces: () => Promise<void>;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
@@ -209,6 +226,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
         blurScore: r.blurScore,
         dHash: r.dHash,
         format: r.format,
+        faces: r.faces,
       })),
     });
   },
@@ -228,6 +246,31 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     });
     for (const { id, flag } of proposals) get().setAttributes(id, { flag });
     return proposals.length;
+  },
+  analyzeFaces: async () => {
+    const ids = get().photos.map((p) => p.id);
+    if (ids.length === 0) return;
+    const jobs = useJobStore.getState();
+    const jobId = jobs.start({ kind: 'ai', label: 'Analysing faces' });
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i]!;
+        const blob = await getBlob(id);
+        if (blob) {
+          try {
+            const faces: FaceSummary = await detectFaceSummary(blob);
+            await setPhotoFaces(id, faces);
+          } catch {
+            // Skip a photo the detector chokes on; keep going.
+          }
+        }
+        jobs.update(jobId, { progress: (i + 1) / ids.length });
+      }
+      await get().refresh();
+      jobs.finish(jobId, 'done');
+    } catch (error) {
+      jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Face analysis failed.');
+    }
   },
   importFiles: async (files) => {
     set({ progress: { done: 0, total: files.length } });
