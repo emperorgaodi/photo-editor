@@ -314,6 +314,55 @@
   cursor: default;
 }
 
+/* Survey / compare: a stack of similar photos side by side (M6). */
+.survey {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg);
+}
+
+.surveyGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s-3);
+  padding: var(--s-3);
+}
+
+.surveyFrame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.surveyFrame[data-reject='true'] {
+  opacity: 0.45;
+}
+
+.surveyImage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: var(--c-canvas);
+}
+
+.surveyControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
 .libraryTile:hover {
   border-color: var(--c-border-strong);
 }

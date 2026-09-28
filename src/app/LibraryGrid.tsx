@@ -13,6 +13,7 @@ import { Loupe } from '@/app/Loupe';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { isEditableTarget } from '@/app/viewInput';
 import { computeGridWindow } from '@/library/gridWindow';
+import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import { groupDuplicates } from '@/library/imageAnalysis';
 import {
@@ -100,11 +101,13 @@ function LibraryTile({
   photo,
   onOpen,
   onLoupe,
+  onStackClick,
   stackSize,
 }: {
   photo: LibraryPhoto;
   onOpen: () => void;
   onLoupe: () => void;
+  onStackClick?: () => void;
   stackSize?: number;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
@@ -132,7 +135,23 @@ function LibraryTile({
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}
         {stackSize && stackSize > 1 ? (
-          <span className={styles.stackBadge} title={`${stackSize} similar photos`}>
+          <span
+            className={styles.stackBadge}
+            role="button"
+            tabIndex={0}
+            title={`Compare ${stackSize} similar photos`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onStackClick?.();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation();
+                event.preventDefault();
+                onStackClick?.();
+              }
+            }}
+          >
             ⧉ {stackSize}
           </span>
         ) : null}
@@ -270,6 +289,21 @@ export function LibraryGrid({ loader }: Props) {
 
   const shown = visiblePhotos(photos, filter, sort);
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
+  // Spray-can: when set, clicking a tile applies this rating/flag instead of opening.
+  const [spray, setSpray] = useState<string>('off');
+  // Survey/compare: the ids of a duplicate stack shown side by side, or null.
+  const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
+  const setAttributes = useLibraryStore((state) => state.setAttributes);
+
+  const handleTileClick = (id: string) => {
+    if (spray === 'off') {
+      openPhoto(id);
+    } else if (spray === 'pick' || spray === 'reject') {
+      setAttributes(id, { flag: spray });
+    } else {
+      setAttributes(id, { rating: Number(spray) || undefined });
+    }
+  };
 
   const [tileWidth, setTileWidth] = useState<number>(220);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
@@ -303,15 +337,15 @@ export function LibraryGrid({ loader }: Props) {
 
   // Stack near-duplicates: badge the first tile of each group with its size (M6).
   // Full expand/collapse stacking is a follow-up (owner taste).
-  const stackSizes = useMemo(() => {
+  const stacks = useMemo(() => {
     const groups = groupDuplicates(shown, DUPLICATE_MAX_DISTANCE);
     const order = new Map(shown.map((p, i) => [p.id, i]));
-    const sizes = new Map<string, number>();
+    const byLead = new Map<string, string[]>();
     for (const group of groups) {
       const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
-      sizes.set(lead, group.length);
+      byLead.set(lead, group);
     }
-    return sizes;
+    return byLead;
   }, [shown]);
 
   if (photos.length === 0 && !progress) {
@@ -396,6 +430,24 @@ export function LibraryGrid({ loader }: Props) {
           Auto-cull
         </button>
         <label className={styles.barControl}>
+          Spray
+          <select
+            value={spray}
+            onChange={(event) => setSpray(event.target.value)}
+            className={styles.barSelect}
+            title="Click tiles to apply this"
+          >
+            <option value="off">Off (open)</option>
+            <option value="pick">Pick</option>
+            <option value="reject">Reject</option>
+            <option value="1">★ 1</option>
+            <option value="2">★ 2</option>
+            <option value="3">★ 3</option>
+            <option value="4">★ 4</option>
+            <option value="5">★ 5</option>
+          </select>
+        </label>
+        <label className={styles.barControl}>
           Size
           <input
             type="range"
@@ -450,9 +502,10 @@ export function LibraryGrid({ loader }: Props) {
                 <li key={photo.id}>
                   <LibraryTile
                     photo={photo}
-                    onOpen={() => openPhoto(photo.id)}
+                    onOpen={() => handleTileClick(photo.id)}
                     onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
-                    stackSize={stackSizes.get(photo.id)}
+                    onStackClick={() => setSurveyIds(stacks.get(photo.id) ?? null)}
+                    stackSize={stacks.get(photo.id)?.length}
                   />
                 </li>
               ))}
@@ -460,6 +513,8 @@ export function LibraryGrid({ loader }: Props) {
           </div>
         )}
       </div>
+
+      {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
 
       {loupeIndex !== null && shown[loupeIndex] && (
         <Loupe
