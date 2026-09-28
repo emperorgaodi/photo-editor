@@ -33,6 +33,7 @@ import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
 import { VersionsPopover } from '@/app/VersionsPopover';
 import { JobsPill } from '@/app/JobsPill';
+import { SyncPanel } from '@/app/SyncPanel';
 import { Viewport } from '@/app/Viewport';
 import { Histogram } from '@/ui/Histogram';
 import { outputSize } from '@/edits/geometry';
@@ -266,6 +267,7 @@ export function AppShell() {
         <ModuleSwitch />
         <div className={styles.spacer} />
         <VersionsPopover />
+        <SyncPanel />
         <JobsPill />
         <button
           type="button"

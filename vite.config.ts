@@ -7,14 +7,50 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Installable, offline-capable app (laptop "Install app" + iPad Add to Home Screen).
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
+      workbox: {
+        // The tfjs/face-api chunk is large and is lazy-loaded from a CDN anyway;
+        // don't try to precache oversized bundles.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      },
+      manifest: {
+        name: 'photo-editor',
+        short_name: 'Photos',
+        description: 'Local-first photo editor and culler.',
+        theme_color: '#111111',
+        background_color: '#111111',
+        display: 'standalone',
+        start_url: '/',
+        icons: [
+          { src: 'icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/pwa-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // App workers are ES module workers; ES format is required once the PWA plugin
+  // turns on code-splitting (the default 'iife' is incompatible).
+  worker: { format: 'es' },
   test: {
     globals: true,
     coverage: {
