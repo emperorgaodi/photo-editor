@@ -237,6 +237,7 @@ export function LibraryGrid({ loader }: Props) {
   const setSort = useLibraryStore((state) => state.setSort);
   const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
+  const applyCull = useLibraryStore((state) => state.applyCull);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
@@ -248,6 +249,23 @@ export function LibraryGrid({ loader }: Props) {
 
   const openPhoto = (id: string) => {
     void openStoredPhoto((file) => loader.open(file), id).then(() => setModule('develop'));
+  };
+
+  const handleAutoCull = () => {
+    // Draft copy pending owner taste sign-off.
+    if (
+      !window.confirm(
+        'Auto-cull: keep the sharpest of each duplicate group and reject blurry photos? (Existing flags are kept.)',
+      )
+    ) {
+      return;
+    }
+    const flagged = applyCull();
+    window.alert(
+      flagged === 0
+        ? 'Nothing to cull yet.'
+        : `Flagged ${flagged} photo${flagged === 1 ? '' : 's'}.`,
+    );
   };
 
   const shown = visiblePhotos(photos, filter, sort);
@@ -374,6 +392,9 @@ export function LibraryGrid({ loader }: Props) {
           />
           Hide blurry
         </label>
+        <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
+          Auto-cull
+        </button>
         <label className={styles.barControl}>
           Size
           <input

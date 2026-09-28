@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isReviewed,
   nextUnreviewedIndex,
+  proposeCull,
   visiblePhotos,
   type LibraryPhoto,
 } from '@/store/libraryStore';
@@ -80,6 +81,33 @@ describe('cull review helpers', () => {
     expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, rating: 0 })).toBe(false);
     expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, rating: 3 })).toBe(true);
     expect(isReviewed({ id: 'a', name: 'a', updatedAt: 0, flag: 'reject' })).toBe(true);
+  });
+
+  it('proposes picks/rejects: sharpest of a duplicate group, rejects blurry singletons', () => {
+    const photos: LibraryPhoto[] = [
+      // A near-duplicate pair (dHash 1 bit apart); the sharper one wins.
+      { id: 'dupA', name: 'a', updatedAt: 0, dHash: '0000000000000000', blurScore: 200 },
+      { id: 'dupB', name: 'b', updatedAt: 0, dHash: '0000000000000001', blurScore: 50 },
+      // A sharp singleton — left untouched.
+      { id: 'keep', name: 'k', updatedAt: 0, dHash: 'ffffffffffffffff', blurScore: 300 },
+      // A blurry singleton — rejected.
+      { id: 'blur', name: 'z', updatedAt: 0, dHash: 'aaaaaaaaaaaaaaaa', blurScore: 5 },
+      // Already flagged — respected (not in proposals).
+      {
+        id: 'done',
+        name: 'd',
+        updatedAt: 0,
+        dHash: '5555555555555555',
+        blurScore: 2,
+        flag: 'pick',
+      },
+    ];
+    const byId = new Map(proposeCull(photos, { blurThreshold: 40 }).map((p) => [p.id, p]));
+    expect(byId.get('dupA')).toMatchObject({ flag: 'pick', reason: 'best-of-group' });
+    expect(byId.get('dupB')).toMatchObject({ flag: 'reject', reason: 'duplicate' });
+    expect(byId.get('blur')).toMatchObject({ flag: 'reject', reason: 'blurry' });
+    expect(byId.has('keep')).toBe(false);
+    expect(byId.has('done')).toBe(false);
   });
 
   it('finds the next unreviewed photo after an index, or -1', () => {

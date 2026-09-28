@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { getAllPhotos, setPhotoAttributes, type PhotoAttributes } from '@/library/db';
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
 import { useJobStore } from '@/store/jobStore';
+import { groupDuplicates } from '@/library/imageAnalysis';
 
 /** A grid entry: enough to list, organise and open a photo without its blob. */
 export interface LibraryPhoto {
@@ -57,6 +58,60 @@ export interface LibraryFilter {
   hideBlurry?: boolean;
   /** Blur-score cutoff for `hideBlurry` (defaults to `DEFAULT_BLUR_THRESHOLD`). */
   blurThreshold?: number;
+}
+
+/** A proposed flag change for one photo from the auto-cull first pass. */
+export interface CullProposal {
+  id: string;
+  flag: 'pick' | 'reject';
+  /** Why it was proposed, for a summary/undo message. */
+  reason: 'blurry' | 'duplicate' | 'best-of-group';
+}
+
+/**
+ * A heuristic first-pass cull (Aftershoot-style "AI Automated Culling", but
+ * on-device and rule-based): within each near-duplicate group keep the sharpest
+ * as a pick and reject the rest, and reject any photo whose blur score is below
+ * `blurThreshold`. Only photos that have been analysed (have a blur score) are
+ * touched, and already-flagged photos are left alone so a re-run is safe. Pure.
+ */
+export function proposeCull(
+  photos: readonly LibraryPhoto[],
+  options: { blurThreshold?: number; maxDistance?: number } = {},
+): CullProposal[] {
+  const blurThreshold = options.blurThreshold ?? DEFAULT_BLUR_THRESHOLD;
+  const maxDistance = options.maxDistance ?? DUPLICATE_MAX_DISTANCE;
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const proposals: CullProposal[] = [];
+  const decided = new Set<string>();
+
+  // 1. Duplicate groups: keep the sharpest, reject the others.
+  for (const group of groupDuplicates(photos, maxDistance)) {
+    const members = group
+      .map((id) => byId.get(id))
+      .filter((p): p is LibraryPhoto => p !== undefined);
+    if (members.length < 2) continue;
+    const best = members.reduce((a, b) => ((a.blurScore ?? 0) >= (b.blurScore ?? 0) ? a : b));
+    for (const photo of members) {
+      decided.add(photo.id);
+      if (photo.flag !== undefined) continue; // respect an existing decision
+      if (photo.id === best.id) {
+        proposals.push({ id: photo.id, flag: 'pick', reason: 'best-of-group' });
+      } else {
+        proposals.push({ id: photo.id, flag: 'reject', reason: 'duplicate' });
+      }
+    }
+  }
+
+  // 2. Blurry singletons: reject anything scored below the threshold.
+  for (const photo of photos) {
+    if (decided.has(photo.id) || photo.flag !== undefined) continue;
+    if (photo.blurScore !== undefined && photo.blurScore < blurThreshold) {
+      proposals.push({ id: photo.id, flag: 'reject', reason: 'blurry' });
+    }
+  }
+
+  return proposals;
 }
 
 /** A photo counts as "reviewed" for culling once it has a flag or any rating. */
@@ -126,6 +181,8 @@ interface LibraryState {
   setAttributes: (id: string, patch: PhotoAttributes) => void;
   setSort: (sort: LibrarySort) => void;
   setFilter: (patch: Partial<LibraryFilter>) => void;
+  /** Runs the heuristic first-pass cull and applies the flags. Returns the count. */
+  applyCull: () => number;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
@@ -163,6 +220,15 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   },
   setSort: (sort) => set({ sort }),
   setFilter: (patch) => set((state) => ({ filter: { ...state.filter, ...patch } })),
+  applyCull: () => {
+    const { photos, filter } = get();
+    const proposals = proposeCull(photos, {
+      blurThreshold: filter.blurThreshold,
+      maxDistance: DUPLICATE_MAX_DISTANCE,
+    });
+    for (const { id, flag } of proposals) get().setAttributes(id, { flag });
+    return proposals.length;
+  },
   importFiles: async (files) => {
     set({ progress: { done: 0, total: files.length } });
     const jobs = useJobStore.getState();
