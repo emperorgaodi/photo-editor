@@ -31,6 +31,7 @@ import { PhotoOpener } from '@/app/PhotoOpener';
 import { isModKey } from '@/app/platform';
 import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
+import { CollapsibleSection } from '@/ui/CollapsibleSection';
 import { VersionsPopover } from '@/app/VersionsPopover';
 import { JobsPill } from '@/app/JobsPill';
 import { SyncPanel } from '@/app/SyncPanel';
@@ -338,15 +339,33 @@ export function AppShell() {
           {!isCompact && <ResizeHandle />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
-            <MetadataPanel />
-            <GeometryControls />
-            <BasicPanel renderer={renderer} />
-            <CurveEditor />
-            <LooksControl />
-            <MasksPanel />
-            <RetouchPanel />
-            <FillPanel />
-            <HistoryPanel />
+            <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
+              <MetadataPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="geometry" label="Geometry">
+              <GeometryControls />
+            </CollapsibleSection>
+            <CollapsibleSection id="basic" label="Basic">
+              <BasicPanel renderer={renderer} />
+            </CollapsibleSection>
+            <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
+              <CurveEditor />
+            </CollapsibleSection>
+            <CollapsibleSection id="looks" label="Looks" defaultOpen={false}>
+              <LooksControl />
+            </CollapsibleSection>
+            <CollapsibleSection id="masks" label="Masks" defaultOpen={false}>
+              <MasksPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
+              <RetouchPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
+              <FillPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="history" label="History" defaultOpen={false}>
+              <HistoryPanel />
+            </CollapsibleSection>
           </aside>
         </>
       )}

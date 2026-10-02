@@ -134,6 +134,47 @@
   color: var(--c-text-muted);
 }
 
+.collapsibleSection {
+  border-bottom: 1px solid var(--c-border);
+}
+
+.collapsibleHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border: none;
+  background: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.collapsibleHeading:hover {
+  color: var(--c-text);
+}
+
+.collapsibleHeading[aria-expanded='false'] {
+  margin-bottom: 0;
+}
+
+.chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+  font-size: var(--fs-base);
+  line-height: 1;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
 .panelNote {
   margin: 0 0 var(--s-3);
   font-size: var(--fs-sm);
