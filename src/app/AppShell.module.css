@@ -614,8 +614,40 @@
   z-index: 2;
 }
 
+.resizeHandleLeft {
+  grid-area: left;
+  justify-self: end;
+  width: 9px;
+  margin-right: -5px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.edgeHandleRight {
+  grid-area: right;
+  width: 6px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.edgeHandleLeft {
+  grid-area: left;
+  width: 6px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
 .resizeHandle:hover,
-.resizeHandle:focus-visible {
+.resizeHandle:focus-visible,
+.resizeHandleLeft:hover,
+.resizeHandleLeft:focus-visible,
+.edgeHandleRight:hover,
+.edgeHandleRight:focus-visible,
+.edgeHandleLeft:hover,
+.edgeHandleLeft:focus-visible {
   background: var(--c-accent-dim);
 }
 
@@ -715,7 +747,10 @@
     right: 0;
   }
 
-  .resizeHandle {
+  .resizeHandle,
+  .resizeHandleLeft,
+  .edgeHandleLeft,
+  .edgeHandleRight {
     display: none;
   }
 }

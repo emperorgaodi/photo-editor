@@ -55,10 +55,10 @@ export function AppShell() {
   const isLeftPanelOpen = useUiStore((state) => state.isLeftPanelOpen);
   const isRightPanelOpen = useUiStore((state) => state.isRightPanelOpen);
   const isFilmstripOpen = useUiStore((state) => state.isFilmstripOpen);
+  const leftPanelWidth = useUiStore((state) => state.leftPanelWidth);
   const rightPanelWidth = useUiStore((state) => state.rightPanelWidth);
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
-  const toggleFilmstrip = useUiStore((state) => state.toggleFilmstrip);
   // The source (uploaded) size; the displayed size is this run through geometry.
   const sourceSizeRef = useRef<Size | null>(null);
   const geometry = useEditStore((state) => state.geometry);
@@ -235,16 +235,6 @@ export function AppShell() {
   const showLeftPanel = isLeftPanelOpen && (!isCompact || !isRightPanelOpen);
   const isAnyPanelOverlaid = isCompact && (showLeftPanel || showRightPanel);
 
-  function handleToggleLeftPanel(): void {
-    if (isCompact && !isLeftPanelOpen && isRightPanelOpen) toggleRightPanel();
-    toggleLeftPanel();
-  }
-
-  function handleToggleRightPanel(): void {
-    if (isCompact && !isRightPanelOpen && isLeftPanelOpen) toggleLeftPanel();
-    toggleRightPanel();
-  }
-
   /** In compact mode the panels float, so tapping the scrim closes them. */
   function closeOverlaidPanels(): void {
     if (isLeftPanelOpen) toggleLeftPanel();
@@ -252,17 +242,8 @@ export function AppShell() {
   }
 
   return (
-    <div className={styles.shell} style={{ '--right-panel-w': `${rightPanelWidth}px` } as object}>
+    <div className={styles.shell} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <header className={styles.topbar}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-pressed={isLeftPanelOpen}
-          aria-label="Toggle left panel"
-          onClick={handleToggleLeftPanel}
-        >
-          ◧
-        </button>
         <span className={styles.brand}>photo-editor</span>
         <div className={styles.spacer} />
         <ModuleSwitch />
@@ -278,36 +259,22 @@ export function AppShell() {
         >
           Export
         </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-pressed={isFilmstripOpen}
-          aria-label="Toggle filmstrip"
-          onClick={toggleFilmstrip}
-        >
-          ▤
-        </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-pressed={isRightPanelOpen}
-          aria-label="Toggle right panel"
-          onClick={handleToggleRightPanel}
-        >
-          ◨
-        </button>
       </header>
 
+      {!isCompact && !showLeftPanel && <ResizeHandle side="left" />}
       {showLeftPanel && (
-        <aside className={styles.leftPanel} aria-label="Navigator and presets">
-          <section className={styles.panelSection} aria-labelledby="navigator-heading">
-            <h2 id="navigator-heading" className={styles.panelHeading}>
-              Navigator
-            </h2>
-            <p className={styles.panelNote}>Zoom preview arrives with the viewport in M1.</p>
-          </section>
-          <PresetsPanel />
-        </aside>
+        <>
+          <aside className={styles.leftPanel} aria-label="Navigator and presets">
+            <section className={styles.panelSection} aria-labelledby="navigator-heading">
+              <h2 id="navigator-heading" className={styles.panelHeading}>
+                Navigator
+              </h2>
+              <p className={styles.panelNote}>Zoom preview arrives with the viewport in M1.</p>
+            </section>
+            <PresetsPanel />
+          </aside>
+          {!isCompact && <ResizeHandle side="left" />}
+        </>
       )}
 
       <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
@@ -334,9 +301,10 @@ export function AppShell() {
         />
       )}
 
+      {!isCompact && !showRightPanel && <ResizeHandle side="right" />}
       {showRightPanel && (
         <>
-          {!isCompact && <ResizeHandle />}
+          {!isCompact && <ResizeHandle side="right" />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
             <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
