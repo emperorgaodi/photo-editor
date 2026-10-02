@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "trainedOn": 67,
+  "presetCentroid": {
+    "temperature": 3,
+    "tint": 10,
+    "highlights": -53,
+    "shadows": 40,
+    "whites": -44,
+    "blacks": 38,
+    "clarity": -2,
+    "dehaze": -3,
+    "vibrance": 13,
+    "saturation": 14,
+    "hslSatOrange": -16
+  },
+  "regressors": {},
+  "featureNames": [
+    "r_mean","r_std","r_p5","r_p25","r_p50","r_p75","r_p95",
+    "g_mean","g_std","g_p5","g_p25","g_p50","g_p75","g_p95",
+    "b_mean","b_std","b_p5","b_p25","b_p50","b_p75","b_p95",
+    "lum_mean","lum_std","lum_p5","lum_p25","lum_p50","lum_p75","lum_p95"
+  ]
+}

@@ -27,6 +27,18 @@ function look(overrides: Partial<EditParams>): EditParams {
 /** Draft built-in looks — pending owner approval of the actual values. */
 export const BUILT_IN_PRESETS: readonly Preset[] = [
   {
+    id: 'builtin-mystyle',
+    name: 'My Style',
+    builtIn: true,
+    params: look({
+      temperature: 3, tint: 10,
+      highlights: -53, shadows: 40, whites: -44, blacks: 38,
+      clarity: -2, dehaze: -3,
+      vibrance: 13, saturation: 14,
+      hslSatOrange: -16,
+    }),
+  },
+  {
     id: 'builtin-punchy',
     name: 'Punchy',
     builtIn: true,

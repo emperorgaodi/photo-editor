@@ -26,6 +26,7 @@ import {
 } from '@/store/libraryStore';
 import { useBatchExportStore } from '@/store/batchExportStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
+import { useTrainingStore } from '@/store/trainingStore';
 import { useUiStore } from '@/store/uiStore';
 
 interface Props {
@@ -262,6 +263,10 @@ export function LibraryGrid({ loader }: Props) {
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
   const cancelExport = useBatchExportStore((state) => state.cancel);
+  const editTraining = useTrainingStore((state) => state.editTraining);
+  const cullTraining = useTrainingStore((state) => state.cullTraining);
+  const setEditTraining = useTrainingStore((state) => state.setEditTraining);
+  const setCullTraining = useTrainingStore((state) => state.setCullTraining);
 
   useEffect(() => {
     void refresh();
@@ -433,6 +438,22 @@ export function LibraryGrid({ loader }: Props) {
         <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
           Auto-cull
         </button>
+        <label className={styles.barControl}>
+          <input
+            type="checkbox"
+            checked={editTraining}
+            onChange={(event) => setEditTraining(event.target.checked)}
+          />
+          Train edits
+        </label>
+        <label className={styles.barControl}>
+          <input
+            type="checkbox"
+            checked={cullTraining}
+            onChange={(event) => setCullTraining(event.target.checked)}
+          />
+          Train cull
+        </label>
         <label className={styles.barControl}>
           Spray
           <select
