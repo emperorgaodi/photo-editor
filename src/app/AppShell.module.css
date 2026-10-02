@@ -474,13 +474,23 @@
   position: absolute;
   top: var(--s-1);
   right: var(--s-1);
-  padding: 0 var(--s-1);
+  display: flex;
+  gap: var(--s-1);
   border-radius: var(--s-1);
   background: rgb(0 0 0 / 0.6);
   color: #fff;
   font-size: var(--fs-sm);
   line-height: 1.6;
-  pointer-events: none;
+}
+
+.stackBadge > span {
+  padding: 0 var(--s-1);
+  cursor: pointer;
+}
+
+.stackBadge > span:hover {
+  background: rgb(255 255 255 / 0.15);
+  border-radius: calc(var(--s-1) - 1px);
 }
 
 .libraryThumb {

@@ -17,6 +17,7 @@ import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import { groupDuplicates } from '@/library/imageAnalysis';
 import {
+  DEFAULT_BLUR_THRESHOLD,
   DUPLICATE_MAX_DISTANCE,
   PHOTO_LABELS,
   useLibraryStore,
@@ -104,12 +105,16 @@ function LibraryTile({
   onLoupe,
   onStackClick,
   stackSize,
+  stackExpanded,
+  onExpandStack,
 }: {
   photo: LibraryPhoto;
   onOpen: () => void;
   onLoupe: () => void;
   onStackClick?: () => void;
   stackSize?: number;
+  stackExpanded?: boolean;
+  onExpandStack?: () => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
@@ -136,24 +141,43 @@ function LibraryTile({
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}
         {stackSize && stackSize > 1 ? (
-          <span
-            className={styles.stackBadge}
-            role="button"
-            tabIndex={0}
-            title={`Compare ${stackSize} similar photos`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onStackClick?.();
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
+          <span className={styles.stackBadge}>
+            <span
+              role="button"
+              tabIndex={0}
+              title={stackExpanded ? 'Collapse stack' : `Expand ${stackSize} similar photos`}
+              onClick={(event) => {
                 event.stopPropagation();
-                event.preventDefault();
+                onExpandStack?.();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  onExpandStack?.();
+                }
+              }}
+            >
+              {stackExpanded ? '▾' : '▸'} {stackSize}
+            </span>
+            <span
+              role="button"
+              tabIndex={0}
+              title="Compare similar photos"
+              onClick={(event) => {
+                event.stopPropagation();
                 onStackClick?.();
-              }
-            }}
-          >
-            ⧉ {stackSize}
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  onStackClick?.();
+                }
+              }}
+            >
+              ⧉
+            </span>
           </span>
         ) : null}
         {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
@@ -299,6 +323,8 @@ export function LibraryGrid({ loader }: Props) {
   const [spray, setSpray] = useState<string>('off');
   // Survey/compare: the ids of a duplicate stack shown side by side, or null.
   const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
+  // Stacks expand/collapse: set of lead IDs that are currently expanded.
+  const [expandedStacks, setExpandedStacks] = useState<Set<string>>(new Set());
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
   const handleTileClick = (id: string) => {
@@ -311,38 +337,7 @@ export function LibraryGrid({ loader }: Props) {
     }
   };
 
-  const [tileWidth, setTileWidth] = useState<number>(220);
-  const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
-  const columnWidth =
-    metrics.width > 0
-      ? metrics.width / Math.max(1, Math.floor(metrics.width / tileWidth))
-      : tileWidth;
-  const rowHeight = Math.round((columnWidth * 2) / 3) + META_HEIGHT;
-  const grid = computeGridWindow({
-    itemCount: shown.length,
-    containerWidth: metrics.width,
-    viewportHeight: metrics.height,
-    scrollTop: metrics.scrollTop,
-    tileWidth,
-    rowHeight,
-  });
-  const windowed = shown.slice(grid.startIndex, grid.endIndex);
-
-  // Loupe: `E` opens the first visible photo; per-tile buttons open a specific one.
-  const loupeStart = grid.startIndex;
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'e' || isEditableTarget(event.target)) return;
-      if (loupeIndex !== null || shown.length === 0) return; // loupe owns its own keys
-      event.preventDefault();
-      setLoupeIndex(loupeStart);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [loupeIndex, shown.length, loupeStart]);
-
-  // Stack near-duplicates: badge the first tile of each group with its size (M6).
-  // Full expand/collapse stacking is a follow-up (owner taste).
+  // Stack near-duplicates: badge the lead tile with count; non-leads hidden when collapsed.
   const stacks = useMemo(() => {
     const groups = groupDuplicates(shown, DUPLICATE_MAX_DISTANCE);
     const order = new Map(shown.map((p, i) => [p.id, i]));
@@ -353,6 +348,50 @@ export function LibraryGrid({ loader }: Props) {
     }
     return byLead;
   }, [shown]);
+
+  // Photos to actually display: collapse stacks by hiding non-lead members.
+  const displayedPhotos = useMemo(() => {
+    if (stacks.size === 0) return shown;
+    const hidden = new Set<string>();
+    for (const [lead, members] of stacks) {
+      if (!expandedStacks.has(lead)) {
+        for (const id of members) {
+          if (id !== lead) hidden.add(id);
+        }
+      }
+    }
+    return hidden.size === 0 ? shown : shown.filter((p) => !hidden.has(p.id));
+  }, [shown, stacks, expandedStacks]);
+
+  const [tileWidth, setTileWidth] = useState<number>(220);
+  const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
+  const columnWidth =
+    metrics.width > 0
+      ? metrics.width / Math.max(1, Math.floor(metrics.width / tileWidth))
+      : tileWidth;
+  const rowHeight = Math.round((columnWidth * 2) / 3) + META_HEIGHT;
+  const grid = computeGridWindow({
+    itemCount: displayedPhotos.length,
+    containerWidth: metrics.width,
+    viewportHeight: metrics.height,
+    scrollTop: metrics.scrollTop,
+    tileWidth,
+    rowHeight,
+  });
+  const windowed = displayedPhotos.slice(grid.startIndex, grid.endIndex);
+
+  // Loupe: `E` opens the first visible photo; per-tile buttons open a specific one.
+  const loupeStart = grid.startIndex;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'e' || isEditableTarget(event.target)) return;
+      if (loupeIndex !== null || displayedPhotos.length === 0) return; // loupe owns its own keys
+      event.preventDefault();
+      setLoupeIndex(loupeStart);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [loupeIndex, displayedPhotos.length, loupeStart]);
 
   if (photos.length === 0 && !progress) {
     return (
@@ -432,6 +471,20 @@ export function LibraryGrid({ loader }: Props) {
           />
           Hide blurry
         </label>
+        {filter.hideBlurry && (
+          <label className={styles.barControl}>
+            Threshold
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={filter.blurThreshold ?? DEFAULT_BLUR_THRESHOLD}
+              onChange={(event) => setFilter({ blurThreshold: Number(event.target.value) })}
+              style={{ width: 80 }}
+            />
+            {filter.blurThreshold ?? DEFAULT_BLUR_THRESHOLD}
+          </label>
+        )}
         <button type="button" className={styles.geoButton} onClick={() => void analyzeFaces()}>
           Analyse faces
         </button>
@@ -502,16 +555,16 @@ export function LibraryGrid({ loader }: Props) {
           <button
             type="button"
             className={styles.geoButton}
-            disabled={shown.length === 0}
-            onClick={() => runExport(shown.map((p) => p.id))}
+            disabled={displayedPhotos.length === 0}
+            onClick={() => runExport(displayedPhotos.map((p) => p.id))}
           >
-            Export {shown.length}…
+            Export {displayedPhotos.length}…
           </button>
         )}
       </div>
 
       <div className={styles.gridViewport} ref={viewportRef}>
-        {shown.length === 0 ? (
+        {displayedPhotos.length === 0 ? (
           <p className={styles.centerHint}>No photos match the filter.</p>
         ) : (
           <div style={{ paddingTop: grid.topPad, paddingBottom: grid.bottomPad }}>
@@ -531,6 +584,15 @@ export function LibraryGrid({ loader }: Props) {
                     onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
                     onStackClick={() => setSurveyIds(stacks.get(photo.id) ?? null)}
                     stackSize={stacks.get(photo.id)?.length}
+                    stackExpanded={expandedStacks.has(photo.id)}
+                    onExpandStack={() => {
+                      setExpandedStacks((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(photo.id)) next.delete(photo.id);
+                        else next.add(photo.id);
+                        return next;
+                      });
+                    }}
                   />
                 </li>
               ))}
@@ -541,9 +603,9 @@ export function LibraryGrid({ loader }: Props) {
 
       {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
 
-      {loupeIndex !== null && shown[loupeIndex] && (
+      {loupeIndex !== null && displayedPhotos[loupeIndex] && (
         <Loupe
-          photos={shown}
+          photos={displayedPhotos}
           index={loupeIndex}
           onIndex={setLoupeIndex}
           onClose={() => setLoupeIndex(null)}
