@@ -689,7 +689,9 @@
 
 .filmstrip {
   grid-area: film;
-  height: var(--filmstrip-h);
+  /* height set via inline style from uiStore.filmstripHeight; --filmstrip-h kept for fallback */
+  min-height: var(--filmstrip-h);
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--s-2);
@@ -698,6 +700,23 @@
   border-top: 1px solid var(--c-border);
   overflow-x: auto;
   color: var(--c-text-faint);
+}
+
+.filmstripResizeHandle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 1;
+}
+
+.filmstripResizeHandle:hover,
+.filmstripResizeHandle:focus-visible {
+  background: var(--c-accent);
+  opacity: 0.4;
+  outline: none;
 }
 
 .filmstripItem {

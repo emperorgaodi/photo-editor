@@ -4,13 +4,19 @@
  * the same catalogue and cached thumbnails as the grid; clicking one opens it.
  * Draft copy pending owner taste sign-off.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import type { PointerEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { useLibraryStore, type LibraryPhoto } from '@/store/libraryStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
+import {
+  FILMSTRIP_MIN_HEIGHT,
+  FILMSTRIP_MAX_HEIGHT,
+  useUiStore,
+} from '@/store/uiStore';
 
 interface Props {
   loader: PhotoLoader;
@@ -44,6 +50,8 @@ function FilmstripItem({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => v
 export function Filmstrip({ loader }: Props) {
   const photos = useLibraryStore((state) => state.photos);
   const refresh = useLibraryStore((state) => state.refresh);
+  const filmstripHeight = useUiStore((state) => state.filmstripHeight);
+  const setFilmstripHeight = useUiStore((state) => state.setFilmstripHeight);
 
   useEffect(() => {
     void refresh();
@@ -53,19 +61,57 @@ export function Filmstrip({ loader }: Props) {
     void openStoredPhoto((file) => loader.open(file), id);
   };
 
-  if (photos.length === 0) {
-    return (
-      <footer className={styles.filmstrip} aria-label="Filmstrip">
-        <span className={styles.panelNote}>No photos in the library yet.</span>
-      </footer>
-    );
+  // Drag-from-top-edge to resize height.
+  const drag = useRef<{ pointerId: number; startY: number; startHeight: number } | null>(null);
+
+  function onHandlePointerDown(event: PointerEvent<HTMLDivElement>): void {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, startY: event.clientY, startHeight: filmstripHeight };
   }
 
-  return (
-    <footer className={styles.filmstrip} aria-label="Filmstrip">
-      {photos.map((photo) => (
+  function onHandlePointerMove(event: PointerEvent<HTMLDivElement>): void {
+    const state = drag.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    // Dragging up = bigger filmstrip (clientY decreases)
+    const newHeight = state.startHeight - (event.clientY - state.startY);
+    setFilmstripHeight(Math.max(FILMSTRIP_MIN_HEIGHT, Math.min(FILMSTRIP_MAX_HEIGHT, newHeight)));
+  }
+
+  function onHandlePointerUp(event: PointerEvent<HTMLDivElement>): void {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    drag.current = null;
+  }
+
+  const content = photos.length === 0
+    ? <span className={styles.panelNote}>No photos in the library yet.</span>
+    : photos.map((photo) => (
         <FilmstripItem key={photo.id} photo={photo} onOpen={() => openPhoto(photo.id)} />
-      ))}
+      ));
+
+  return (
+    <footer
+      className={styles.filmstrip}
+      aria-label="Filmstrip"
+      style={{ height: filmstripHeight }}
+    >
+      <div
+        className={styles.filmstripResizeHandle}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize filmstrip"
+        tabIndex={0}
+        onPointerDown={onHandlePointerDown}
+        onPointerMove={onHandlePointerMove}
+        onPointerUp={onHandlePointerUp}
+        onPointerCancel={onHandlePointerUp}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp') { e.preventDefault(); setFilmstripHeight(filmstripHeight + 8); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setFilmstripHeight(filmstripHeight - 8); }
+        }}
+      />
+      {content}
     </footer>
   );
 }

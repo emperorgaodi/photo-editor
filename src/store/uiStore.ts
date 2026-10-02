@@ -20,6 +20,10 @@ export const RIGHT_PANEL_MIN_WIDTH = 240;
 export const RIGHT_PANEL_MAX_WIDTH = 520;
 export const RIGHT_PANEL_DEFAULT_WIDTH = 300;
 
+export const FILMSTRIP_MIN_HEIGHT = 64;
+export const FILMSTRIP_MAX_HEIGHT = 200;
+export const FILMSTRIP_DEFAULT_HEIGHT = 96;
+
 /** Viewport width at or below which side panels become overlays. */
 export const COMPACT_BREAKPOINT_PX = 900;
 
@@ -30,12 +34,14 @@ interface UiState {
   isFilmstripOpen: boolean;
   leftPanelWidth: number;
   rightPanelWidth: number;
+  filmstripHeight: number;
   setModule: (module: AppModule) => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
   toggleFilmstrip: () => void;
   setLeftPanelWidth: (width: number) => void;
   setRightPanelWidth: (width: number) => void;
+  setFilmstripHeight: (height: number) => void;
 }
 
 /** Clamps `value` into the inclusive range [`min`, `max`]. */
@@ -52,6 +58,7 @@ export const useUiStore = create<UiState>()(
       isFilmstripOpen: true,
       leftPanelWidth: LEFT_PANEL_DEFAULT_WIDTH,
       rightPanelWidth: RIGHT_PANEL_DEFAULT_WIDTH,
+      filmstripHeight: FILMSTRIP_DEFAULT_HEIGHT,
       setModule: (module) => set({ module }),
       toggleLeftPanel: () => set((s) => ({ isLeftPanelOpen: !s.isLeftPanelOpen })),
       toggleRightPanel: () => set((s) => ({ isRightPanelOpen: !s.isRightPanelOpen })),
@@ -60,6 +67,8 @@ export const useUiStore = create<UiState>()(
         set({ leftPanelWidth: clamp(width, LEFT_PANEL_MIN_WIDTH, LEFT_PANEL_MAX_WIDTH) }),
       setRightPanelWidth: (width) =>
         set({ rightPanelWidth: clamp(width, RIGHT_PANEL_MIN_WIDTH, RIGHT_PANEL_MAX_WIDTH) }),
+      setFilmstripHeight: (height) =>
+        set({ filmstripHeight: clamp(height, FILMSTRIP_MIN_HEIGHT, FILMSTRIP_MAX_HEIGHT) }),
     }),
     {
       name: 'photo-editor.ui',
