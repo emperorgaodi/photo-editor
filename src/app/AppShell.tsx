@@ -49,6 +49,8 @@ import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
 import { usePhotoStore } from '@/store/photoStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
+import { CheatSheet } from '@/app/CheatSheet';
+import { CommandPalette } from '@/app/CommandPalette';
 
 export function AppShell() {
   const module = useUiStore((state) => state.module);
@@ -115,6 +117,8 @@ export function AppShell() {
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const isCropping = useToolStore((state) => state.isCropping);
   const maskSelectedId = useMaskUiStore((state) => state.selectedId);
   const isMaskOverlayShown = useMaskUiStore((state) => state.isOverlayShown);
@@ -195,7 +199,17 @@ export function AppShell() {
         if (useViewStore.getState().image !== null) setIsExportOpen(true);
         return;
       }
+      if (isModKey(event) && key === 'k') {
+        event.preventDefault();
+        setIsCommandPaletteOpen((v) => !v);
+        return;
+      }
       if (isModKey(event) || event.altKey || isEditableTarget(event.target)) return;
+      // Bare keys below; ignore while typing.
+      if (key === '?') {
+        setIsCheatSheetOpen((v) => !v);
+        return;
+      }
       // Bare keys, so ignore them while typing.
       if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
@@ -345,6 +359,17 @@ export function AppShell() {
           renderer={renderer}
           fileName={fileName}
           onClose={() => setIsExportOpen(false)}
+        />
+      )}
+
+      {isCheatSheetOpen && (
+        <CheatSheet onClose={() => setIsCheatSheetOpen(false)} />
+      )}
+
+      {isCommandPaletteOpen && (
+        <CommandPalette
+          onClose={() => setIsCommandPaletteOpen(false)}
+          onOpenCheatSheet={() => setIsCheatSheetOpen(true)}
         />
       )}
     </div>
