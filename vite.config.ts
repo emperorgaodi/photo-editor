@@ -48,6 +48,19 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // COOP/COEP headers are required for SharedArrayBuffer (wasm threads, e.g. libraw-wasm).
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
+  preview: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
   // App workers are ES module workers; ES format is required once the PWA plugin
   // turns on code-splitting (the default 'iife' is incompatible).
   worker: { format: 'es' },
