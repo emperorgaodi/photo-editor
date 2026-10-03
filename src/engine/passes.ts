@@ -59,6 +59,8 @@ export interface StandardPasses {
   readonly retouch: Pass;
   /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
   readonly mixMask: Pass;
+  /** White balance + exposure + contrast merged into one pass (#52). Reads `u_temperature`, `u_tint`, `u_exposure`, `u_contrast`. */
+  readonly wbExposureContrast: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
   readonly whiteBalance: Pass;
   /** Whites/blacks soft-knee remap. Reads `u_whites`, `u_blacks`. */
@@ -116,6 +118,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
       retouch: compile('retouch', SHADERS.retouchFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
+      wbExposureContrast: compile('wb-exposure-contrast', SHADERS.wbExposureContrastFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
       whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
       vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),

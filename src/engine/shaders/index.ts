@@ -29,6 +29,7 @@ import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
 import toneHsFrag from '@/engine/shaders/tone_hs.frag?raw';
 import vibranceSaturationFrag from '@/engine/shaders/vibrance_saturation.frag?raw';
 import vignetteFrag from '@/engine/shaders/vignette.frag?raw';
+import wbExposureContrastFrag from '@/engine/shaders/wb_exposure_contrast.frag?raw';
 import whiteBalanceFrag from '@/engine/shaders/white_balance.frag?raw';
 import whitesBlacksFrag from '@/engine/shaders/whites_blacks.frag?raw';
 
@@ -58,6 +59,7 @@ export const SHADERS = {
   maskRadialFrag,
   maskLuminanceFrag,
   mixMaskFrag,
+  wbExposureContrastFrag,
   whiteBalanceFrag,
   whitesBlacksFrag,
   vibranceSaturationFrag,

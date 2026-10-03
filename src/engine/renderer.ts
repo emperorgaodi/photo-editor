@@ -150,17 +150,16 @@ function adjustmentSteps(
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
-  // White balance first, then exposure/contrast (ARCHITECTURE §2 pass order).
-  if (edits.temperature !== 0 || edits.tint !== 0) {
+  // White balance + exposure + contrast merged (#52): one texture read/write instead of two.
+  if (edits.temperature !== 0 || edits.tint !== 0 || edits.exposure !== 0 || edits.contrast !== 0) {
     steps.push({
-      pass: passes.whiteBalance,
-      uniforms: { u_temperature: edits.temperature, u_tint: edits.tint },
-    });
-  }
-  if (edits.exposure !== 0 || edits.contrast !== 0) {
-    steps.push({
-      pass: passes.exposureContrast,
-      uniforms: { u_exposure: edits.exposure, u_contrast: edits.contrast },
+      pass: passes.wbExposureContrast,
+      uniforms: {
+        u_temperature: edits.temperature,
+        u_tint: edits.tint,
+        u_exposure: edits.exposure,
+        u_contrast: edits.contrast,
+      },
     });
   }
   // Highlights/shadows (guide-weighted) after exposure/contrast, before whites/blacks.
