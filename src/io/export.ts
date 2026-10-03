@@ -5,9 +5,10 @@
  * browser has it (WebKit on Windows lacks `OffscreenCanvas.convertToBlob`), and
  * encoding stays on the main thread either way (ARCHITECTURE §9).
  */
+import { encodeTiff } from '@/io/tiff-encode';
 
 /** Output formats every supported browser can encode. */
-export type ExportFormat = 'jpeg' | 'png' | 'webp';
+export type ExportFormat = 'jpeg' | 'png' | 'webp' | 'tiff';
 
 export interface ExportOptions {
   format: ExportFormat;
@@ -26,9 +27,10 @@ const MIME_TYPES: Record<ExportFormat, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  tiff: 'image/tiff',
 };
 
-const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp' };
+const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', tiff: 'tif' };
 
 /** `holiday.CR3` → `holiday.jpg`; names without an extension just gain one. */
 export function exportFileName(sourceName: string, format: ExportFormat): string {
@@ -44,6 +46,12 @@ export function exportFileName(sourceName: string, format: ExportFormat): string
  *   falls back to PNG for a format it doesn't support — the file would be mislabelled.
  */
 export async function encodeImage(image: ImageData, options: ExportOptions): Promise<Blob> {
+  // TIFF is encoded directly without a canvas — 16-bit lossless.
+  if (options.format === 'tiff') {
+    const bytes = encodeTiff(image);
+    return new Blob([bytes.buffer as ArrayBuffer], { type: MIME_TYPES.tiff });
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;

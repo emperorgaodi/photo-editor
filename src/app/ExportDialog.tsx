@@ -42,7 +42,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const dialogRef = useRef<HTMLDivElement>(null);
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_OPTIONS.format);
   const [quality, setQuality] = useState(DEFAULT_EXPORT_OPTIONS.quality);
+  const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>('srgb');
   const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(false);
+  const canP3 = renderer.capabilities?.isP3 ?? false;
   // The displayed size already reflects crop/rotate, so it is the true export size.
   const displayedSize = useViewStore((state) => state.image);
   const imageLongEdge = longEdgeOf(displayedSize);
@@ -71,7 +73,6 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         editState.retouch,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
-      const colorSpace = renderer.capabilities?.isP3 ? 'display-p3' : 'srgb';
       const blob = await encodeImage(sized, { format, quality, colorSpace });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
       onClose();
@@ -123,8 +124,43 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               />
               PNG
             </label>
+            <label className={styles.radio}>
+              <input
+                type="radio"
+                name="export-format"
+                checked={format === 'tiff'}
+                onChange={() => setFormat('tiff')}
+              />
+              TIFF 16-bit
+            </label>
           </div>
         </fieldset>
+
+        {canP3 && (
+          <fieldset className={styles.field}>
+            <legend className={styles.legend}>Color space</legend>
+            <div className={styles.formatRow}>
+              <label className={styles.radio}>
+                <input
+                  type="radio"
+                  name="export-colorspace"
+                  checked={colorSpace === 'srgb'}
+                  onChange={() => setColorSpace('srgb')}
+                />
+                sRGB
+              </label>
+              <label className={styles.radio}>
+                <input
+                  type="radio"
+                  name="export-colorspace"
+                  checked={colorSpace === 'display-p3'}
+                  onChange={() => setColorSpace('display-p3')}
+                />
+                Display P3
+              </label>
+            </div>
+          </fieldset>
+        )}
 
         {format === 'jpeg' && (
           <div className={styles.field}>
