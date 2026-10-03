@@ -702,6 +702,21 @@ export class Renderer {
     this.image = { width: bitmap.width, height: bitmap.height };
   }
 
+  /**
+   * Loads a RAW-decoded 16-bit linear image, bypassing the sRGB→linear step.
+   *
+   * @param key    Identifies the image (e.g. photo id + decode fingerprint).
+   * @param pixels Uint16Array RGB interleaved from `decodeRaw()`.
+   * @throws {Error} While the GPU context is lost.
+   * @throws {TextureTooLargeError} If the dimensions exceed the GPU's texture limit.
+   */
+  setRawImage(key: string, pixels: Uint16Array, width: number, height: number): void {
+    const resources = this.requireResources();
+    const previous = resources.source.current;
+    if (resources.source.loadRaw(key, pixels, width, height) !== previous) this.conversions += 1;
+    this.image = { width, height };
+  }
+
   /** Unloads the photo and frees its GPU memory. */
   clearImage(): void {
     this.resources?.source.release();

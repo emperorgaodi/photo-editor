@@ -8,7 +8,7 @@
 import type { GlContext } from '@/engine/glContext';
 import type { StandardPasses } from '@/engine/passes';
 import { createRenderTarget, deleteRenderTarget, type RenderTarget } from '@/engine/renderTarget';
-import { uploadImageBitmap } from '@/engine/texture';
+import { uploadImageBitmap, uploadRaw16 } from '@/engine/texture';
 
 interface CacheEntry {
   key: string;
@@ -52,6 +52,35 @@ export class LinearSourceCache {
     try {
       target = createRenderTarget(gl, bitmap.width, bitmap.height, capabilities.renderFormat);
       this.passes.srgbToLinear.run(encoded, target);
+      this.entry = { key, target };
+      return target;
+    } catch (error) {
+      if (target) deleteRenderTarget(gl, target);
+      throw error;
+    } finally {
+      gl.deleteTexture(encoded);
+    }
+  }
+
+  /**
+   * Loads linear 16-bit RAW pixels directly onto the GPU, bypassing the
+   * sRGB→linear conversion step.
+   *
+   * @param key     Identifies the image (e.g. a photo id + decode fingerprint).
+   * @param pixels  Uint16Array RGB interleaved, from `decodeRaw()`.
+   * @throws {TextureTooLargeError} If the dimensions exceed the GPU limit.
+   */
+  loadRaw(key: string, pixels: Uint16Array, width: number, height: number): RenderTarget {
+    if (this.entry?.key === key) return this.entry.target;
+    this.release();
+
+    const { gl, capabilities } = this.context;
+    const encoded = uploadRaw16(gl, pixels, width, height);
+    let target: RenderTarget | null = null;
+    try {
+      // Pixels are already linear — copy into the render target without gamma.
+      target = createRenderTarget(gl, width, height, capabilities.renderFormat);
+      this.passes.passthrough.run(encoded, target);
       this.entry = { key, target };
       return target;
     } catch (error) {

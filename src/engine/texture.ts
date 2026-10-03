@@ -88,6 +88,46 @@ export function createTexture(gl: WebGL2RenderingContext, options: TextureOption
 }
 
 /**
+ * Uploads 16-bit linear RGB pixels (from a RAW decoder) as an RGBA16F texture.
+ *
+ * The source is Uint16Array with 3 components per pixel (R, G, B, no alpha).
+ * Values are normalised to [0, 1] by dividing by 65535.
+ *
+ * @throws {TextureTooLargeError} If the dimensions exceed `MAX_TEXTURE_SIZE`.
+ */
+export function uploadRaw16(
+  gl: WebGL2RenderingContext,
+  pixels: Uint16Array,
+  width: number,
+  height: number,
+): WebGLTexture {
+  assertTextureFits(gl, width, height);
+
+  // Convert interleaved RGB uint16 → RGBA float32 (alpha = 1).
+  const rgba = new Float32Array(width * height * 4);
+  const n = width * height;
+  for (let i = 0; i < n; i++) {
+    const src = i * 3;
+    const dst = i * 4;
+    rgba[dst]     = (pixels[src]!     / 65535);
+    rgba[dst + 1] = (pixels[src + 1]! / 65535);
+    rgba[dst + 2] = (pixels[src + 2]! / 65535);
+    rgba[dst + 3] = 1;
+  }
+
+  const texture = gl.createTexture();
+  if (!texture) throw new Error('The GPU could not allocate a texture.');
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, rgba);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return texture;
+}
+
+/**
  * Uploads a decoded image as an 8-bit texture.
  *
  * Orientation, premultiplication and colour conversion were fixed when the
