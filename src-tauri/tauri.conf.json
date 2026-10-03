@@ -1,0 +1,46 @@
+{
+  "productName": "Photo Editor",
+  "version": "0.1.0",
+  "identifier": "com.photo-editor.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "title": "Photo Editor",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 600,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "fileAssociations": [
+      { "ext": ["cr3", "cr2"], "name": "Canon RAW" },
+      { "ext": ["nef", "nrw"], "name": "Nikon RAW" },
+      { "ext": ["arw", "srf", "sr2"], "name": "Sony RAW" },
+      { "ext": ["dng"], "name": "DNG" },
+      { "ext": ["raf"], "name": "Fujifilm RAW" },
+      { "ext": ["rw2"], "name": "Panasonic RAW" },
+      { "ext": ["orf"], "name": "Olympus RAW" },
+      { "ext": ["pef"], "name": "Pentax RAW" }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
