@@ -10,6 +10,23 @@
   background: var(--c-bg);
 }
 
+/* Skip link — visible only on focus for keyboard users. */
+.skipLink {
+  position: absolute;
+  top: -100%;
+  left: var(--s-3);
+  z-index: 9999;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-accent);
+  color: var(--c-text-on-accent, #fff);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.skipLink:focus {
+  top: var(--s-2);
+}
+
 /* ---------- Top bar ---------- */
 
 .topbar {

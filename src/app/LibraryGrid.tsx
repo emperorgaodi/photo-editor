@@ -133,6 +133,7 @@ function LibraryTile({
         type="button"
         className={styles.libraryOpen}
         onClick={onOpen}
+        aria-label={`Open ${photo.name}`}
         title={`Open ${photo.name}`}
       >
         {url ? (
@@ -145,6 +146,8 @@ function LibraryTile({
             <span
               role="button"
               tabIndex={0}
+              aria-label={stackExpanded ? 'Collapse stack' : `Expand ${stackSize} similar photos`}
+              aria-expanded={stackExpanded}
               title={stackExpanded ? 'Collapse stack' : `Expand ${stackSize} similar photos`}
               onClick={(event) => {
                 event.stopPropagation();
@@ -163,6 +166,7 @@ function LibraryTile({
             <span
               role="button"
               tabIndex={0}
+              aria-label="Compare similar photos"
               title="Compare similar photos"
               onClick={(event) => {
                 event.stopPropagation();

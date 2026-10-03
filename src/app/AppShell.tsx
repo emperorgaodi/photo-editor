@@ -259,6 +259,7 @@ export function AppShell() {
 
   return (
     <div className={styles.shell} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
+      <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
         <span className={styles.brand}>photo-editor</span>
         <div className={styles.spacer} />
@@ -269,6 +270,7 @@ export function AppShell() {
             type="button"
             className={styles.textButton}
             onClick={() => setLayoutStyle(layoutStyle === 'classic' ? 'modern' : 'classic')}
+            aria-label={`Switch to ${layoutStyle === 'classic' ? 'Modern' : 'Classic'} layout`}
             title={`Switch to ${layoutStyle === 'classic' ? 'Modern' : 'Classic'} layout`}
           >
             {layoutStyle === 'classic' ? 'Modern' : 'Classic'}
@@ -303,7 +305,7 @@ export function AppShell() {
         </>
       )}
 
-      <main className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
+      <main id="main-content" className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
         {module === 'develop' ? (
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
