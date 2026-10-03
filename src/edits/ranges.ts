@@ -106,6 +106,8 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   gradingModel: { min: 0, max: 2, step: 1, default: 0 },
   // Look is an enum-as-scalar (LOOK_* in edits/looks.ts); not shown as a slider.
   look: { min: 0, max: 1, step: 1, default: 0 },
+  // Demosaic algorithm: enum-as-scalar; not a slider.
+  demosaicQual: { min: 0, max: 12, step: 1, default: 3 },
   // Lens corrections (#46)
   lensDistortion: { min: -100, max: 100, step: 1, default: 0 },
   lensVignetteAmount: { min: -100, max: 100, step: 1, default: 0 },
@@ -266,6 +268,11 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'caRed', label: 'CA Red/Cyan', format: signed(0) },
       { key: 'caBlue', label: 'CA Blue/Yellow', format: signed(0) },
     ],
+  },
+  {
+    id: 'demosaicQual',
+    label: 'RAW — Demosaic',
+    fields: [],
   },
 ];
 

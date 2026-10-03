@@ -24,13 +24,25 @@ export interface RawDecodeResult {
 
 const IDENTITY_3X3 = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
+export interface DecodeRawOptions {
+  /**
+   * LibRaw `user_qual`: demosaic algorithm.
+   * 0 = linear, 1 = VNG, 2 = PPG, 3 = AHD (default), 11 = DHT, 12 = AAHD.
+   */
+  userQual?: number;
+}
+
 /**
  * Decode a RAW image buffer.
  *
  * The promise rejects if LibRaw cannot decode the file (unsupported format,
  * corrupt data, etc.).
  */
-export async function decodeRaw(buffer: ArrayBuffer): Promise<RawDecodeResult> {
+export async function decodeRaw(
+  buffer: ArrayBuffer,
+  options: DecodeRawOptions = {},
+): Promise<RawDecodeResult> {
+  const { userQual = 3 } = options;
   const raw = new LibRaw();
   try {
     await raw.open(buffer, {
@@ -39,6 +51,7 @@ export async function decodeRaw(buffer: ArrayBuffer): Promise<RawDecodeResult> {
       useCameraWb: true,
       noAutoBright: true,
       gamm: [1, 1], // linear — no gamma
+      userQual,
     });
 
     const [meta, imgData] = await Promise.all([raw.metadata(false), raw.imageData()]);

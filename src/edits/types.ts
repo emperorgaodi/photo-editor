@@ -112,6 +112,12 @@ export interface EditParams {
   /** Final look / tone map. A LOOK_* id (see edits/looks.ts); 0 = Original. */
   look: number;
   /**
+   * Demosaic algorithm passed to libraw-wasm `user_qual`.
+   * 0 = linear, 3 = AHD (default), 11 = DHT, 12 = AAHD.
+   * Only takes effect on re-decode of a RAW file.
+   */
+  demosaicQual: number;
+  /**
    * Lens distortion k1 coefficient. Negative = barrel (bulge), positive = pincushion.
    * Range -100..100 mapped to ±0.5 in the shader.
    */

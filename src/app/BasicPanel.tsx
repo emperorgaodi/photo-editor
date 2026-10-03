@@ -105,6 +105,21 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
           </div>
           {group.id === 'whiteBalance' ? (
             <WhiteBalanceControls fields={group.fields} renderer={renderer} />
+          ) : group.id === 'demosaicQual' ? (
+            <select
+              className={styles.select}
+              value={params.demosaicQual}
+              onChange={(e) => {
+                setParam('demosaicQual', Number(e.target.value));
+                commit('Demosaic algorithm', 'demosaicQual');
+              }}
+              aria-label="Demosaic algorithm"
+            >
+              <option value={0}>Linear (fast)</option>
+              <option value={3}>AHD (default)</option>
+              <option value={11}>DHT (high quality)</option>
+              <option value={12}>AAHD (best)</option>
+            </select>
           ) : group.id === 'gradingModel' ? (
             <select
               className={styles.select}
