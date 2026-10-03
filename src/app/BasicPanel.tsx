@@ -24,6 +24,7 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
   const setParams = useEditStore((state) => state.setParams);
   const commit = useEditStore((state) => state.commit);
   const resetAll = useEditStore((state) => state.resetAll);
+  const resetGroup = useEditStore((state) => state.resetGroup);
 
   function autoTone(): void {
     if (!renderer) return;
@@ -43,9 +44,19 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
           className={styles.panelSection}
           aria-labelledby={`${group.id}-heading`}
         >
-          <h2 id={`${group.id}-heading`} className={styles.panelHeading}>
-            {group.label}
-          </h2>
+          <div className={styles.panelHeadingRow}>
+            <h2 id={`${group.id}-heading`} className={styles.panelHeading}>
+              {group.label}
+            </h2>
+            <button
+              type="button"
+              className={styles.resetGroupButton}
+              onClick={() => resetGroup(group.fields.map((f) => f.key))}
+              title={`Reset ${group.label}`}
+            >
+              Reset
+            </button>
+          </div>
           {group.id === 'whiteBalance' ? (
             <WhiteBalanceControls fields={group.fields} renderer={renderer} />
           ) : group.id === 'gradingModel' ? (

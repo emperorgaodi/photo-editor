@@ -33,7 +33,7 @@ import {
   type RetouchSpot,
 } from '@/edits/retouch';
 import type { RasterPatch } from '@/edits/patch';
-import { clampToRange, createDefaultEdits } from '@/edits/ranges';
+import { clampToRange, createDefaultEdits, EDIT_RANGES } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
 
 const INITIAL_PARAMS = createDefaultEdits(false);
@@ -116,6 +116,8 @@ interface EditState {
   reset: () => void;
   /** Resets everything to defaults and records it as one undo step. */
   resetAll: () => void;
+  /** Resets only the params fields named in `keys` to their defaults, as one undo step. */
+  resetGroup: (keys: readonly string[]) => void;
   /** The last copied settings, or null. */
   clipboard: EditSnapshot | null;
   /** Copies the current params + geometry for pasting onto another photo. */
@@ -316,6 +318,20 @@ export const useEditStore = create<EditState>()((set) => ({
       return {
         ...next,
         history: pushHistory(state.history, next, 'Reset all', null, Date.now()),
+      };
+    }),
+  resetGroup: (keys) =>
+    set((state) => {
+      const patch: Partial<EditParams> = {};
+      for (const key of keys) {
+        const k = key as keyof EditParams;
+        const range = EDIT_RANGES[k];
+        if (range !== undefined) (patch as Record<keyof EditParams, number>)[k] = range.default;
+      }
+      const next = { params: { ...state.params, ...patch } };
+      return {
+        params: next.params,
+        history: pushHistory(state.history, { ...snapshotState(state), ...next }, `Reset group`, null, Date.now()),
       };
     }),
   clipboard: null,

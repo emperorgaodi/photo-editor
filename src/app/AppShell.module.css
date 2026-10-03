@@ -153,13 +153,35 @@
   cursor: pointer;
 }
 
-.panelHeading {
+.panelHeadingRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 0 0 var(--s-2);
+}
+
+.panelHeading {
+  margin: 0;
   font-size: var(--fs-sm);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--c-text-muted);
+}
+
+.resetGroupButton {
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: var(--fs-xs, 0.7rem);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.panelSection:hover .resetGroupButton {
+  opacity: 1;
 }
 
 .collapsibleSection {
