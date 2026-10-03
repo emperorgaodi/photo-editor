@@ -5,8 +5,10 @@
  * `editStore`. Adding a field is a row in `edits/ranges.ts`, never a new
  * component here (ARCHITECTURE §6).
  */
+import { useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
+import { describeEdit, getApiKey, NlEditError, setApiKey } from '@/ai/nlEditAssistant';
 import { suggestExposure } from '@/edits/autoTone';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { Renderer } from '@/engine/renderer';
@@ -25,6 +27,38 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
   const commit = useEditStore((state) => state.commit);
   const resetAll = useEditStore((state) => state.resetAll);
   const resetGroup = useEditStore((state) => state.resetGroup);
+
+  const [nlPrompt, setNlPrompt] = useState('');
+  const [nlError, setNlError] = useState<string | null>(null);
+  const [nlBusy, setNlBusy] = useState(false);
+  const [hasApiKey, setHasApiKey] = useState(() => getApiKey() !== null);
+  const apiKeyInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleNlEdit(): Promise<void> {
+    if (!nlPrompt.trim()) return;
+    setNlBusy(true);
+    setNlError(null);
+    try {
+      const diff = await describeEdit(nlPrompt, params);
+      if (Object.keys(diff).length > 0) {
+        setParams(diff);
+        commit(`AI: ${nlPrompt.slice(0, 60)}`);
+        setNlPrompt('');
+      }
+    } catch (err) {
+      setNlError(err instanceof NlEditError ? err.message : 'Unexpected error');
+    } finally {
+      setNlBusy(false);
+    }
+  }
+
+  function handleApiKeySubmit(): void {
+    const key = apiKeyInputRef.current?.value.trim() ?? '';
+    if (key) {
+      setApiKey(key);
+      setHasApiKey(true);
+    }
+  }
 
   function autoTone(): void {
     if (!renderer) return;
@@ -107,6 +141,46 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
         </button>
+      </section>
+
+      <section className={styles.panelSection}>
+        <h2 className={styles.panelHeading}>AI edit assistant</h2>
+        {hasApiKey ? (
+          <>
+            <input
+              type="text"
+              className={styles.nlInput}
+              placeholder="Describe the look…"
+              value={nlPrompt}
+              disabled={nlBusy}
+              onChange={(e) => setNlPrompt(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleNlEdit(); }}
+              aria-label="Describe the edit"
+            />
+            <button
+              type="button"
+              className={styles.textButton}
+              onClick={() => void handleNlEdit()}
+              disabled={nlBusy || !nlPrompt.trim()}
+            >
+              {nlBusy ? 'Thinking…' : 'Apply'}
+            </button>
+            {nlError && <p className={styles.nlError}>{nlError}</p>}
+          </>
+        ) : (
+          <>
+            <input
+              ref={apiKeyInputRef}
+              type="password"
+              className={styles.nlInput}
+              placeholder="Paste Anthropic API key"
+              aria-label="Anthropic API key"
+            />
+            <button type="button" className={styles.textButton} onClick={handleApiKeySubmit}>
+              Save key
+            </button>
+          </>
+        )}
       </section>
     </>
   );
