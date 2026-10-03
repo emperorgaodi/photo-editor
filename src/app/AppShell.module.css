@@ -125,6 +125,17 @@
   border-bottom: 1px solid var(--c-border);
 }
 
+.select {
+  width: 100%;
+  padding: var(--s-1) var(--s-2);
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
 .panelHeading {
   margin: 0 0 var(--s-2);
   font-size: var(--fs-sm);
@@ -721,7 +732,7 @@
 
 .filmstripItem {
   flex: 0 0 auto;
-  height: calc(var(--filmstrip-h) - var(--s-3));
+  height: calc(100% - var(--s-3));
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--s-1);

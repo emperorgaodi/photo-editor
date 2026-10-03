@@ -434,6 +434,7 @@ function gradingStepFor(passes: StandardPasses, edits: EditParams | undefined): 
       u_hue: [edits.gradeShadowHue, edits.gradeMidHue, edits.gradeHighHue],
       u_sat: [edits.gradeShadowSat, edits.gradeMidSat, edits.gradeHighSat],
       u_lum: [edits.gradeShadowLum, edits.gradeMidLum, edits.gradeHighLum],
+      u_model: Math.round(edits.gradingModel ?? 0),
     },
   };
 }

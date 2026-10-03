@@ -104,6 +104,11 @@ export interface EditParams {
   gradeHighHue: number;
   gradeHighSat: number;
   gradeHighLum: number;
+  /**
+   * Colour-grading blend model. 0 = Perceptual (OKLCH hue/chroma, default),
+   * 1 = Classic (lift/gamma/gain RGB offsets), 2 = Light (linear tinted light).
+   */
+  gradingModel: number;
   /** Final look / tone map. A LOOK_* id (see edits/looks.ts); 0 = Original. */
   look: number;
 }

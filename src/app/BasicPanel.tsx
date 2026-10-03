@@ -36,6 +36,20 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
           </h2>
           {group.id === 'whiteBalance' ? (
             <WhiteBalanceControls fields={group.fields} renderer={renderer} />
+          ) : group.id === 'gradingModel' ? (
+            <select
+              className={styles.select}
+              value={params.gradingModel}
+              onChange={(e) => {
+                setParam('gradingModel', Number(e.target.value));
+                commit('Grading model', 'gradingModel');
+              }}
+              aria-label="Grading model"
+            >
+              <option value={0}>Perceptual</option>
+              <option value={1}>Classic</option>
+              <option value={2}>Light</option>
+            </select>
           ) : (
             group.fields.map((field) => {
               const range = EDIT_RANGES[field.key];

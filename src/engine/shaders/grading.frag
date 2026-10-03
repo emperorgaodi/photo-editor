@@ -1,10 +1,9 @@
 #version 300 es
-// Colour grading in OKLCH (ADR-002), in linear light. Three tonal regions —
-// shadows, midtones, highlights — each tinted toward a hue by a saturation amount
-// and nudged in luminance. Region membership is weighted by the pixel's OKLab
-// lightness, so a tint blends smoothly across the tonal range and greys take the
-// tint too (unlike HSL, which scales existing chroma). Clamped to >= 0.
-// A documented approximation, not Lightroom-exact.
+// Colour grading (#59) — three blend models, selected by u_model:
+//   0 = Perceptual: shift hue/chroma in OKLCH, luminance preserved (original behaviour)
+//   1 = Classic: lift/gamma/gain RGB offsets (traditional split-toning)
+//   2 = Light: additive tinted light in linear (`rgb += tint * weight`)
+// Three tonal regions — shadows, midtones, highlights — weighted by OKLab lightness.
 precision highp float;
 precision highp sampler2D;
 
@@ -12,11 +11,14 @@ uniform sampler2D u_input;
 uniform vec3 u_hue; // shadows, midtones, highlights hue in degrees (0..360)
 uniform vec3 u_sat; // 0..100 tint strength per region
 uniform vec3 u_lum; // -100..100 luminance per region
+uniform int  u_model; // 0=Perceptual, 1=Classic, 2=Light
 in vec2 v_uv;
 out vec4 outColor;
 
-const float SAT_MAX = 0.12; // OKLab a/b offset at sat 100
-const float LUM_MAX = 0.25; // OKLab L offset at lum +/-100
+const float SAT_MAX  = 0.12;  // OKLab a/b offset at sat 100 (Perceptual)
+const float LUM_MAX  = 0.25;  // OKLab L offset at lum +/-100
+const float LIFT_MAX = 0.04;  // linear RGB lift at sat 100 (Classic)
+const float LITE_MAX = 0.08;  // linear light injection at sat 100 (Light)
 
 float cube(float x) { return x * x * x; }
 
@@ -50,19 +52,60 @@ void main() {
 
   // Smooth region weights from lightness (shadows / midtones / highlights).
   float wShadow = pow(1.0 - L, 2.0);
-  float wHigh = pow(L, 2.0);
-  float wMid = max(0.0, 1.0 - wShadow - wHigh);
-  vec3 w = vec3(wShadow, wMid, wHigh);
+  float wHigh   = pow(L, 2.0);
+  float wMid    = max(0.0, 1.0 - wShadow - wHigh);
+  vec3  w       = vec3(wShadow, wMid, wHigh);
 
-  vec2 ab = lab.yz;
-  float dL = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float rad = radians(u_hue[i]);
-    vec2 dir = vec2(cos(rad), sin(rad));
-    ab += w[i] * (u_sat[i] / 100.0) * SAT_MAX * dir;
-    dL += w[i] * (u_lum[i] / 100.0) * LUM_MAX;
+  vec3 rgb = color.rgb;
+
+  if (u_model == 0) {
+    // ---- Perceptual: shift hue/chroma in OKLCH, preserve luminance ----
+    vec2 ab = lab.yz;
+    float dL = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float rad = radians(u_hue[i]);
+      vec2 dir = vec2(cos(rad), sin(rad));
+      ab += w[i] * (u_sat[i] / 100.0) * SAT_MAX * dir;
+      dL += w[i] * (u_lum[i] / 100.0) * LUM_MAX;
+    }
+    rgb = oklabToLinear(vec3(clamp(L + dL, 0.0, 1.0), ab));
+
+  } else if (u_model == 1) {
+    // ---- Classic: lift/gamma/gain RGB offsets (traditional split-toning) ----
+    for (int i = 0; i < 3; i++) {
+      if (u_sat[i] == 0.0) continue;
+      float rad = radians(u_hue[i]);
+      // Hue -> unit-energy RGB tint via circular decomposition.
+      vec3 tint = vec3(
+        0.5 + 0.5 * cos(rad),
+        0.5 + 0.5 * cos(rad - 2.094395),
+        0.5 + 0.5 * cos(rad + 2.094395));
+      tint = normalize(tint);
+      float strength = w[i] * (u_sat[i] / 100.0) * LIFT_MAX;
+      float lumShift = w[i] * (u_lum[i] / 100.0) * LIFT_MAX;
+      rgb += strength * tint + lumShift;
+    }
+
+  } else {
+    // ---- Light: additive tinted light (brightens as it tints) ----
+    for (int i = 0; i < 3; i++) {
+      if (u_sat[i] == 0.0) continue;
+      float rad = radians(u_hue[i]);
+      vec3 tint = vec3(
+        0.5 + 0.5 * cos(rad),
+        0.5 + 0.5 * cos(rad - 2.094395),
+        0.5 + 0.5 * cos(rad + 2.094395));
+      float strength = w[i] * (u_sat[i] / 100.0) * LITE_MAX;
+      rgb += strength * tint;
+      // Apply luminance shift in OKLab for perceptual consistency.
+      float lumShift = w[i] * (u_lum[i] / 100.0) * LUM_MAX;
+      if (lumShift != 0.0) {
+        vec3 labOut = linearToOklab(max(rgb, vec3(0.0)));
+        labOut.x = clamp(labOut.x + lumShift, 0.0, 1.0);
+        rgb = oklabToLinear(labOut);
+      }
+    }
   }
 
-  vec3 rgb = oklabToLinear(vec3(clamp(L + dL, 0.0, 1.0), ab));
   outColor = vec4(max(rgb, vec3(0.0)), color.a);
 }

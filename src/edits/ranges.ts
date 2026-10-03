@@ -102,6 +102,8 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   gradeHighHue: { min: 0, max: 360, step: 1, default: 0 },
   gradeHighSat: { min: 0, max: 100, step: 1, default: 0 },
   gradeHighLum: { min: -100, max: 100, step: 1, default: 0 },
+  // Grading model: 0=Perceptual, 1=Classic, 2=Light. Enum-as-scalar; not a slider.
+  gradingModel: { min: 0, max: 2, step: 1, default: 0 },
   // Look is an enum-as-scalar (LOOK_* in edits/looks.ts); not shown as a slider.
   look: { min: 0, max: 1, step: 1, default: 0 },
 };
@@ -190,6 +192,11 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'hslLumPurple', label: 'Purple', format: signed(0) },
       { key: 'hslLumMagenta', label: 'Magenta', format: signed(0) },
     ],
+  },
+  {
+    id: 'gradingModel',
+    label: 'Grading — Model',
+    fields: [],
   },
   {
     id: 'gradeShadows',
