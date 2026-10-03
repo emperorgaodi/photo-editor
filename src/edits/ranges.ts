@@ -106,6 +106,11 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   gradingModel: { min: 0, max: 2, step: 1, default: 0 },
   // Look is an enum-as-scalar (LOOK_* in edits/looks.ts); not shown as a slider.
   look: { min: 0, max: 1, step: 1, default: 0 },
+  // Lens corrections (#46)
+  lensDistortion: { min: -100, max: 100, step: 1, default: 0 },
+  lensVignetteAmount: { min: -100, max: 100, step: 1, default: 0 },
+  caRed: { min: -100, max: 100, step: 1, default: 0 },
+  caBlue: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -250,6 +255,16 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'grainAmount', label: 'Amount', format: (v) => `${v}` },
       { key: 'grainSize', label: 'Size', format: (v) => `${v}` },
       { key: 'grainRoughness', label: 'Roughness', format: (v) => `${v}` },
+    ],
+  },
+  {
+    id: 'lensCorrections',
+    label: 'Lens corrections',
+    fields: [
+      { key: 'lensDistortion', label: 'Distortion', format: signed(0) },
+      { key: 'lensVignetteAmount', label: 'Vignetting', format: signed(0) },
+      { key: 'caRed', label: 'CA Red/Cyan', format: signed(0) },
+      { key: 'caBlue', label: 'CA Blue/Yellow', format: signed(0) },
     ],
   },
 ];

@@ -111,6 +111,17 @@ export interface EditParams {
   gradingModel: number;
   /** Final look / tone map. A LOOK_* id (see edits/looks.ts); 0 = Original. */
   look: number;
+  /**
+   * Lens distortion k1 coefficient. Negative = barrel (bulge), positive = pincushion.
+   * Range -100..100 mapped to ±0.5 in the shader.
+   */
+  lensDistortion: number;
+  /** Lens vignetting correction: positive removes dark corners. -100..100. */
+  lensVignetteAmount: number;
+  /** Chromatic aberration red/cyan fringe correction. -100..100. */
+  caRed: number;
+  /** Chromatic aberration blue/yellow fringe correction. -100..100. */
+  caBlue: number;
 }
 
 /** A key naming one adjustable field. */

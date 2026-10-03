@@ -7,6 +7,7 @@ import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
 import geometryFrag from '@/engine/shaders/geometry.frag?raw';
 import gradingFrag from '@/engine/shaders/grading.frag?raw';
+import lensCorrectionFrag from '@/engine/shaders/lens_correction.frag?raw';
 import grainFrag from '@/engine/shaders/grain.frag?raw';
 import hslFrag from '@/engine/shaders/hsl.frag?raw';
 import linearToSrgbFrag from '@/engine/shaders/linear_to_srgb.frag?raw';
@@ -51,6 +52,7 @@ export const SHADERS = {
   retouchFrag,
   hslFrag,
   gradingFrag,
+  lensCorrectionFrag,
   agxFrag,
   lut3dFrag,
   maskBrushFrag,

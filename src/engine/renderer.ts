@@ -155,6 +155,18 @@ function adjustmentSteps(
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
+  // Lens corrections: UV-remap before any tonal adjustments.
+  if (edits.lensDistortion !== 0 || edits.lensVignetteAmount !== 0 || edits.caRed !== 0 || edits.caBlue !== 0) {
+    steps.push({
+      pass: passes.lensCorrection,
+      uniforms: {
+        u_distortion: edits.lensDistortion,
+        u_lensVignette: edits.lensVignetteAmount,
+        u_caRed: edits.caRed,
+        u_caBlue: edits.caBlue,
+      },
+    });
+  }
   // White balance + exposure + contrast merged (#52): one texture read/write instead of two.
   if (edits.temperature !== 0 || edits.tint !== 0 || edits.exposure !== 0 || edits.contrast !== 0) {
     steps.push({
