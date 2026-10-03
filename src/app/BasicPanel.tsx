@@ -8,6 +8,7 @@
 import { useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
+import { autoGrade } from '@/ai/autoGrade';
 import { describeEdit, getApiKey, NlEditError, setApiKey } from '@/ai/nlEditAssistant';
 import { suggestExposure } from '@/edits/autoTone';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
@@ -68,6 +69,17 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
     const exposure = suggestExposure(sample);
     setParams({ exposure });
     commit('Auto tone');
+  }
+
+  async function handleAutoGrade(): Promise<void> {
+    if (!renderer) return;
+    const sample = renderer.readHistogramSample();
+    if (!sample) return;
+    const diff = await autoGrade(sample, params);
+    if (Object.keys(diff).length > 0) {
+      setParams(diff);
+      commit('Auto grade');
+    }
   }
 
   return (
@@ -137,6 +149,15 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
           title="Set exposure to target 18% mean luminance"
         >
           Auto tone
+        </button>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={() => void handleAutoGrade()}
+          disabled={!renderer}
+          title="Apply a balanced starting grade (AI if key set, histogram fallback otherwise)"
+        >
+          Auto grade
         </button>
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
