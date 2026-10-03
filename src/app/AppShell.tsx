@@ -59,6 +59,8 @@ export function AppShell() {
   const isFilmstripOpen = useUiStore((state) => state.isFilmstripOpen);
   const leftPanelWidth = useUiStore((state) => state.leftPanelWidth);
   const rightPanelWidth = useUiStore((state) => state.rightPanelWidth);
+  const layoutStyle = useUiStore((state) => state.layoutStyle);
+  const setLayoutStyle = useUiStore((state) => state.setLayoutStyle);
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
   // The source (uploaded) size; the displayed size is this run through geometry.
@@ -262,6 +264,16 @@ export function AppShell() {
         <div className={styles.spacer} />
         <ModuleSwitch />
         <div className={styles.spacer} />
+        {module === 'develop' && (
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => setLayoutStyle(layoutStyle === 'classic' ? 'modern' : 'classic')}
+            title={`Switch to ${layoutStyle === 'classic' ? 'Modern' : 'Classic'} layout`}
+          >
+            {layoutStyle === 'classic' ? 'Modern' : 'Classic'}
+          </button>
+        )}
         <VersionsPopover />
         <SyncPanel />
         <JobsPill />
@@ -321,33 +333,49 @@ export function AppShell() {
           {!isCompact && <ResizeHandle side="right" />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
-            <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
-              <MetadataPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="geometry" label="Geometry">
-              <GeometryControls />
-            </CollapsibleSection>
-            <CollapsibleSection id="basic" label="Basic">
-              <BasicPanel renderer={renderer} />
-            </CollapsibleSection>
-            <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
-              <CurveEditor />
-            </CollapsibleSection>
-            <CollapsibleSection id="looks" label="Looks" defaultOpen={false}>
-              <LooksControl />
-            </CollapsibleSection>
-            <CollapsibleSection id="masks" label="Masks" defaultOpen={false}>
-              <MasksPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
-              <RetouchPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
-              <FillPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="history" label="History" defaultOpen={false}>
-              <HistoryPanel />
-            </CollapsibleSection>
+            {layoutStyle === 'modern' ? (
+              <>
+                <MetadataPanel />
+                <GeometryControls />
+                <BasicPanel renderer={renderer} />
+                <CurveEditor />
+                <LooksControl />
+                <MasksPanel />
+                <RetouchPanel />
+                <FillPanel />
+                <HistoryPanel />
+              </>
+            ) : (
+              <>
+                <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
+                  <MetadataPanel />
+                </CollapsibleSection>
+                <CollapsibleSection id="geometry" label="Geometry">
+                  <GeometryControls />
+                </CollapsibleSection>
+                <CollapsibleSection id="basic" label="Basic">
+                  <BasicPanel renderer={renderer} />
+                </CollapsibleSection>
+                <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
+                  <CurveEditor />
+                </CollapsibleSection>
+                <CollapsibleSection id="looks" label="Looks" defaultOpen={false}>
+                  <LooksControl />
+                </CollapsibleSection>
+                <CollapsibleSection id="masks" label="Masks" defaultOpen={false}>
+                  <MasksPanel />
+                </CollapsibleSection>
+                <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
+                  <RetouchPanel />
+                </CollapsibleSection>
+                <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
+                  <FillPanel />
+                </CollapsibleSection>
+                <CollapsibleSection id="history" label="History" defaultOpen={false}>
+                  <HistoryPanel />
+                </CollapsibleSection>
+              </>
+            )}
           </aside>
         </>
       )}

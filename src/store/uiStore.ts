@@ -27,8 +27,12 @@ export const FILMSTRIP_DEFAULT_HEIGHT = 96;
 /** Viewport width at or below which side panels become overlays. */
 export const COMPACT_BREAKPOINT_PX = 900;
 
+/** Right-panel layout style. 'classic' = collapsible sections, 'modern' = single scrollable accordion. */
+export type LayoutStyle = 'classic' | 'modern';
+
 interface UiState {
   module: AppModule;
+  layoutStyle: LayoutStyle;
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
   isFilmstripOpen: boolean;
@@ -36,6 +40,7 @@ interface UiState {
   rightPanelWidth: number;
   filmstripHeight: number;
   setModule: (module: AppModule) => void;
+  setLayoutStyle: (style: LayoutStyle) => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
   toggleFilmstrip: () => void;
@@ -53,6 +58,7 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       module: 'develop',
+      layoutStyle: 'classic',
       isLeftPanelOpen: true,
       isRightPanelOpen: true,
       isFilmstripOpen: true,
@@ -60,6 +66,7 @@ export const useUiStore = create<UiState>()(
       rightPanelWidth: RIGHT_PANEL_DEFAULT_WIDTH,
       filmstripHeight: FILMSTRIP_DEFAULT_HEIGHT,
       setModule: (module) => set({ module }),
+      setLayoutStyle: (layoutStyle) => set({ layoutStyle }),
       toggleLeftPanel: () => set((s) => ({ isLeftPanelOpen: !s.isLeftPanelOpen })),
       toggleRightPanel: () => set((s) => ({ isRightPanelOpen: !s.isRightPanelOpen })),
       toggleFilmstrip: () => set((s) => ({ isFilmstripOpen: !s.isFilmstripOpen })),
@@ -72,7 +79,7 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'photo-editor.ui',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => safeStorage as Storage),
     },
   ),
