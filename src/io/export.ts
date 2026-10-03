@@ -13,6 +13,11 @@ export interface ExportOptions {
   format: ExportFormat;
   /** 0..1, used by JPEG and WebP; PNG is lossless and ignores it. */
   quality: number;
+  /**
+   * Canvas color space for ICC embedding. 'display-p3' embeds a P3 ICC profile in the
+   * exported PNG/JPEG when the browser supports it. Defaults to 'srgb'.
+   */
+  colorSpace?: 'srgb' | 'display-p3';
 }
 
 export const DEFAULT_EXPORT_OPTIONS: ExportOptions = { format: 'jpeg', quality: 0.92 };
@@ -42,9 +47,14 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
-  const context = canvas.getContext('2d');
+  const colorSpace = options.colorSpace ?? 'srgb';
+  const context = canvas.getContext('2d', { colorSpace } as CanvasRenderingContext2DSettings);
   if (!context) throw new Error('This browser cannot encode images.');
-  context.putImageData(image, 0, 0);
+  // Re-create ImageData in the target color space so the browser embeds the correct ICC profile.
+  const sourceData = colorSpace === 'display-p3'
+    ? new ImageData(image.data, image.width, image.height, { colorSpace: 'display-p3' })
+    : image;
+  context.putImageData(sourceData, 0, 0);
 
   const type = MIME_TYPES[options.format];
   const quality = Math.min(1, Math.max(0, options.quality));

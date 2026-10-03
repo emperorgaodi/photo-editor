@@ -24,7 +24,7 @@ import {
 } from '@/io/export';
 
 /** The slice of the renderer the dialog needs. */
-export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize'>;
+export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize' | 'capabilities'>;
 
 export interface ExportDialogProps {
   renderer: ExportRenderer;
@@ -71,7 +71,8 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         editState.retouch,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
-      const blob = await encodeImage(sized, { format, quality });
+      const colorSpace = renderer.capabilities?.isP3 ? 'display-p3' : 'srgb';
+      const blob = await encodeImage(sized, { format, quality, colorSpace });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
       onClose();
     } catch (caught) {

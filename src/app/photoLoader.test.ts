@@ -14,6 +14,7 @@ function fakeRenderer(maxTextureSize = 16384) {
       maxTextureSize,
       hasFloatRenderTargets: true,
       renderFormat: 'rgba16f' as const,
+      isP3: false,
     },
   } satisfies PhotoRenderer;
 }

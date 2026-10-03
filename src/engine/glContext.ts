@@ -15,6 +15,8 @@ export interface GlCapabilities {
   hasFloatRenderTargets: boolean;
   /** Format the render chain should use on this device. */
   renderFormat: TextureFormat;
+  /** Whether the canvas was created with Display-P3 color space (wide-gamut display detected). */
+  isP3: boolean;
 }
 
 export interface GlContext {
@@ -51,8 +53,19 @@ function supportsFloatRenderTargets(gl: WebGL2RenderingContext): boolean {
  *
  * @throws {WebGLUnavailableError} If WebGL2 is unsupported or disabled.
  */
+/** Returns true when the display has a wide-gamut P3 colour space. */
+function detectP3Display(): boolean {
+  return typeof matchMedia !== 'undefined' && matchMedia('(color-gamut: p3)').matches;
+}
+
 export function createGlContext(canvas: HTMLCanvasElement): GlContext {
-  const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+  // Try P3 color space on wide-gamut displays; fall back to sRGB silently.
+  const wantsP3 = detectP3Display();
+  // colorSpace is not yet in the TS DOM types but is supported in Chrome/Safari.
+  const p3Attrs = { ...CONTEXT_ATTRIBUTES, colorSpace: 'display-p3' } as WebGLContextAttributes;
+  let gl = wantsP3 ? canvas.getContext('webgl2', p3Attrs) : null;
+  const isP3 = gl !== null && wantsP3;
+  if (!gl) gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
   if (!gl) throw new WebGLUnavailableError();
 
   gl.disable(gl.BLEND);
@@ -67,6 +80,7 @@ export function createGlContext(canvas: HTMLCanvasElement): GlContext {
       maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
       hasFloatRenderTargets,
       renderFormat: hasFloatRenderTargets ? 'rgba16f' : 'rgba8',
+      isP3,
     },
   };
 }
