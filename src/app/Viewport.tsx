@@ -118,6 +118,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         retouch: before ? [] : editState.retouch,
         geometry: editState.geometry,
         split: state.isSplitting ? state.splitX : undefined,
+        quality: state.isDraggingSlider ? 'proxy' : 'full',
       });
     };
     function scheduleDraw(): void {

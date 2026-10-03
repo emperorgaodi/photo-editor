@@ -62,6 +62,11 @@ export interface RenderOptions {
    * right shows the edit. Omitted renders normally.
    */
   split?: number;
+  /**
+   * 'proxy': render at ½ resolution for responsive slider feedback.
+   * 'full' (default): render at native output resolution.
+   */
+  quality?: 'proxy' | 'full';
 }
 
 /** The linear-light chain (geometry + adjustments) for `edits`, or a passthrough if empty. */
@@ -716,7 +721,11 @@ export class Renderer {
     }
 
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
-    const output = displayedSize(this.image, options.geometry);
+    const fullOutput = displayedSize(this.image, options.geometry);
+    const proxyScale = options.quality === 'proxy' ? 0.5 : 1;
+    const output = proxyScale < 1
+      ? { width: Math.max(1, Math.round(fullOutput.width * proxyScale)), height: Math.max(1, Math.round(fullOutput.height * proxyScale)) }
+      : fullOutput;
 
     // Local adjustments need an offscreen composite; encode it to the canvas.
     if (hasLocals(options)) {

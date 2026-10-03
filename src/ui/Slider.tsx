@@ -7,6 +7,7 @@
  */
 import { useId, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, PointerEvent } from 'react';
+import { useViewStore } from '@/store/viewStore';
 import styles from '@/ui/Slider.module.css';
 import {
   dragValue,
@@ -98,6 +99,7 @@ export function Slider({
   function handlePointerDown(event: PointerEvent<HTMLInputElement>): void {
     if (disabled) return;
     setIsDragging(true);
+    useViewStore.getState().setDraggingSlider(true);
     if (!event.shiftKey) return; // Normal drags are handled natively.
 
     // Shift means precision: suppress the native jump-to-click and scrub manually.
@@ -124,6 +126,7 @@ export function Slider({
     }
     if (isDragging) {
       setIsDragging(false);
+      useViewStore.getState().setDraggingSlider(false);
       onCommit?.(value);
     }
   }

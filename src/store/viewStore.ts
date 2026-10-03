@@ -44,6 +44,9 @@ interface ViewState {
   /** Fit ↔ 100%, zooming about `anchor` (defaults to the viewport centre). */
   toggleFitOneToOne: (anchor?: Point) => void;
   fit: () => void;
+  /** True while a slider is being dragged; triggers proxy-resolution rendering. */
+  isDraggingSlider: boolean;
+  setDraggingSlider: (dragging: boolean) => void;
 }
 
 export const useViewStore = create<ViewState>()((set) => {
@@ -59,7 +62,9 @@ export const useViewStore = create<ViewState>()((set) => {
     isShowingBefore: false,
     isSplitting: false,
     splitX: 0.5,
+    isDraggingSlider: false,
 
+    setDraggingSlider: (dragging) => set({ isDraggingSlider: dragging }),
     toggleClipping: () => set((state) => ({ isClippingShown: !state.isClippingShown })),
     toggleBefore: () => set((state) => ({ isShowingBefore: !state.isShowingBefore })),
     toggleSplit: () => set((state) => ({ isSplitting: !state.isSplitting })),
