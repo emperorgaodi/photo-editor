@@ -7,6 +7,7 @@
  */
 import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
+import { suggestExposure } from '@/edits/autoTone';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { Renderer } from '@/engine/renderer';
 import { useEditStore } from '@/store/editStore';
@@ -20,8 +21,19 @@ export interface BasicPanelProps {
 export function BasicPanel({ renderer }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
+  const setParams = useEditStore((state) => state.setParams);
   const commit = useEditStore((state) => state.commit);
   const resetAll = useEditStore((state) => state.resetAll);
+
+  function autoTone(): void {
+    if (!renderer) return;
+    // Sample with no edits so the result is absolute, not incremental.
+    const sample = renderer.readHistogramSample();
+    if (!sample) return;
+    const exposure = suggestExposure(sample);
+    setParams({ exposure });
+    commit('Auto tone');
+  }
 
   return (
     <>
@@ -72,6 +84,15 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
         </section>
       ))}
       <section className={styles.panelSection}>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={autoTone}
+          disabled={!renderer}
+          title="Set exposure to target 18% mean luminance"
+        >
+          Auto tone
+        </button>
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
         </button>
