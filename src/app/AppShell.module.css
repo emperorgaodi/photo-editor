@@ -923,26 +923,40 @@
 
 .geoButton {
   flex: 1;
-  min-width: 40px;
-  min-height: 30px;
-  padding: 4px var(--s-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
+  min-width: 64px;
+  padding: 7px var(--s-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  background: var(--c-surface);
   color: var(--c-text-muted);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-base);
+  font-family: var(--font-ui);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .geoButton:hover:not(:disabled) {
   background: var(--c-surface-raised);
+  border-color: var(--c-border-strong);
   color: var(--c-text);
 }
 
+.geoButton:active:not(:disabled) {
+  background: var(--c-surface);
+  transform: translateY(1px);
+}
+
 .geoButton[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--c-accent) 15%, var(--c-surface));
   border-color: var(--c-accent);
   color: var(--c-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px color-mix(in srgb, var(--c-accent) 30%, transparent);
 }
 
 .geoButton:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: default;
 }
