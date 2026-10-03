@@ -11,6 +11,8 @@ import { SHADERS } from '@/engine/shaders';
 const EIGHT_BIT_STEP = 1 / 255;
 
 export interface StandardPasses {
+  /** Applies a 3×3 camera-to-working-space color matrix. Reads `u_matrix` (mat3, column-major). */
+  readonly cameraMatrix: Pass;
   /** Copies its input unchanged. */
   readonly passthrough: Pass;
   /** sRGB-encoded → linear light. Runs once per photo. */
@@ -96,6 +98,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
 
   try {
     return {
+      cameraMatrix: compile('camera-matrix', SHADERS.cameraMatrixFrag),
       passthrough: compile('passthrough', SHADERS.passthroughFrag),
       srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
       linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),

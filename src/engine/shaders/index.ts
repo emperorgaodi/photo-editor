@@ -1,5 +1,6 @@
 /** GLSL sources, bundled as plain strings through Vite's `?raw` import suffix. */
 import agxFrag from '@/engine/shaders/agx.frag?raw';
+import cameraMatrixFrag from '@/engine/shaders/camera_matrix.frag?raw';
 import blurFrag from '@/engine/shaders/blur.frag?raw';
 import curveFrag from '@/engine/shaders/curve.frag?raw';
 import dehazeFrag from '@/engine/shaders/dehaze.frag?raw';
@@ -36,6 +37,7 @@ import whitesBlacksFrag from '@/engine/shaders/whites_blacks.frag?raw';
 
 export const SHADERS = {
   fullscreenVert,
+  cameraMatrixFrag,
   passthroughFrag,
   srgbToLinearFrag,
   linearToSrgbFrag,
