@@ -4,14 +4,30 @@
  * `@/*` resolves to `src/*` so modules never need `../../..` chains.
  * Shader sources are imported as raw strings; the engine compiles them at runtime.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Copies onnxruntime-web WASM files to dist/ort/ so /ort/ works in production. */
+const copyOrtWasm = {
+  name: 'copy-ort-wasm',
+  writeBundle() {
+    const src = path.resolve('node_modules/onnxruntime-web/dist');
+    const dest = path.resolve('dist/ort');
+    fs.mkdirSync(dest, { recursive: true });
+    for (const name of fs.readdirSync(src)) {
+      if (name.endsWith('.wasm')) fs.copyFileSync(path.join(src, name), path.join(dest, name));
+    }
+  },
+};
+
 export default defineConfig({
   plugins: [
     react(),
+    copyOrtWasm,
     // Installable, offline-capable app (laptop "Install app" + iPad Add to Home Screen).
     VitePWA({
       registerType: 'autoUpdate',

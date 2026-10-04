@@ -63,6 +63,11 @@ export interface RenderOptions {
    */
   split?: number;
   /**
+   * 3×3 camera-to-working-space color matrix (column-major, Float32Array(9)).
+   * Applies the `cameraMatrix` pass before other adjustments. Omitted skips the pass.
+   */
+  cameraMatrix?: Float32Array;
+  /**
    * 'proxy': render at ½ resolution for responsive slider feedback.
    * 'full' (default): render at native output resolution.
    */
@@ -486,10 +491,12 @@ function linearStepsFor(
   source: { texture: WebGLTexture; width: number; height: number },
   generation: number,
   retouch: readonly RetouchSpot[] | undefined = undefined,
+  cameraMatrix?: Float32Array,
 ): PassStep[] {
   const steps = [
     ...geometrySteps(resources.passes, geometry),
     ...retouchSteps(resources.passes, retouch, output),
+    ...(cameraMatrix ? [{ pass: resources.passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }] : []),
     ...adjustmentSteps(
       resources.passes,
       edits,
@@ -589,6 +596,7 @@ function composeEdited(
       source,
       generation,
       options.retouch,
+      options.cameraMatrix,
     ),
   });
 
@@ -617,6 +625,7 @@ function composeEdited(
           source,
           generation,
           options.retouch,
+          options.cameraMatrix,
         ),
       });
       renderMaskInto(resources, local.mask, source.texture, maskRT);

@@ -92,6 +92,8 @@ export interface DecodeDeps {
     image: ImageBitmapSource,
     options: ImageBitmapOptions,
   ) => Promise<ImageBitmap>;
+  /** LibRaw demosaic algorithm (0=linear … 12=AAHD). Default 3=AHD. */
+  userQual?: number;
 }
 
 function failure(code: DecodeErrorCode, message: string): DecodeResult {
@@ -145,7 +147,7 @@ export async function decodeImage(
     if (strategy === 'native') {
       bitmap = await deps.createImageBitmap(file, BITMAP_OPTIONS);
     } else {
-      const imageData = await decodeWithStrategy(strategy, file);
+      const imageData = await decodeWithStrategy(strategy, file, deps.userQual);
       if (!imageData) {
         return failure('decode-failed', `The ${formatLabel(format)} file has no decodable image.`);
       }

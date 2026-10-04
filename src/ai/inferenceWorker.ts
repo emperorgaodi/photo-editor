@@ -9,8 +9,8 @@ import * as ort from 'onnxruntime-web';
 
 export type { Tensor } from 'onnxruntime-web';
 
-// Point the WASM workers at the onnxruntime-web dist folder shipped by Vite.
-ort.env.wasm.wasmPaths = '/node_modules/onnxruntime-web/dist/';
+// Dev: Vite serves node_modules directly. Prod: Vite copies the WASM files to /ort/ (see vite.config.ts).
+ort.env.wasm.wasmPaths = import.meta.env.DEV ? '/node_modules/onnxruntime-web/dist/' : '/ort/';
 
 const EXECUTION_PROVIDERS: ort.InferenceSession.ExecutionProviderConfig[] = [
   'webgpu',

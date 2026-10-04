@@ -140,7 +140,7 @@ describe('PhotoLoader', () => {
     loader.attachRenderer(replacement);
     const reloaded = await finish(1);
 
-    expect(decoder.decode).toHaveBeenLastCalledWith(file, expect.any(AbortSignal));
+    expect(decoder.decode).toHaveBeenLastCalledWith(file, expect.any(AbortSignal), undefined);
     expect(replacement.setImage).toHaveBeenCalledWith('photo-1', reloaded);
   });
 

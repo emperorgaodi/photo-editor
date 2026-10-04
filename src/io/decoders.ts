@@ -8,6 +8,7 @@
  * turns that into an `ImageBitmap` with the shared bitmap options. A decoder
  * returns `null` when the file has no usable raster (e.g. an empty TIFF).
  */
+import { decodeRaw } from '@/io/decodeRaw';
 import type { DecodeStrategy } from '@/io/imageFormat';
 
 /** Interop helper: CJS modules may arrive under `.default` through the bundler. */
@@ -62,6 +63,7 @@ async function decodePsd(buffer: ArrayBuffer): Promise<ImageData | null> {
 export async function decodeWithStrategy(
   strategy: Exclude<DecodeStrategy, 'native'>,
   file: Blob,
+  userQual?: number,
 ): Promise<ImageData | null> {
   const buffer = await file.arrayBuffer();
   switch (strategy) {
@@ -69,5 +71,16 @@ export async function decodeWithStrategy(
       return decodeTiff(buffer);
     case 'psd':
       return decodePsd(buffer);
+    case 'raw': {
+      const { pixels, width, height } = await decodeRaw(buffer, { userQual });
+      const rgba = new Uint8ClampedArray(width * height * 4);
+      for (let i = 0; i < width * height; i++) {
+        rgba[i * 4] = (pixels[i * 3]!) >> 8;
+        rgba[i * 4 + 1] = (pixels[i * 3 + 1]!) >> 8;
+        rgba[i * 4 + 2] = (pixels[i * 3 + 2]!) >> 8;
+        rgba[i * 4 + 3] = 255;
+      }
+      return new ImageData(rgba, width, height);
+    }
   }
 }

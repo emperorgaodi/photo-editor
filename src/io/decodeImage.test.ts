@@ -69,7 +69,7 @@ describe('decodeImage', () => {
       ok: false,
       code: 'unsupported-format',
       message:
-        'Unsupported file type. Supported formats: JPEG, PNG, WebP, TIFF, PSD, HEIC, JPEG XL.',
+        'Unsupported file type. Supported formats: JPEG, PNG, WebP, CR2, CR3, RAF, RW2, ORF, TIFF, PSD, HEIC, JPEG XL.',
     });
     expect(deps.createImageBitmap).not.toHaveBeenCalled();
   });

@@ -11,6 +11,8 @@ import { DecodeError, type DecodedImage, type DecodeResult } from '@/io/decodeIm
 export interface DecodeRequest {
   id: number;
   file: Blob;
+  /** LibRaw demosaic algorithm passed through to `decodeRaw`. Only used for 'raw' strategy files. */
+  userQual?: number;
 }
 
 /** Message a decode worker sends back: the result, tagged with its request id. */
@@ -42,7 +44,7 @@ export interface Decoder {
    *   the decode is cancelled, or the worker crashes.
    * @throws {Error} When called after {@link Decoder.dispose}.
    */
-  decode(file: File, signal?: AbortSignal): Promise<DecodedImage>;
+  decode(file: File, signal?: AbortSignal, userQual?: number): Promise<DecodedImage>;
 
   /** Terminates every worker and rejects all outstanding decodes as aborted. */
   dispose(): void;
@@ -157,7 +159,7 @@ export function createDecoder(options: DecoderOptions = {}): Decoder {
     return slots.reduce((best, slot) => (slot.inFlight < best.inFlight ? slot : best));
   }
 
-  function decode(file: File, signal?: AbortSignal): Promise<DecodedImage> {
+  function decode(file: File, signal?: AbortSignal, userQual?: number): Promise<DecodedImage> {
     if (isDisposed) return Promise.reject(new Error('Decoder has been disposed.'));
     if (signal?.aborted) return Promise.reject(abortedError(file.name));
 
@@ -171,7 +173,7 @@ export function createDecoder(options: DecoderOptions = {}): Decoder {
       const detachAbort = () => signal?.removeEventListener('abort', onAbort);
       pending.set(id, { fileName: file.name, slot, resolve, reject, detachAbort });
       slot.inFlight += 1;
-      worker.postMessage({ id, file });
+      worker.postMessage({ id, file, userQual });
     });
   }
 

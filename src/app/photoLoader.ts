@@ -56,6 +56,7 @@ export class PhotoLoader {
   private inFlight: AbortController | null = null;
   private generation = 0;
   private opened = 0;
+  private lastUserQual: number | undefined = undefined;
   /** The GPU-fitted, UNpatched base bitmap, kept so patches can be re-composited. */
   private base: ImageBitmap | null = null;
   /** Content-aware-fill patches currently baked onto the shown source. */
@@ -84,12 +85,23 @@ export class PhotoLoader {
    * @throws {DecodeError} If the file cannot be decoded; code `aborted` if superseded.
    * @throws {TextureTooLargeError} If the GPU rejects the upload.
    */
-  async open(file: File): Promise<void> {
+  async open(file: File, userQual?: number): Promise<void> {
+    this.lastUserQual = userQual;
     this.opened += 1;
     // A new photo starts unpatched; the caller applies its stored patches via
     // `setPatches` once the edits load.
     this.patches = [];
     await this.load(file, `photo-${this.opened}`);
+  }
+
+  /**
+   * Re-decodes the current photo (e.g. after a demosaic quality change).
+   * No-op if no photo is loaded.
+   */
+  async reopen(userQual?: number): Promise<void> {
+    if (!this.current) return;
+    if (userQual !== undefined) this.lastUserQual = userQual;
+    await this.load(this.current.file, this.current.key);
   }
 
   /**
@@ -156,7 +168,7 @@ export class PhotoLoader {
     const generation = ++this.generation;
     this.decoder ??= this.deps.createDecoder();
 
-    const { bitmap: decoded } = await this.decoder.decode(file, controller.signal);
+    const { bitmap: decoded } = await this.decoder.decode(file, controller.signal, this.lastUserQual);
     const fitted = await this.fitToGpu(decoded);
     // Bake any current patches onto the base before upload (fill parity for export).
     const composited = await composeSource(fitted, this.patches);

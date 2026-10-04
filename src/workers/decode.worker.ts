@@ -8,13 +8,12 @@
 import { decodeImage, type DecodeDeps } from '@/io/decodeImage';
 import type { DecodeRequest, DecodeResponse } from '@/io/decoder';
 
-// Wrapped rather than passed directly: calling a Web API global with a
-// different `this` throws "Illegal invocation".
-const deps: DecodeDeps = {
-  createImageBitmap: (image, options) => createImageBitmap(image, options),
-};
-
-async function respond({ id, file }: DecodeRequest): Promise<void> {
+async function respond({ id, file, userQual }: DecodeRequest): Promise<void> {
+  // Deps are per-request so userQual can vary between calls.
+  const deps: DecodeDeps = {
+    createImageBitmap: (image, options) => createImageBitmap(image, options),
+    userQual,
+  };
   const result = await decodeImage(file, deps);
   const response: DecodeResponse = { id, ...result };
   try {

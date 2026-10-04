@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { BasicPanel } from '@/app/BasicPanel';
+import { BasicPanel, DcpProfilePicker } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
@@ -110,6 +110,15 @@ export function AppShell() {
       if (state.patches !== previous.patches) void photoLoader.setPatches(state.patches);
     });
   }, [photoLoader]);
+
+  // Re-decode when the demosaic quality changes (only meaningful for RAW files; no-op otherwise).
+  const demosaicQual = useEditStore((state) => state.params.demosaicQual);
+  const prevDemosaicQualRef = useRef(demosaicQual);
+  useEffect(() => {
+    if (prevDemosaicQualRef.current === demosaicQual) return;
+    prevDemosaicQualRef.current = demosaicQual;
+    void photoLoader.reopen(demosaicQual);
+  }, [demosaicQual, photoLoader]);
 
   // Crop/rotate change the displayed size, so re-fit the view to the new output.
   useEffect(() => {
@@ -340,6 +349,7 @@ export function AppShell() {
                 <MetadataPanel />
                 <GeometryControls />
                 <BasicPanel renderer={renderer} />
+                <DcpProfilePicker />
                 <CurveEditor />
                 <LooksControl />
                 <MasksPanel />
@@ -357,6 +367,7 @@ export function AppShell() {
                 </CollapsibleSection>
                 <CollapsibleSection id="basic" label="Basic">
                   <BasicPanel renderer={renderer} />
+                  <DcpProfilePicker />
                 </CollapsibleSection>
                 <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
                   <CurveEditor />

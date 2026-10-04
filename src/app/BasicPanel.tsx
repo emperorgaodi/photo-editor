@@ -13,7 +13,9 @@ import { describeEdit, getApiKey, NlEditError, setApiKey } from '@/ai/nlEditAssi
 import { suggestExposure } from '@/edits/autoTone';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { Renderer } from '@/engine/renderer';
+import { parseDcp } from '@/io/dcpProfile';
 import { useEditStore } from '@/store/editStore';
+import { usePhotoStore } from '@/store/photoStore';
 import { Slider } from '@/ui/Slider';
 
 export interface BasicPanelProps {
@@ -219,5 +221,56 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
         )}
       </section>
     </>
+  );
+}
+
+export function DcpProfilePicker() {
+  const dcpMatrix = usePhotoStore((state) => state.dcpMatrix);
+  const setDcpMatrix = usePhotoStore((state) => state.setDcpMatrix);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(file: File) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const { forwardMatrix } = parseDcp(buffer);
+      setDcpMatrix(forwardMatrix);
+    } catch {
+      // Silently ignore invalid DCP files — user will see no change.
+    }
+  }
+
+  return (
+    <section className={styles.panelSection}>
+      <div className={styles.panelHeadingRow}>
+        <h2 className={styles.panelHeading}>Camera profile</h2>
+        {dcpMatrix && (
+          <button
+            type="button"
+            className={styles.resetGroupButton}
+            onClick={() => setDcpMatrix(null)}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".dcp"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleFile(file);
+          e.target.value = '';
+        }}
+      />
+      <button
+        type="button"
+        className={styles.textButton}
+        onClick={() => inputRef.current?.click()}
+      >
+        {dcpMatrix ? 'Replace .dcp profile' : 'Load .dcp profile'}
+      </button>
+    </section>
   );
 }

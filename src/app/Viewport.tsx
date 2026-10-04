@@ -15,6 +15,7 @@ import { imagePointAt, type Size } from '@/engine/view';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
+import { usePhotoStore } from '@/store/photoStore';
 import { useToolStore } from '@/store/toolStore';
 import { useViewStore } from '@/store/viewStore';
 
@@ -117,6 +118,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         locals: before ? [] : editState.locals,
         retouch: before ? [] : editState.retouch,
         geometry: editState.geometry,
+        cameraMatrix: usePhotoStore.getState().dcpMatrix ?? undefined,
         split: state.isSplitting ? state.splitX : undefined,
         quality: state.isDraggingSlider ? 'proxy' : 'full',
       });

@@ -7,10 +7,10 @@
  */
 
 /** Formats the decoder currently accepts. */
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'tiff' | 'heic' | 'jxl' | 'psd';
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'tiff' | 'heic' | 'jxl' | 'psd' | 'raw';
 
 /** How a format reaches pixels: the browser natively, or a JS decoder (M6). */
-export type DecodeStrategy = 'native' | 'tiff' | 'psd';
+export type DecodeStrategy = 'native' | 'tiff' | 'psd' | 'raw';
 
 interface FormatSignature {
   format: ImageFormat;
@@ -33,6 +33,14 @@ const WEBP_MAGIC = [0x57, 0x45, 0x42, 0x50] as const; // "WEBP"
 const WEBP_FOURCC_OFFSET = 8;
 const TIFF_LE_MAGIC = [0x49, 0x49, 0x2a, 0x00] as const; // "II*\0" little-endian
 const TIFF_BE_MAGIC = [0x4d, 0x4d, 0x00, 0x2a] as const; // "MM\0*" big-endian
+// RAW camera format signatures (must be checked BEFORE TIFF since some share its byte order mark)
+const CR2_MAGIC = [0x43, 0x52] as const; // "CR" at offset 8 in a TIFF-LE file
+const CR2_OFFSET = 8;
+const CR3_BRAND = 'crx '; // ISO-BMFF ftyp brand for Canon CR3
+const RAF_MAGIC = [0x46, 0x55, 0x4a, 0x49, 0x46, 0x49, 0x4c, 0x4d] as const; // "FUJIFILM"
+const RW2_MAGIC = [0x49, 0x49, 0x55, 0x00] as const; // Panasonic RW2
+const ORF_MAGIC_LE = [0x49, 0x49, 0x52, 0x4f] as const; // "IIRO" Olympus LE
+const ORF_MAGIC_BE = [0x4d, 0x4d, 0x4f, 0x52] as const; // "MMOR" Olympus BE
 const PSD_MAGIC = [0x38, 0x42, 0x50, 0x53] as const; // "8BPS"
 const FTYP_MAGIC = [0x66, 0x74, 0x79, 0x70] as const; // "ftyp" at box offset 4
 const FTYP_OFFSET = 4;
@@ -81,6 +89,47 @@ const SIGNATURES: readonly FormatSignature[] = [
       hasBytesAt(header, RIFF_MAGIC) && hasBytesAt(header, WEBP_MAGIC, WEBP_FOURCC_OFFSET),
   },
   {
+    // CR2 (Canon): TIFF-LE byte-order mark + "CR" at offset 8 — must precede the TIFF entry.
+    format: 'raw',
+    label: 'CR2',
+    mimeType: 'image/x-canon-cr2',
+    strategy: 'raw',
+    matches: (header) => hasBytesAt(header, TIFF_LE_MAGIC) && hasBytesAt(header, CR2_MAGIC, CR2_OFFSET),
+  },
+  {
+    // CR3 (Canon): ISO-BMFF container with "crx " ftyp brand — must precede the HEIC entry.
+    format: 'raw',
+    label: 'CR3',
+    mimeType: 'image/x-canon-cr3',
+    strategy: 'raw',
+    matches: (header) =>
+      hasBytesAt(header, FTYP_MAGIC, FTYP_OFFSET) && fourCharAt(header, FTYP_BRAND_OFFSET) === CR3_BRAND,
+  },
+  {
+    // RAF (Fujifilm): unique 8-byte "FUJIFILM" magic.
+    format: 'raw',
+    label: 'RAF',
+    mimeType: 'image/x-fuji-raf',
+    strategy: 'raw',
+    matches: (header) => hasBytesAt(header, RAF_MAGIC),
+  },
+  {
+    // RW2 (Panasonic): custom TIFF-like header, distinguishable by 3rd-byte 0x55.
+    format: 'raw',
+    label: 'RW2',
+    mimeType: 'image/x-panasonic-rw2',
+    strategy: 'raw',
+    matches: (header) => hasBytesAt(header, RW2_MAGIC),
+  },
+  {
+    // ORF (Olympus): custom little-endian "IIRO" or big-endian "MMOR" magic.
+    format: 'raw',
+    label: 'ORF',
+    mimeType: 'image/x-olympus-orf',
+    strategy: 'raw',
+    matches: (header) => hasBytesAt(header, ORF_MAGIC_LE) || hasBytesAt(header, ORF_MAGIC_BE),
+  },
+  {
     format: 'tiff',
     label: 'TIFF',
     mimeType: 'image/tiff',
@@ -116,7 +165,7 @@ const SIGNATURES: readonly FormatSignature[] = [
 ];
 
 /** Bytes needed from the start of a file to identify every supported format. */
-export const FORMAT_SNIFF_BYTES = 12;
+export const FORMAT_SNIFF_BYTES = 16;
 
 /** The display label for a format (e.g. 'TIFF'), or the raw format if unknown. */
 export function formatLabel(format: ImageFormat): string {

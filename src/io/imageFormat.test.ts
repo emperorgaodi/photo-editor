@@ -78,6 +78,11 @@ describe('format constants', () => {
       'JPEG',
       'PNG',
       'WebP',
+      'CR2',
+      'CR3',
+      'RAF',
+      'RW2',
+      'ORF',
       'TIFF',
       'PSD',
       'HEIC',
@@ -97,6 +102,7 @@ describe('format helpers', () => {
     expect(decodeStrategyFor('tiff')).toBe('tiff');
     expect(decodeStrategyFor('psd')).toBe('psd');
     expect(decodeStrategyFor('heic')).toBe('native');
+    expect(decodeStrategyFor('raw')).toBe('raw');
   });
 
   test('detectFormatLabel returns a label or null for the grid badge', () => {
