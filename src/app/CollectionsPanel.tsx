@@ -27,13 +27,6 @@ export function CollectionsPanel() {
 
   return (
     <div className={styles.collectionsPanel}>
-      <button
-        type="button"
-        className={`${styles.folderItem} ${activeId === null ? styles.folderItemActive : ''}`}
-        onClick={() => setActive(null)}
-      >
-        📁 All Photos
-      </button>
       {collections.length > 0 && (
         <ul className={styles.collectionsList}>
           {collections.map((col) => (

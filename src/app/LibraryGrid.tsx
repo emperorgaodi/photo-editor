@@ -342,6 +342,7 @@ export function LibraryGrid({ loader }: Props) {
   const activeCollection = useCollectionsStore((state) =>
     state.collections.find((c) => c.id === state.activeCollectionId),
   );
+  const setActiveCollection = useCollectionsStore((state) => state.setActive);
 
   const allShown = visiblePhotos(photos, filter, sort);
   const collectionFiltered = activeCollectionId && activeCollection
@@ -393,6 +394,24 @@ export function LibraryGrid({ loader }: Props) {
     return hidden.size === 0 ? folderFiltered : folderFiltered.filter((p) => !hidden.has(p.id));
   }, [folderFiltered, stacks, expandedStacks]);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
+
+  // Ctrl+scroll to resize thumbnail grid.
+  const hasPhotos = photos.length > 0;
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setTileWidth((prev) => {
+        const idx = TILE_WIDTHS.indexOf(prev as (typeof TILE_WIDTHS)[number]);
+        const dir = e.deltaY > 0 ? -1 : 1;
+        return TILE_WIDTHS[Math.max(0, Math.min(TILE_WIDTHS.length - 1, idx + dir))] ?? prev;
+      });
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, [hasPhotos]); // re-attach when photos appear
   const columnWidth =
     metrics.width > 0
       ? metrics.width / Math.max(1, Math.floor(metrics.width / tileWidth))
@@ -460,20 +479,24 @@ export function LibraryGrid({ loader }: Props) {
 
   if (photos.length === 0 && !progress) {
     return (
-      <div className={styles.libraryBody}>
-        <nav className={styles.folderTree} aria-label="Folders">
-          <div className={styles.folderImport}><ImportButtons /></div>
-          <button
-            type="button"
-            className={`${styles.folderItem} ${styles.folderItemActive}`}
-          >
-            📁 All Photos
-          </button>
-          <div className={styles.folderSectionLabel}>Collections</div>
-          <CollectionsPanel />
-        </nav>
-        <div className={styles.gridViewport}>
-          <p className={styles.centerHint}>No photos yet — import some to get started.</p>
+      <div className={styles.libraryPane}>
+        <div className={styles.libraryFilterBar}>
+          <ImportButtons />
+        </div>
+        <div className={styles.libraryBody}>
+          <nav className={styles.folderTree} aria-label="Folders">
+            <button
+              type="button"
+              className={`${styles.folderItem} ${styles.folderItemActive}`}
+            >
+              All Photos
+            </button>
+            <div className={styles.folderSectionLabel}>Collections</div>
+            <CollectionsPanel />
+          </nav>
+          <div className={styles.gridViewport}>
+            <p className={styles.centerHint}>No photos yet — import some to get started.</p>
+          </div>
         </div>
       </div>
     );
@@ -483,6 +506,8 @@ export function LibraryGrid({ loader }: Props) {
     <div className={styles.libraryPane}>
       {/* ── Filter bar ── */}
       <div className={styles.libraryFilterBar}>
+        <ImportButtons />
+        <span className={styles.filterSep} />
         <input
           type="search"
           className={styles.filterSearch}
@@ -670,13 +695,12 @@ export function LibraryGrid({ loader }: Props) {
       {/* ── Folder sidebar + grid ── */}
       <div className={styles.libraryBody}>
         <nav className={styles.folderTree} aria-label="Folders">
-          <div className={styles.folderImport}><ImportButtons /></div>
           <button
             type="button"
-            className={`${styles.folderItem} ${activeFolder === null ? styles.folderItemActive : ''}`}
-            onClick={() => setActiveFolder(null)}
+            className={`${styles.folderItem} ${activeFolder === null && activeCollectionId === null ? styles.folderItemActive : ''}`}
+            onClick={() => { setActiveFolder(null); setActiveCollection(null); }}
           >
-            📁 All Photos
+            All Photos
           </button>
           {hasUnsorted && (
             <button
