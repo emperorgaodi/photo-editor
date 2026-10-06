@@ -315,7 +315,7 @@ export function AppShell() {
       </header>
 
       {!isCompact && !showLeftPanel && <ResizeHandle side="left" />}
-      {showLeftPanel && (
+      {showLeftPanel && module === 'develop' && (
         <>
           <aside className={styles.leftPanel} aria-label="Presets">
             <PresetsPanel />

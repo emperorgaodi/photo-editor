@@ -568,28 +568,26 @@ export function LibraryGrid({ loader }: Props) {
 
       {/* ── Folder sidebar + grid ── */}
       <div className={styles.libraryBody}>
-        {folders.length > 0 && (
-          <nav className={styles.folderTree} aria-label="Folders">
+        <nav className={styles.folderTree} aria-label="Folders">
+          <button
+            type="button"
+            className={`${styles.folderItem} ${activeFolder === null ? styles.folderItemActive : ''}`}
+            onClick={() => setActiveFolder(null)}
+          >
+            📁 All Photos
+          </button>
+          {folders.map((folder) => (
             <button
+              key={folder}
               type="button"
-              className={`${styles.folderItem} ${activeFolder === null ? styles.folderItemActive : ''}`}
-              onClick={() => setActiveFolder(null)}
+              className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
+              onClick={() => setActiveFolder(folder)}
+              title={folder}
             >
-              📁 All Photos
+              📂 {folder.split('/').pop()}
             </button>
-            {folders.map((folder) => (
-              <button
-                key={folder}
-                type="button"
-                className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
-                onClick={() => setActiveFolder(folder)}
-                title={folder}
-              >
-                📂 {folder.split('/').pop()}
-              </button>
-            ))}
-          </nav>
-        )}
+          ))}
+        </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
         {displayedPhotos.length === 0 ? (
           <p className={styles.centerHint}>No photos match the filter.</p>
