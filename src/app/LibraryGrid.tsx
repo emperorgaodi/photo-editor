@@ -315,16 +315,15 @@ export function LibraryGrid({ loader }: Props) {
     );
   };
 
-  const shown = visiblePhotos(photos, filter, sort);
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
-  // Spray-can: when set, clicking a tile applies this rating/flag instead of opening.
   const [spray, setSpray] = useState<string>('off');
-  // Survey/compare: the ids of a duplicate stack shown side by side, or null.
   const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
-  // Stacks expand/collapse: set of lead IDs that are currently expanded.
   const [expandedStacks, setExpandedStacks] = useState<Set<string>>(new Set());
+  const [tileWidth, setTileWidth] = useState<number>(220);
+  const [isBarExpanded, setIsBarExpanded] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
   const handleTileClick = (id: string) => {
@@ -337,8 +336,10 @@ export function LibraryGrid({ loader }: Props) {
     }
   };
 
-  const [tileWidth, setTileWidth] = useState<number>(220);
-  const [isBarExpanded, setIsBarExpanded] = useState(false);
+  const allShown = visiblePhotos(photos, filter, sort);
+  const shown = searchText
+    ? allShown.filter((p) => p.name.toLowerCase().includes(searchText.toLowerCase()))
+    : allShown;
 
   // Derive unique folder prefixes from any photo names that include a '/'.
   const folders = useMemo(() => {
@@ -442,25 +443,53 @@ export function LibraryGrid({ loader }: Props) {
 
   return (
     <div className={styles.libraryPane}>
-      {/* ── Toolbar: count + filter toggle ── */}
-      <div className={styles.libraryBar}>
-        <span className={styles.barControl} style={{ flex: 1 }}>
-          {displayedPhotos.length} photo{displayedPhotos.length === 1 ? '' : 's'}
-          {activeFolder != null && <> · <span style={{ opacity: 0.6 }}>{activeFolder === '' ? 'Unsorted' : activeFolder}</span></>}
+      {/* ── Filter bar ── */}
+      <div className={styles.libraryFilterBar}>
+        <input
+          type="search"
+          className={styles.filterSearch}
+          placeholder="Search…"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          aria-label="Search photos"
+        />
+        <span className={styles.filterSep} />
+        {/* Flag buttons */}
+        <button type="button" className={`${styles.filterChip} ${filter.flag === 'pick' ? styles.filterChipOn : ''}`}
+          onClick={() => setFilter({ flag: filter.flag === 'pick' ? 'all' : 'pick' })} title="Picks only">✓</button>
+        <button type="button" className={`${styles.filterChip} ${filter.flag === 'reject' ? styles.filterChipOn : ''}`}
+          onClick={() => setFilter({ flag: filter.flag === 'reject' ? 'all' : 'reject' })} title="Rejects only">✕</button>
+        <span className={styles.filterSep} />
+        {/* Rating buttons */}
+        {[1,2,3,4,5].map((r) => (
+          <button key={r} type="button"
+            className={`${styles.filterChip} ${filter.minRating === r ? styles.filterChipOn : ''}`}
+            onClick={() => setFilter({ minRating: filter.minRating === r ? 0 : r })}
+            title={`${r}★ and above`}
+          >{'★'.repeat(r)}</button>
+        ))}
+        <span className={styles.filterSep} />
+        {/* Color labels */}
+        {PHOTO_LABELS.map((label) => (
+          <button key={label.name} type="button"
+            className={`${styles.filterChip} ${filter.label === label.name ? styles.filterChipOn : ''}`}
+            style={{ background: label.color, width: 14, height: 14, borderRadius: '50%', padding: 0 }}
+            onClick={() => setFilter({ label: filter.label === label.name ? 'all' : label.name })}
+            title={label.name}
+          />
+        ))}
+        <span style={{ flex: 1 }} />
+        <span className={styles.barControl} style={{ opacity: 0.6, fontSize: 'var(--fs-xs)' }}>
+          {displayedPhotos.length}{progress ? ` (${progress.done}/${progress.total})` : ''}
         </span>
-        {progress && (
-          <span className={styles.barControl} role="status">
-            {progress.done}/{progress.total}
-          </span>
-        )}
         <button
           type="button"
           className={styles.geoButton}
           onClick={() => setIsBarExpanded((v) => !v)}
           aria-expanded={isBarExpanded}
-          aria-label={isBarExpanded ? 'Collapse filters' : 'Expand filters'}
+          title={isBarExpanded ? 'Collapse options' : 'More options'}
         >
-          {isBarExpanded ? '▴ Less' : '⋯ More'}
+          {isBarExpanded ? '▴' : '⋯'}
         </button>
       </div>
 

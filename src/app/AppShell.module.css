@@ -738,6 +738,71 @@
   border-bottom: 1px solid var(--c-border);
 }
 
+.libraryFilterBar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  overflow-x: auto;
+}
+
+.filterSearch {
+  height: 24px;
+  padding: 0 var(--s-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  width: 120px;
+  flex: 0 0 auto;
+}
+
+.filterSearch:focus {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 var(--s-1);
+  border-radius: var(--radius);
+  border: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+  white-space: nowrap;
+}
+
+.filterChip:hover {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.filterChipOn {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+.filterSep {
+  width: 1px;
+  height: 16px;
+  background: var(--c-border);
+  flex: 0 0 auto;
+  margin: 0 var(--s-1);
+}
+
 .libraryBarExpanded {
   display: flex;
   flex-wrap: wrap;
