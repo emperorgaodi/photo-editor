@@ -351,7 +351,8 @@ export function LibraryGrid({ loader }: Props) {
   }, [photos]);
   const [activeFolder, setActiveFolder] = useState<string | null>(null);
   const folderFiltered = useMemo(() => {
-    if (!activeFolder) return shown;
+    if (activeFolder === null) return shown;
+    if (activeFolder === '') return shown.filter((p) => !p.name.includes('/'));
     return shown.filter((p) => p.name.startsWith(activeFolder + '/') || p.name === activeFolder);
   }, [shown, activeFolder]);
 
@@ -418,23 +419,34 @@ export function LibraryGrid({ loader }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [loupeIndex, displayedPhotos.length, loupeStart, selectedIds]);
 
+  const hasUnsorted = photos.some((p) => !p.name.includes('/'));
+
   if (photos.length === 0 && !progress) {
     return (
-      <div className={styles.libraryEmpty}>
-        <p className={styles.centerHint}>No photos yet. Import some to get started.</p>
-        <ImportButtons />
+      <div className={styles.libraryBody}>
+        <nav className={styles.folderTree} aria-label="Folders">
+          <div className={styles.folderImport}><ImportButtons /></div>
+          <button
+            type="button"
+            className={`${styles.folderItem} ${styles.folderItemActive}`}
+          >
+            📁 All Photos
+          </button>
+        </nav>
+        <div className={styles.gridViewport}>
+          <p className={styles.centerHint}>No photos yet — import some to get started.</p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className={styles.libraryPane}>
-      {/* ── Minimal toolbar: Import + count always visible; rest collapsed ── */}
+      {/* ── Toolbar: count + filter toggle ── */}
       <div className={styles.libraryBar}>
-        <ImportButtons />
         <span className={styles.barControl} style={{ flex: 1 }}>
           {displayedPhotos.length} photo{displayedPhotos.length === 1 ? '' : 's'}
-          {activeFolder && <> · <span style={{ opacity: 0.6 }}>{activeFolder}</span></>}
+          {activeFolder != null && <> · <span style={{ opacity: 0.6 }}>{activeFolder === '' ? 'Unsorted' : activeFolder}</span></>}
         </span>
         {progress && (
           <span className={styles.barControl} role="status">
@@ -569,6 +581,7 @@ export function LibraryGrid({ loader }: Props) {
       {/* ── Folder sidebar + grid ── */}
       <div className={styles.libraryBody}>
         <nav className={styles.folderTree} aria-label="Folders">
+          <div className={styles.folderImport}><ImportButtons /></div>
           <button
             type="button"
             className={`${styles.folderItem} ${activeFolder === null ? styles.folderItemActive : ''}`}
@@ -576,17 +589,32 @@ export function LibraryGrid({ loader }: Props) {
           >
             📁 All Photos
           </button>
-          {folders.map((folder) => (
+          {hasUnsorted && (
             <button
-              key={folder}
               type="button"
-              className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
-              onClick={() => setActiveFolder(folder)}
-              title={folder}
+              className={`${styles.folderItem} ${activeFolder === '' ? styles.folderItemActive : ''}`}
+              style={{ paddingInlineStart: 'calc(var(--s-3) + 12px)' }}
+              onClick={() => setActiveFolder('')}
             >
-              📂 {folder.split('/').pop()}
+              📄 Unsorted
             </button>
-          ))}
+          )}
+          {folders.map((folder) => {
+            const depth = (folder.match(/\//g) ?? []).length;
+            const label = folder.split('/').pop() ?? folder;
+            return (
+              <button
+                key={folder}
+                type="button"
+                className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
+                style={{ paddingInlineStart: `calc(var(--s-3) + ${depth * 12}px)` }}
+                onClick={() => setActiveFolder(folder)}
+                title={folder}
+              >
+                📂 {label}
+              </button>
+            );
+          })}
         </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
         {displayedPhotos.length === 0 ? (

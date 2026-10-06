@@ -360,7 +360,7 @@ export function AppShell() {
             {/* ── Tone ── */}
             <PanelGroup label="Tone">
               <CollapsibleSection id="basic" label="Light">
-                <BasicPanel renderer={renderer} />
+                <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'parametricCurve', 'presence']} />
                 <DcpProfilePicker />
               </CollapsibleSection>
               <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
@@ -372,6 +372,12 @@ export function AppShell() {
             <PanelGroup label="Color">
               <CollapsibleSection id="looks" label="Color &amp; Looks">
                 <LooksControl />
+              </CollapsibleSection>
+              <CollapsibleSection id="hsl" label="HSL" defaultOpen={false}>
+                <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
+              </CollapsibleSection>
+              <CollapsibleSection id="grading" label="Color Grading" defaultOpen={false}>
+                <BasicPanel renderer={renderer} include={['gradingModel', 'gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
               </CollapsibleSection>
             </PanelGroup>
 
@@ -388,10 +394,34 @@ export function AppShell() {
               </CollapsibleSection>
             </PanelGroup>
 
+            {/* ── Detail ── */}
+            <PanelGroup label="Detail" defaultOpen={false}>
+              <CollapsibleSection id="detail" label="Sharpening &amp; Noise">
+                <BasicPanel renderer={renderer} include={['detail']} />
+              </CollapsibleSection>
+            </PanelGroup>
+
+            {/* ── Effects ── */}
+            <PanelGroup label="Effects" defaultOpen={false}>
+              <CollapsibleSection id="effects" label="Vignette &amp; Grain">
+                <BasicPanel renderer={renderer} include={['effects', 'grain']} />
+              </CollapsibleSection>
+            </PanelGroup>
+
             {/* ── Geometry ── */}
             <PanelGroup label="Geometry" defaultOpen={false}>
-              <CollapsibleSection id="geometry" label="Geometry &amp; Lens">
+              <CollapsibleSection id="geometry" label="Transform">
                 <GeometryControls />
+              </CollapsibleSection>
+              <CollapsibleSection id="lens" label="Lens Corrections" defaultOpen={false}>
+                <BasicPanel renderer={renderer} include={['lensCorrections']} />
+              </CollapsibleSection>
+            </PanelGroup>
+
+            {/* ── RAW ── */}
+            <PanelGroup label="RAW" defaultOpen={false}>
+              <CollapsibleSection id="demosaicQual" label="Demosaic">
+                <BasicPanel renderer={renderer} include={['demosaicQual']} />
               </CollapsibleSection>
             </PanelGroup>
 

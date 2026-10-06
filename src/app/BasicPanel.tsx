@@ -21,9 +21,11 @@ import { Slider } from '@/ui/Slider';
 export interface BasicPanelProps {
   /** Passed through to the white-balance Auto preset (samples the image). */
   renderer: Renderer | null;
+  /** If set, only render groups whose id is in this list. Renders all when omitted. */
+  include?: readonly string[];
 }
 
-export function BasicPanel({ renderer }: BasicPanelProps) {
+export function BasicPanel({ renderer, include }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
   const setParams = useEditStore((state) => state.setParams);
@@ -86,7 +88,7 @@ export function BasicPanel({ renderer }: BasicPanelProps) {
 
   return (
     <>
-      {EDIT_GROUPS.map((group) => (
+      {EDIT_GROUPS.filter((g) => !include || include.includes(g.id)).map((group) => (
         <section
           key={group.id}
           className={styles.panelSection}
