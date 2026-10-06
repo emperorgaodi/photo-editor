@@ -158,35 +158,9 @@ export function Slider({
       data-dragging={isDragging}
       data-disabled={disabled}
     >
-      <div className={styles.header}>
-        <label className={styles.label} htmlFor={inputId} onDoubleClick={reset}>
-          {label}
-        </label>
-
-        {draft === null ? (
-          <button
-            type="button"
-            className={styles.readout}
-            onClick={() => setDraft(String(value))}
-            disabled={disabled}
-            aria-label={`Edit ${label} value`}
-          >
-            {displayValue}
-          </button>
-        ) : (
-          <input
-            type="text"
-            inputMode="decimal"
-            className={styles.readoutInput}
-            value={draft}
-            autoFocus
-            aria-label={`${label} value`}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleDraftKeyDown}
-            onBlur={commitDraft}
-          />
-        )}
-      </div>
+      <label className={styles.label} htmlFor={inputId} onDoubleClick={reset}>
+        {label}
+      </label>
 
       <div className={styles.trackArea} ref={trackAreaRef} onDoubleClick={reset}>
         <input
@@ -215,6 +189,30 @@ export function Slider({
           style={{ left: `${valueToFraction(value, range) * 100}%` }}
         />
       </div>
+
+      {draft === null ? (
+        <button
+          type="button"
+          className={styles.readout}
+          onClick={() => setDraft(String(value))}
+          disabled={disabled}
+          aria-label={`Edit ${label} value`}
+        >
+          {displayValue}
+        </button>
+      ) : (
+        <input
+          type="text"
+          inputMode="decimal"
+          className={styles.readoutInput}
+          value={draft}
+          autoFocus
+          aria-label={`${label} value`}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={handleDraftKeyDown}
+          onBlur={commitDraft}
+        />
+      )}
     </div>
   );
 }
