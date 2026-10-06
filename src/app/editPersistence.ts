@@ -35,6 +35,10 @@ let currentPhotoId: string | null = null;
 /** The id of the most recent open, so a slow metadata parse can't clobber a newer photo. */
 let latestOpenedId: string | null = null;
 
+/** Pending autosave timer handle (module-scoped so flushPendingSave can clear it). */
+let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+let autosavePending = false;
+
 /** Opens a photo on the GPU, then loads or resets its edits. */
 export type OpenFile = (file: File) => Promise<void>;
 
@@ -66,6 +70,7 @@ async function persistRecord(file: File): Promise<void> {
  * @throws Whatever `open` throws (e.g. DecodeError) — persistence is left untouched.
  */
 export async function openPhotoWithPersistence(open: OpenFile, file: File): Promise<void> {
+  await flushPendingSave();
   const id = photoIdFor(file);
   latestOpenedId = id;
   await open(file);
@@ -128,6 +133,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
 }
 
 async function saveCurrentEdits(): Promise<void> {
+  autosavePending = false;
   const id = currentPhotoId;
   if (!id) return;
   const record = await getPhotoRecord(id);
@@ -141,11 +147,20 @@ async function saveCurrentEdits(): Promise<void> {
 }
 
 /**
+ * Flushes any pending autosave immediately. Call before reading from DB when
+ * re-opening a photo to avoid the race where debounced save hasn't fired yet.
+ */
+export async function flushPendingSave(): Promise<void> {
+  if (!autosavePending) return;
+  clearTimeout(autosaveTimer);
+  await saveCurrentEdits();
+}
+
+/**
  * Starts debounced autosave of the current photo's edits. Returns a stop function
  * that unsubscribes and cancels any pending save.
  */
 export function startEditAutosave(): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const unsubscribe = useEditStore.subscribe((state, previous) => {
     if (
       state.params === previous.params &&
@@ -158,11 +173,12 @@ export function startEditAutosave(): () => void {
       return;
     }
     if (!currentPhotoId) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => void saveCurrentEdits(), AUTOSAVE_MS);
+    clearTimeout(autosaveTimer);
+    autosavePending = true;
+    autosaveTimer = setTimeout(() => void saveCurrentEdits(), AUTOSAVE_MS);
   });
   return () => {
-    clearTimeout(timer);
+    clearTimeout(autosaveTimer);
     unsubscribe();
   };
 }

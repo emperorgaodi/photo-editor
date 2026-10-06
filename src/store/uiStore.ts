@@ -66,7 +66,7 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       module: 'develop',
       layoutStyle: 'classic',
-      theme: 'dark',
+      theme: 'light',
       isLeftPanelOpen: true,
       isRightPanelOpen: true,
       isFilmstripOpen: true,

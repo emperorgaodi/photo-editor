@@ -878,21 +878,88 @@
   flex-shrink: 0;
 }
 
-.collectionAddBtn {
-  background: transparent;
-  border: none;
-  color: var(--c-text-muted);
+.collectionEmptyHint {
   font-size: var(--fs-xs);
-  cursor: pointer;
-  padding: 4px var(--s-2);
-  text-align: left;
-  width: 100%;
-  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  padding: var(--s-1) var(--s-2);
+  margin: 0;
 }
 
-.collectionAddBtn:hover {
+/* Import dropdown in sidebar nav */
+.importDropdownWrap {
+  position: relative;
+  padding: var(--s-1) var(--s-2);
+}
+
+.importDropdownBtn {
+  width: 100%;
+  background: var(--c-accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 5px var(--s-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.importDropdownBtn:hover {
+  filter: brightness(1.1);
+}
+
+.importDropdownMenu {
+  position: absolute;
+  top: calc(100% - var(--s-1));
+  left: var(--s-2);
+  right: var(--s-2);
   background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.importDropdownMenu button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 6px var(--s-2);
+  font-size: var(--fs-xs);
   color: var(--c-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.importDropdownMenu button:hover {
+  background: var(--c-surface-raised);
+}
+
+/* Minimal color-dot filter buttons */
+.filterDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--dot-color, #888);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: opacity 0.1s, border-color 0.1s;
+}
+
+.filterDot:hover {
+  opacity: 1;
+}
+
+.filterDotOn {
+  opacity: 1;
+  border-color: var(--c-text);
+  outline: 2px solid var(--dot-color, #888);
+  outline-offset: 1px;
 }
 
 .snapshotsPanel {

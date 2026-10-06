@@ -358,23 +358,16 @@ export function AppShell() {
             Soft Proof
           </button>
         )}
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={() => void exportWithPrevious()}
-          disabled={!hasImage || !loadExportPrefs()}
-          title="Export with previous settings (⌘⇧E)"
-        >
-          Export↩
-        </button>
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={() => setIsExportOpen(true)}
-          disabled={!hasImage}
-        >
-          Export
-        </button>
+        {module === 'develop' && (
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => setIsExportOpen(true)}
+            disabled={!hasImage}
+          >
+            Export
+          </button>
+        )}
         </div>
       </header>
 
@@ -414,8 +407,8 @@ export function AppShell() {
         />
       )}
 
-      {!isCompact && !showRightPanel && <ResizeHandle side="right" />}
-      {showRightPanel && (
+      {!isCompact && !showRightPanel && module === 'develop' && <ResizeHandle side="right" />}
+      {showRightPanel && module === 'develop' && (
         <>
           {!isCompact && <ResizeHandle side="right" />}
           <aside className={styles.rightPanel} aria-label="Adjustments">

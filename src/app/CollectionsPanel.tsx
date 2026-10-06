@@ -26,8 +26,11 @@ export function CollectionsPanel() {
   }
 
   return (
-    <div className={styles.collectionsPanel}>
-      {collections.length > 0 && (
+    <div
+      className={styles.collectionsPanel}
+      onContextMenu={(e) => { e.preventDefault(); handleCreate(); }}
+    >
+      {collections.length > 0 ? (
         <ul className={styles.collectionsList}>
           {collections.map((col) => (
             <li key={col.id} className={styles.collectionItem}>
@@ -59,10 +62,9 @@ export function CollectionsPanel() {
             </li>
           ))}
         </ul>
+      ) : (
+        <p className={styles.collectionEmptyHint}>Right-click to create a collection</p>
       )}
-      <button type="button" className={styles.collectionAddBtn} onClick={handleCreate}>
-        + New collection
-      </button>
     </div>
   );
 }

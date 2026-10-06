@@ -34,25 +34,39 @@ interface Props {
   loader: PhotoLoader;
 }
 
-/** "Import files…" (hidden multi-input) and, where supported, "Import folder…". */
-function ImportButtons() {
+/** Single "Import" button with a small dropdown for files vs folder. */
+function ImportButton() {
   const importFiles = useLibraryStore((state) => state.importFiles);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   const onInput = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = '';
+    setOpen(false);
     if (files.length > 0) void importFiles(files);
   };
 
   const onFolder = () => {
+    setOpen(false);
     void pickFolderFiles().then((files) => {
       if (files && files.length > 0) void importFiles(files);
     });
   };
 
+  // Close on outside click
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
   return (
-    <span className={styles.importButtons}>
+    <div ref={wrapRef} className={styles.importDropdownWrap}>
       <input
         ref={inputRef}
         type="file"
@@ -63,15 +77,24 @@ function ImportButtons() {
         aria-hidden="true"
         onChange={onInput}
       />
-      <button type="button" className={styles.geoButton} onClick={() => inputRef.current?.click()}>
-        Import files…
+      <button
+        type="button"
+        className={styles.importDropdownBtn}
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="true"
+        aria-expanded={open}
+      >
+        Import
       </button>
-      {isDirectoryPickerSupported() && (
-        <button type="button" className={styles.geoButton} onClick={onFolder}>
-          Import folder…
-        </button>
+      {open && (
+        <div className={styles.importDropdownMenu}>
+          <button type="button" onClick={() => inputRef.current?.click()}>Files</button>
+          {isDirectoryPickerSupported() && (
+            <button type="button" onClick={onFolder}>Folder</button>
+          )}
+        </div>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -481,10 +504,11 @@ export function LibraryGrid({ loader }: Props) {
     return (
       <div className={styles.libraryPane}>
         <div className={styles.libraryFilterBar}>
-          <ImportButtons />
+          <span className={styles.filterSep} />
         </div>
         <div className={styles.libraryBody}>
           <nav className={styles.folderTree} aria-label="Folders">
+            <ImportButton />
             <button
               type="button"
               className={`${styles.folderItem} ${styles.folderItemActive}`}
@@ -506,7 +530,6 @@ export function LibraryGrid({ loader }: Props) {
     <div className={styles.libraryPane}>
       {/* ── Filter bar ── */}
       <div className={styles.libraryFilterBar}>
-        <ImportButtons />
         <span className={styles.filterSep} />
         <input
           type="search"
@@ -535,8 +558,8 @@ export function LibraryGrid({ loader }: Props) {
         {/* Color labels */}
         {PHOTO_LABELS.map((label) => (
           <button key={label.name} type="button"
-            className={`${styles.filterChip} ${filter.label === label.name ? styles.filterChipOn : ''}`}
-            style={{ background: label.color, width: 14, height: 14, borderRadius: '50%', padding: 0 }}
+            className={`${styles.filterDot} ${filter.label === label.name ? styles.filterDotOn : ''}`}
+            style={{ '--dot-color': label.color } as React.CSSProperties}
             onClick={() => setFilter({ label: filter.label === label.name ? 'all' : label.name })}
             title={label.name}
           />
@@ -695,6 +718,7 @@ export function LibraryGrid({ loader }: Props) {
       {/* ── Folder sidebar + grid ── */}
       <div className={styles.libraryBody}>
         <nav className={styles.folderTree} aria-label="Folders">
+          <ImportButton />
           <button
             type="button"
             className={`${styles.folderItem} ${activeFolder === null && activeCollectionId === null ? styles.folderItemActive : ''}`}
