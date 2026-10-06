@@ -421,21 +421,40 @@ export function LibraryGrid({ loader }: Props) {
         }
         return;
       }
-      if (event.key.toLowerCase() === 'c') {
+      const key = event.key.toLowerCase();
+      if (key === 'g') {
+        // Grid mode — close any open overlay
+        if (loupeIndex !== null || surveyIds !== null) {
+          event.preventDefault();
+          setLoupeIndex(null);
+          setSurveyIds(null);
+        }
+        return;
+      }
+      if (key === 'c') {
+        // Compare mode — 2-up with first 2 selected
+        if (selectedIds.size >= 2) {
+          event.preventDefault();
+          setSurveyIds(Array.from(selectedIds).slice(0, 2));
+        }
+        return;
+      }
+      if (key === 'n') {
+        // Survey mode — all selected
         if (selectedIds.size >= 2) {
           event.preventDefault();
           setSurveyIds(Array.from(selectedIds));
         }
         return;
       }
-      if (event.key.toLowerCase() !== 'e') return;
+      if (key !== 'e') return;
       if (loupeIndex !== null || displayedPhotos.length === 0) return;
       event.preventDefault();
       setLoupeIndex(loupeStart);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loupeIndex, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
+  }, [loupeIndex, surveyIds, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
 
   const hasUnsorted = photos.some((p) => !p.name.includes('/'));
 
