@@ -115,6 +115,14 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   lensVignetteAmount: { min: -100, max: 100, step: 1, default: 0 },
   caRed: { min: -100, max: 100, step: 1, default: 0 },
   caBlue: { min: -100, max: 100, step: 1, default: 0 },
+  // Calibration (#83)
+  calShadowTint: { min: -100, max: 100, step: 1, default: 0 },
+  calRedHue: { min: -100, max: 100, step: 1, default: 0 },
+  calRedSat: { min: -100, max: 100, step: 1, default: 0 },
+  calGreenHue: { min: -100, max: 100, step: 1, default: 0 },
+  calGreenSat: { min: -100, max: 100, step: 1, default: 0 },
+  calBlueHue: { min: -100, max: 100, step: 1, default: 0 },
+  calBlueSat: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -275,6 +283,19 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
     id: 'demosaicQual',
     label: 'RAW — Demosaic',
     fields: [],
+  },
+  {
+    id: 'calibration',
+    label: 'Calibration',
+    fields: [
+      { key: 'calShadowTint', label: 'Shadow Tint', format: signed(0) },
+      { key: 'calRedHue', label: 'Red Hue', format: signed(0) },
+      { key: 'calRedSat', label: 'Red Saturation', format: signed(0) },
+      { key: 'calGreenHue', label: 'Green Hue', format: signed(0) },
+      { key: 'calGreenSat', label: 'Green Saturation', format: signed(0) },
+      { key: 'calBlueHue', label: 'Blue Hue', format: signed(0) },
+      { key: 'calBlueSat', label: 'Blue Saturation', format: signed(0) },
+    ],
   },
 ];
 

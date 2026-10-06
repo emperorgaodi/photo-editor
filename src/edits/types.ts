@@ -132,6 +132,20 @@ export interface EditParams {
   caRed: number;
   /** Chromatic aberration blue/yellow fringe correction. -100..100. */
   caBlue: number;
+  /** Calibration: shadow tint (green↔magenta), -100..100. */
+  calShadowTint: number;
+  /** Calibration: red primary hue shift, -100..100. */
+  calRedHue: number;
+  /** Calibration: red primary saturation, -100..100. */
+  calRedSat: number;
+  /** Calibration: green primary hue shift, -100..100. */
+  calGreenHue: number;
+  /** Calibration: green primary saturation, -100..100. */
+  calGreenSat: number;
+  /** Calibration: blue primary hue shift, -100..100. */
+  calBlueHue: number;
+  /** Calibration: blue primary saturation, -100..100. */
+  calBlueSat: number;
 }
 
 /** A key naming one adjustable field. */

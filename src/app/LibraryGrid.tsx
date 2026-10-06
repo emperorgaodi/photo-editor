@@ -411,6 +411,13 @@ export function LibraryGrid({ loader }: Props) {
         }
         return;
       }
+      if (event.key.toLowerCase() === 'c') {
+        if (selectedIds.size >= 2) {
+          event.preventDefault();
+          setSurveyIds(Array.from(selectedIds));
+        }
+        return;
+      }
       if (event.key.toLowerCase() !== 'e') return;
       if (loupeIndex !== null || displayedPhotos.length === 0) return;
       event.preventDefault();
@@ -418,7 +425,7 @@ export function LibraryGrid({ loader }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loupeIndex, displayedPhotos.length, loupeStart, selectedIds]);
+  }, [loupeIndex, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
 
   const hasUnsorted = photos.some((p) => !p.name.includes('/'));
 

@@ -32,6 +32,9 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
   const commit = useEditStore((state) => state.commit);
   const resetAll = useEditStore((state) => state.resetAll);
   const resetGroup = useEditStore((state) => state.resetGroup);
+  const clipboard = useEditStore((state) => state.clipboard);
+  const copySettings = useEditStore((state) => state.copySettings);
+  const pasteSettings = useEditStore((state) => state.pasteSettings);
 
   const [nlPrompt, setNlPrompt] = useState('');
   const [nlError, setNlError] = useState<string | null>(null);
@@ -180,6 +183,18 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
         </button>
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
+        </button>
+        <button type="button" className={styles.textButton} onClick={copySettings} title="Copy settings (⌘⇧C)">
+          Copy settings
+        </button>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={pasteSettings}
+          disabled={!clipboard}
+          title="Paste settings (⌘⇧V)"
+        >
+          Paste settings
         </button>
       </section>
 

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { BasicPanel, DcpProfilePicker, TreatmentToggle } from '@/app/BasicPanel';
+import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
@@ -382,6 +383,13 @@ export function AppShell() {
               </CollapsibleSection>
             </PanelGroup>
 
+            {/* ── Calibration ── */}
+            <PanelGroup label="Calibration" defaultOpen={false}>
+              <CollapsibleSection id="calibration" label="Camera Calibration">
+                <BasicPanel renderer={renderer} include={['calibration']} />
+              </CollapsibleSection>
+            </PanelGroup>
+
             {/* ── AI & Masking ── */}
             <PanelGroup label="AI &amp; Masking" defaultOpen={false}>
               <CollapsibleSection id="masks" label="Masks &amp; AI">
@@ -428,7 +436,10 @@ export function AppShell() {
 
             {/* ── Info ── */}
             <PanelGroup label="Info" defaultOpen={false}>
-              <CollapsibleSection id="metadata" label="Metadata">
+              <CollapsibleSection id="snapshots" label="Snapshots" defaultOpen={false}>
+                <SnapshotsPanel />
+              </CollapsibleSection>
+              <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
                 <MetadataPanel />
               </CollapsibleSection>
               <CollapsibleSection id="history" label="History" defaultOpen={false}>
