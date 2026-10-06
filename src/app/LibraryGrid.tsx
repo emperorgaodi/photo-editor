@@ -160,7 +160,16 @@ function LibraryTile({
         title={`Open ${photo.name}`}
       >
         {url ? (
-          <img className={styles.libraryThumb} src={url} alt="" loading="lazy" />
+          <img
+            className={styles.libraryThumb}
+            src={url}
+            alt=""
+            loading="lazy"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              img.dataset.portrait = String(img.naturalHeight > img.naturalWidth);
+            }}
+          />
         ) : (
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}

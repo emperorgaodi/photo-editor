@@ -653,6 +653,11 @@
   object-fit: cover;
 }
 
+.libraryThumb[data-portrait='true'] {
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.15);
+}
+
 .libraryMeta {
   display: flex;
   flex-direction: column;
@@ -786,13 +791,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 22px;
-  min-width: 22px;
-  padding: 0 var(--s-1);
+  height: 20px;
+  min-width: 20px;
+  padding: 0 5px;
   border-radius: var(--radius);
-  border: 1px solid var(--c-border);
+  border: none;
   background: transparent;
-  color: var(--c-text-muted);
+  color: var(--c-text-faint);
   font-size: var(--fs-xs);
   cursor: pointer;
   transition: background 0.1s, color 0.1s;
@@ -801,13 +806,12 @@
 
 .filterChip:hover {
   background: var(--c-surface-raised);
-  color: var(--c-text);
+  color: var(--c-text-muted);
 }
 
 .filterChipOn {
-  background: var(--c-accent-dim);
+  background: var(--c-surface-raised);
   color: var(--c-accent);
-  border-color: var(--c-accent);
 }
 
 .folderSectionLabel {
