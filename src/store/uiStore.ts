@@ -16,9 +16,9 @@ export const LEFT_PANEL_MIN_WIDTH = 180;
 export const LEFT_PANEL_MAX_WIDTH = 360;
 export const LEFT_PANEL_DEFAULT_WIDTH = 220;
 
-export const RIGHT_PANEL_MIN_WIDTH = 240;
+export const RIGHT_PANEL_MIN_WIDTH = 280;
 export const RIGHT_PANEL_MAX_WIDTH = 520;
-export const RIGHT_PANEL_DEFAULT_WIDTH = 300;
+export const RIGHT_PANEL_DEFAULT_WIDTH = 320;
 
 export const FILMSTRIP_MIN_HEIGHT = 64;
 export const FILMSTRIP_MAX_HEIGHT = 200;

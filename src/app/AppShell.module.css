@@ -280,14 +280,13 @@
 }
 
 .collapsibleSection {
-  background: var(--c-surface);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--c-glass-shadow);
   overflow: hidden;
   flex-shrink: 0;
+  border-top: 1px solid var(--c-border);
+}
+
+.collapsibleSection:first-child {
+  border-top: none;
 }
 
 .collapsibleHeading {
@@ -300,9 +299,7 @@
   border: none;
   background: none;
   font-size: var(--fs-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
   color: var(--c-text-muted);
   cursor: pointer;
   text-align: left;
@@ -312,19 +309,20 @@
   color: var(--c-text);
 }
 
-.collapsibleHeading[aria-expanded='false'] {
-  margin-bottom: 0;
+.collapsibleLabel {
+  flex: 1;
 }
 
 .chevron {
   display: inline-block;
   transition: transform 0.15s ease;
-  font-size: var(--fs-base);
+  font-size: 14px;
   line-height: 1;
+  transform: rotate(-90deg);
 }
 
 .chevronOpen {
-  transform: rotate(90deg);
+  transform: rotate(0deg);
 }
 
 .panelNote {
@@ -876,6 +874,80 @@
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
   flex-shrink: 0;
+}
+
+/* Export dropdown menu */
+.exportDropdownMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 180px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.exportDropdownMenu button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 7px var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.exportDropdownMenu button:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+}
+
+.exportDropdownMenu button:disabled {
+  color: var(--c-text-faint);
+  cursor: default;
+}
+
+/* Floating copy/paste button in develop */
+.copyPasteFloat {
+  position: absolute;
+  bottom: var(--s-4);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--s-1);
+  background: var(--c-surface);
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--s-1);
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  backdrop-filter: blur(var(--c-glass-blur));
+  -webkit-backdrop-filter: blur(var(--c-glass-blur));
+  z-index: 10;
+  pointer-events: all;
+}
+
+.copyPasteBtn {
+  background: transparent;
+  border: none;
+  padding: 4px var(--s-2);
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+
+.copyPasteBtn:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.copyPasteBtn:disabled {
+  color: var(--c-text-faint);
+  cursor: default;
 }
 
 .collectionEmptyHint {

@@ -1,0 +1,170 @@
+
+> photo-editor@0.0.0 tauri:dev
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> photo-editor@0.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m549[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching C:\Users\aaron\IdeaProjects\photo-editor\src-tauri for changes...
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: p…                                                      [1m[91merror[0m: failed to run custom build command for `photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\target\debug\build\photo-editor-079f8e1a12c2051c\build-script-build` (exit code: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=TAURI_CONFIG
+  cargo:rustc-check-cfg=cfg(desktop)
+  cargo:rustc-cfg=desktop
+  cargo:rustc-check-cfg=cfg(mobile)
+  unable to parse JSON Tauri config file at C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\tauri.conf.json because trailing comma at line 24 column 3
+
+> photo-editor@0.0.0 tauri:dev
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> photo-editor@0.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m743[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching C:\Users\aaron\IdeaProjects\photo-editor\src-tauri for changes...
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: p…                                                      [1m[91merror[0m: failed to run custom build command for `photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\target\debug\build\photo-editor-079f8e1a12c2051c\build-script-build` (exit code: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=TAURI_CONFIG
+  cargo:rustc-check-cfg=cfg(desktop)
+  cargo:rustc-cfg=desktop
+  cargo:rustc-check-cfg=cfg(mobile)
+  unable to parse JSON Tauri config file at C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\tauri.conf.json because trailing comma at line 24 column 3
+
+> photo-editor@0.0.0 tauri:dev
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> photo-editor@0.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m553[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching C:\Users\aaron\IdeaProjects\photo-editor\src-tauri for changes...
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: photo-e…                                                            [1m[91merror[0m: failed to run custom build command for `photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\target\debug\build\photo-editor-079f8e1a12c2051c\build-script-build` (exit code: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=TAURI_CONFIG
+  cargo:rustc-check-cfg=cfg(desktop)
+  cargo:rustc-cfg=desktop
+  cargo:rustc-check-cfg=cfg(mobile)
+  unable to parse JSON Tauri config file at C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\tauri.conf.json because trailing comma at line 24 column 3
+
+> photo-editor@0.0.0 tauri:dev
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> photo-editor@0.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m533[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching C:\Users\aaron\IdeaProjects\photo-editor\src-tauri for changes...
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: photo-e…                                                            [1m[91merror[0m: failed to run custom build command for `photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\target\debug\build\photo-editor-079f8e1a12c2051c\build-script-build` (exit code: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=TAURI_CONFIG
+  cargo:rustc-check-cfg=cfg(desktop)
+  cargo:rustc-cfg=desktop
+  cargo:rustc-check-cfg=cfg(mobile)
+  unable to parse JSON Tauri config file at C:\Users\aaron\IdeaProjects\photo-editor\src-tauri\tauri.conf.json because trailing comma at line 24 column 3
+
+> photo-editor@0.0.0 tauri:dev
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> photo-editor@0.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m848[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching C:\Users\aaron\IdeaProjects\photo-editor\src-tauri for changes...
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: photo-e…[1m[96m    Building[0m [=======================> ] 352/354: photo-e…                                                            [1m[91merror[E0599][0m[1m[97m: no method named `path` found for mutable reference `&mut tauri::App` in the current scope[0m
+  [1m[96m--> [0msrc\lib.rs:13:39
+   [1m[96m|[0m
+[1m[96m13[0m [1m[96m|[0m             if let Ok(pictures) = app.path().picture_dir() {
+   [1m[96m|[0m                                       [1m[91m^^^^[0m [1m[91mmethod not found in `&mut tauri::App`[0m
+   [1m[96m|[0m
+   [1m[96m= [0m[1m[97mhelp[0m: items from traits can only be used if the trait is in scope
+[1m[96mhelp[0m: trait `Manager` which provides `path` is implemented but not in scope; perhaps you want to import it
+   [1m[96m|[0m
+[1m[96m 1[0m [92m+ use tauri::Manager;[0m
+   [1m[96m|[0m
+
+[1m[96m    Building[0m [=======================> ] 352/354: photo-e…                                                            [1m[91merror[E0599][0m[1m[97m: no method named `path` found for mutable reference `&mut tauri::App` in the current scope[0m
+  [1m[96m--> [0msrc\lib.rs:16:35
+   [1m[96m|[0m
+[1m[96m16[0m [1m[96m|[0m             if let Ok(home) = app.path().home_dir() {
+   [1m[96m|[0m                                   [1m[91m^^^^[0m [1m[91mmethod not found in `&mut tauri::App`[0m
+   [1m[96m|[0m
+   [1m[96m= [0m[1m[97mhelp[0m: items from traits can only be used if the trait is in scope
+[1m[96mhelp[0m: trait `Manager` which provides `path` is implemented but not in scope; perhaps you want to import it
+   [1m[96m|[0m
+[1m[96m 1[0m [92m+ use tauri::Manager;[0m
+   [1m[96m|[0m
+
+[1m[96m    Building[0m [=======================> ] 352/354: photo-e…                                                            [1m[91merror[E0599][0m[1m[97m: no method named `path` found for mutable reference `&mut tauri::App` in the current scope[0m
+  [1m[96m--> [0msrc\lib.rs:19:38
+   [1m[96m|[0m
+[1m[96m19[0m [1m[96m|[0m             if let Ok(desktop) = app.path().desktop_dir() {
+   [1m[96m|[0m                                      [1m[91m^^^^[0m [1m[91mmethod not found in `&mut tauri::App`[0m
+   [1m[96m|[0m
+   [1m[96m= [0m[1m[97mhelp[0m: items from traits can only be used if the trait is in scope
+[1m[96mhelp[0m: trait `Manager` which provides `path` is implemented but not in scope; perhaps you want to import it
+   [1m[96m|[0m
+[1m[96m 1[0m [92m+ use tauri::Manager;[0m
+   [1m[96m|[0m
+
+[1m[96m    Building[0m [=======================> ] 352/354: photo-e…                                                            [1m[97mFor more information about this error, try `rustc --explain E0599`.[0m
+[1m[96m    Building[0m [=======================> ] 352/354: photo-e…                                                            [1m[91merror[0m: could not compile `photo-editor` (lib) due to 3 previous errors
+[2m7:44:33 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc-tauri/target/release/build/photo-editor-f13c2fc382841a9e/out/tauri-codegen-assets/4ce298fb1ab2ea3b673f8d3e59a97cf12aa1b9d1451aed8dde4d79d91c6bc557.html[22m
+        Info File src-tauri\src\lib.rs changed. Rebuilding application...
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+[1m[92m   Compiling[0m photo-editor v0.1.0 (C:\Users\aaron\IdeaProjects\photo-editor\src-tauri)
+[1m[96m    Building[0m [=======================> ] 351/354: photo-e…[1m[96m    Building[0m [=======================> ] 352/354: photo-e…[1m[96m    Building[0m [=======================> ] 353/354: photo-e…                                                            [1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 59.62s
+[1m[92m     Running[0m `target\debug\photo-editor.exe`
+^C

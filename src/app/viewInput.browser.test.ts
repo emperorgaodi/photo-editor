@@ -31,6 +31,7 @@ function setup() {
     panBy: vi.fn(),
     pinch: vi.fn(),
     toggleFitOneToOne: vi.fn(),
+    fit: vi.fn(),
     onDragChange: vi.fn(),
   } satisfies ViewInputActions;
   const detach = attachViewInput(canvas, actions);

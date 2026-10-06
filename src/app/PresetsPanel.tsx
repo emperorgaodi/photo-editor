@@ -72,30 +72,32 @@ export function PresetsPanel() {
         aria-hidden="true"
         onChange={(event) => void handleImport(event)}
       />
-      <ul className={styles.list}>
-        {BUILT_IN_PRESETS.map((preset) => (
-          <li key={preset.id}>
-            <button type="button" className={styles.preset} onClick={() => apply(preset)}>
-              {preset.name}
-            </button>
-          </li>
-        ))}
-        {userPresets.map((preset) => (
-          <li key={preset.id} className={styles.userRow}>
-            <button type="button" className={styles.preset} onClick={() => apply(preset)}>
-              {preset.name}
-            </button>
-            <button
-              type="button"
-              className={styles.delete}
-              aria-label={`Delete ${preset.name}`}
-              onClick={() => deletePreset(preset.id)}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.listWrap}>
+        <ul className={styles.list}>
+          {BUILT_IN_PRESETS.map((preset) => (
+            <li key={preset.id}>
+              <button type="button" className={styles.preset} onClick={() => apply(preset)}>
+                {preset.name}
+              </button>
+            </li>
+          ))}
+          {userPresets.map((preset) => (
+            <li key={preset.id} className={styles.userRow}>
+              <button type="button" className={styles.preset} onClick={() => apply(preset)}>
+                {preset.name}
+              </button>
+              <button
+                type="button"
+                className={styles.delete}
+                aria-label={`Delete ${preset.name}`}
+                onClick={() => deletePreset(preset.id)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

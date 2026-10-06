@@ -34,8 +34,8 @@ export function CollapsibleSection({ id, label, children, defaultOpen = true }: 
         aria-expanded={open}
         onClick={toggle}
       >
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>›</span>
-        {label}
+        <span className={styles.collapsibleLabel}>{label}</span>
+        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>⌄</span>
       </button>
       {open && children}
     </div>

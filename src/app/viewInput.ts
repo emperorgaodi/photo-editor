@@ -12,6 +12,7 @@ export interface ViewInputActions {
   panBy: (delta: Point) => void;
   pinch: (step: PinchStep) => void;
   toggleFitOneToOne: (anchor?: Point) => void;
+  fit: () => void;
   /** Called when a drag starts (`true`) and when the last pointer lifts (`false`). */
   onDragChange: (isDragging: boolean) => void;
 }
@@ -95,12 +96,17 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
     actions.toggleFitOneToOne(hoverPoint ?? undefined);
   };
 
+  const handleDblClick = () => {
+    actions.fit();
+  };
+
   canvas.addEventListener('pointerdown', handlePointerDown);
   canvas.addEventListener('pointermove', handlePointerMove);
   canvas.addEventListener('pointerup', handlePointerEnd);
   canvas.addEventListener('pointercancel', handlePointerEnd);
   canvas.addEventListener('pointerleave', handlePointerLeave);
   canvas.addEventListener('wheel', handleWheel, { passive: false });
+  canvas.addEventListener('dblclick', handleDblClick);
   window.addEventListener('keydown', handleKeyDown);
 
   return () => {
@@ -110,6 +116,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
     canvas.removeEventListener('pointercancel', handlePointerEnd);
     canvas.removeEventListener('pointerleave', handlePointerLeave);
     canvas.removeEventListener('wheel', handleWheel);
+    canvas.removeEventListener('dblclick', handleDblClick);
     window.removeEventListener('keydown', handleKeyDown);
   };
 }

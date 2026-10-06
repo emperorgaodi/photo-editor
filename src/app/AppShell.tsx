@@ -20,7 +20,6 @@ import { fillRegion } from '@/app/contentAwareFill';
 import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
-import { LooksControl } from '@/app/LooksControl';
 import { ExportDialog, loadExportPrefs } from '@/app/ExportDialog';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
@@ -64,6 +63,71 @@ import { CommandPalette } from '@/app/CommandPalette';
 import { CullView } from '@/app/CullView';
 import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
 import { PanelGroup } from '@/app/PanelGroup';
+
+/** Small Export dropdown: quick re-export or open the full dialog. */
+function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousPrefs }: {
+  hasImage: boolean;
+  onOpenDialog: () => void;
+  onExportPrevious: () => void;
+  hasPreviousPrefs: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+  return (
+    <div ref={wrapRef} style={{ position: 'relative' }}>
+      <button
+        type="button"
+        className={styles.textButton}
+        disabled={!hasImage}
+        onClick={() => setOpen((v) => !v)}
+      >
+        Export ⌄
+      </button>
+      {open && (
+        <div className={styles.exportDropdownMenu}>
+          <button type="button" onClick={() => { setOpen(false); onOpenDialog(); }}>
+            Export…
+          </button>
+          <button
+            type="button"
+            disabled={!hasPreviousPrefs}
+            onClick={() => { setOpen(false); onExportPrevious(); }}
+            title="Export with previous settings (⌘⇧E)"
+          >
+            Export with previous
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Floating copy/paste button shown in the develop view. */
+function CopyPasteFloat() {
+  const clipboard = useEditStore((state) => state.clipboard);
+  const copySettings = useEditStore((state) => state.copySettings);
+  const pasteSettings = useEditStore((state) => state.pasteSettings);
+  const hasImage = useViewStore((state) => state.image !== null);
+  if (!hasImage) return null;
+  return (
+    <div className={styles.copyPasteFloat}>
+      <button type="button" className={styles.copyPasteBtn} onClick={copySettings} title="Copy settings (⌘⇧C)">
+        Copy
+      </button>
+      <button type="button" className={styles.copyPasteBtn} onClick={pasteSettings} disabled={!clipboard} title="Paste settings (⌘⇧V)">
+        Paste
+      </button>
+    </div>
+  );
+}
 
 export function AppShell() {
   const module = useUiStore((state) => state.module);
@@ -359,14 +423,12 @@ export function AppShell() {
           </button>
         )}
         {module === 'develop' && (
-          <button
-            type="button"
-            className={styles.textButton}
-            onClick={() => setIsExportOpen(true)}
-            disabled={!hasImage}
-          >
-            Export
-          </button>
+          <ExportDropdown
+            hasImage={hasImage}
+            onOpenDialog={() => setIsExportOpen(true)}
+            onExportPrevious={() => void exportWithPrevious()}
+            hasPreviousPrefs={!!loadExportPrefs()}
+          />
         )}
         </div>
       </header>
@@ -386,6 +448,7 @@ export function AppShell() {
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
             <PhotoOpener loader={photoLoader} />
+            <CopyPasteFloat />
             {isCropping && hasImage && <CropTool />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
               <MaskOverlay />
@@ -414,11 +477,11 @@ export function AppShell() {
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
 
-            {/* ── Tone ── */}
-            <PanelGroup label="Tone">
+            {/* ── Basic ── */}
+            <PanelGroup label="Basic">
               <CollapsibleSection id="basic" label="Light">
                 <TreatmentToggle />
-                <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'parametricCurve', 'presence']} />
+                <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'presence']} />
                 <DcpProfilePicker />
               </CollapsibleSection>
               <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
@@ -428,14 +491,11 @@ export function AppShell() {
 
             {/* ── Color ── */}
             <PanelGroup label="Color">
-              <CollapsibleSection id="looks" label="Color &amp; Looks">
-                <LooksControl />
-              </CollapsibleSection>
-              <CollapsibleSection id="hsl" label="HSL" defaultOpen={false}>
+              <CollapsibleSection id="hsl" label="HSL / Color">
                 <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
               </CollapsibleSection>
               <CollapsibleSection id="grading" label="Color Grading" defaultOpen={false}>
-                <BasicPanel renderer={renderer} include={['gradingModel', 'gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
+                <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
               </CollapsibleSection>
             </PanelGroup>
 

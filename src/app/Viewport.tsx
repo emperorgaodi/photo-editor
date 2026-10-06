@@ -160,6 +160,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       panBy: store.panBy,
       pinch: store.pinch,
       toggleFitOneToOne: store.toggleFitOneToOne,
+      fit: store.fit,
       onDragChange: setIsDragging,
     });
     onRendererChangeRef.current?.(renderer);
