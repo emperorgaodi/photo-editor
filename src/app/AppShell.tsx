@@ -75,6 +75,8 @@ export function AppShell() {
   const toggleTheme = useUiStore((state) => state.toggleTheme);
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
+  const softProofing = useUiStore((state) => state.softProofing);
+  const toggleSoftProofing = useUiStore((state) => state.toggleSoftProofing);
   // The source (uploaded) size; the displayed size is this run through geometry.
   const sourceSizeRef = useRef<Size | null>(null);
   const geometry = useEditStore((state) => state.geometry);
@@ -254,7 +256,9 @@ export function AppShell() {
         return;
       }
       // Bare keys, so ignore them while typing.
-      if (key === 'j') {
+      if (key === 's' && module === 'develop') {
+        if (hasImage) toggleSoftProofing();
+      } else if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
       } else if (key === '\\') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleBefore();
@@ -332,6 +336,19 @@ export function AppShell() {
         >
           {theme === 'dark' ? '☀' : '◑'}
         </button>
+        {module === 'develop' && (
+          <button
+            type="button"
+            className={styles.textButton}
+            aria-pressed={softProofing}
+            onClick={toggleSoftProofing}
+            disabled={!hasImage}
+            title="Toggle soft proofing gamut warning (S)"
+            style={softProofing ? { color: 'var(--c-accent)' } : undefined}
+          >
+            Soft Proof
+          </button>
+        )}
         <button
           type="button"
           className={styles.textButton}

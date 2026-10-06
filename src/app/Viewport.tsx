@@ -17,6 +17,7 @@ import { useLutStore } from '@/store/lutStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
 import { usePhotoStore } from '@/store/photoStore';
 import { useToolStore } from '@/store/toolStore';
+import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 
 export interface ViewportProps {
@@ -111,6 +112,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const before = state.isShowingBefore;
       renderer.render(state.view, background, {
         showClipping: state.isClippingShown,
+        gamutWarn: useUiStore.getState().softProofing,
         // Before/after: drop the adjustments (original) but keep the crop.
         edits: before ? undefined : editState.params,
         curve: before ? undefined : editState.curve,
@@ -149,6 +151,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     const unsubscribeView = useViewStore.subscribe(scheduleDraw);
     const unsubscribeEdit = useEditStore.subscribe(scheduleDraw);
     const unsubscribeLut = useLutStore.subscribe(scheduleDraw);
+    const unsubscribeUi = useUiStore.subscribe(scheduleDraw);
     const store = useViewStore.getState();
     const detachInput = attachViewInput(canvas, {
       zoomAt: store.zoomAt,
@@ -165,6 +168,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       unsubscribeView();
       unsubscribeEdit();
       unsubscribeLut();
+      unsubscribeUi();
       detachInput();
       resizeObserver.disconnect();
       onRendererChangeRef.current?.(null);

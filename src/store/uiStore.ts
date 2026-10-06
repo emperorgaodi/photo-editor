@@ -51,6 +51,9 @@ interface UiState {
   setLeftPanelWidth: (width: number) => void;
   setRightPanelWidth: (width: number) => void;
   setFilmstripHeight: (height: number) => void;
+  /** Soft proofing gamut warning (S key in Develop). Not persisted. */
+  softProofing: boolean;
+  toggleSoftProofing: () => void;
 }
 
 /** Clamps `value` into the inclusive range [`min`, `max`]. */
@@ -82,6 +85,8 @@ export const useUiStore = create<UiState>()(
         set({ rightPanelWidth: clamp(width, RIGHT_PANEL_MIN_WIDTH, RIGHT_PANEL_MAX_WIDTH) }),
       setFilmstripHeight: (height) =>
         set({ filmstripHeight: clamp(height, FILMSTRIP_MIN_HEIGHT, FILMSTRIP_MAX_HEIGHT) }),
+      softProofing: false,
+      toggleSoftProofing: () => set((s) => ({ softProofing: !s.softProofing })),
     }),
     {
       name: 'photo-editor.ui',

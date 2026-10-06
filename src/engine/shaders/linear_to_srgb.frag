@@ -15,12 +15,16 @@ uniform float u_ditherAmount;
 uniform vec3 u_background;
 // When true, paint blown highlights red and crushed shadows blue (clipping preview).
 uniform bool u_showClipping;
+// When true, paint out-of-sRGB-gamut pixels with a warning overlay (soft proofing).
+uniform bool u_gamutWarn;
 in vec2 v_uv;
 out vec4 outColor;
 
 // Solid markers for clipped channels; a deliberate override, never dithered.
 const vec3 CLIP_HIGHLIGHT = vec3(1.0, 0.0, 0.0);
 const vec3 CLIP_SHADOW = vec3(0.0, 0.0, 1.0);
+// Gamut warning: out-of-gamut pixels shown in vivid yellow-green.
+const vec3 GAMUT_WARN = vec3(0.0, 1.0, 0.5);
 
 vec3 encodeSrgb(vec3 linear) {
   vec3 c = max(linear, 0.0);
@@ -54,6 +58,12 @@ void main() {
   if (u_showClipping) {
     if (any(greaterThanEqual(color.rgb, vec3(1.0)))) encoded = CLIP_HIGHLIGHT;
     else if (any(lessThanEqual(color.rgb, vec3(0.0)))) encoded = CLIP_SHADOW;
+  }
+  // Soft proofing gamut warning: flag any pixel outside the sRGB [0,1] range.
+  if (u_gamutWarn && !u_showClipping) {
+    if (any(greaterThan(color.rgb, vec3(1.0))) || any(lessThan(color.rgb, vec3(0.0)))) {
+      encoded = GAMUT_WARN;
+    }
   }
   outColor = vec4(encoded, color.a);
 }

@@ -45,6 +45,8 @@ const HISTOGRAM_MAX_EDGE = 256;
 export interface RenderOptions {
   /** Paint blown highlights red and crushed shadows blue. */
   showClipping?: boolean;
+  /** Soft proofing: highlight out-of-sRGB-gamut pixels in yellow-green. */
+  gamutWarn?: boolean;
   /** Adjustments to apply. Omitted or default values render the untouched photo. */
   edits?: EditParams;
   /** Tone curve (master + per-channel). Omitted or all-identity skips the curve pass. */
@@ -790,6 +792,7 @@ export class Renderer {
           u_uvTransform: uvTransform(view, viewport, output),
           u_background: background,
           u_showClipping: options.showClipping ?? false,
+          u_gamutWarn: options.gamutWarn ?? false,
         });
       } finally {
         deleteRenderTarget(gl, edited);
@@ -836,6 +839,7 @@ export class Renderer {
             // Set every frame; uniforms persist per program (Pass), so leaving it
             // unset would let a previous clipping frame leak into later renders.
             u_showClipping: options.showClipping ?? false,
+            u_gamutWarn: options.gamutWarn ?? false,
           },
         },
       ],
