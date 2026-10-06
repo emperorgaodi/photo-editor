@@ -25,6 +25,8 @@ import {
   type LibrarySort,
 } from '@/store/libraryStore';
 import { useBatchExportStore } from '@/store/batchExportStore';
+import { CollectionsPanel } from '@/app/CollectionsPanel';
+import { useCollectionsStore } from '@/store/collectionsStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -336,10 +338,18 @@ export function LibraryGrid({ loader }: Props) {
     }
   };
 
+  const activeCollectionId = useCollectionsStore((state) => state.activeCollectionId);
+  const activeCollection = useCollectionsStore((state) =>
+    state.collections.find((c) => c.id === state.activeCollectionId),
+  );
+
   const allShown = visiblePhotos(photos, filter, sort);
-  const shown = searchText
-    ? allShown.filter((p) => p.name.toLowerCase().includes(searchText.toLowerCase()))
+  const collectionFiltered = activeCollectionId && activeCollection
+    ? allShown.filter((p) => activeCollection.photoIds.includes(p.id))
     : allShown;
+  const shown = searchText
+    ? collectionFiltered.filter((p) => p.name.toLowerCase().includes(searchText.toLowerCase()))
+    : collectionFiltered;
 
   // Derive unique folder prefixes from any photo names that include a '/'.
   const folders = useMemo(() => {
@@ -440,6 +450,8 @@ export function LibraryGrid({ loader }: Props) {
           >
             📁 All Photos
           </button>
+          <div className={styles.folderSectionLabel}>Collections</div>
+          <CollectionsPanel />
         </nav>
         <div className={styles.gridViewport}>
           <p className={styles.centerHint}>No photos yet — import some to get started.</p>
@@ -611,6 +623,28 @@ export function LibraryGrid({ loader }: Props) {
               Export…
             </button>
           )}
+        {selectedIds.size > 0 && (
+          <button
+            type="button"
+            className={styles.geoButton}
+            onClick={() => {
+              const colls = useCollectionsStore.getState().collections;
+              if (colls.length === 0) {
+                window.alert('Create a collection first.');
+                return;
+              }
+              const names = colls.map((c, i) => `${i + 1}. ${c.name}`).join('\n');
+              const input = window.prompt(`Add ${selectedIds.size} photo(s) to collection:\n${names}\n\nEnter number:`);
+              const idx = Number(input?.trim()) - 1;
+              const col = colls[idx];
+              if (!col) return;
+              for (const id of selectedIds) useCollectionsStore.getState().addPhoto(col.id, id);
+            }}
+            title="Add selected photos to a collection"
+          >
+            + Collection
+          </button>
+        )}
         </div>
       )}
 
@@ -651,6 +685,8 @@ export function LibraryGrid({ loader }: Props) {
               </button>
             );
           })}
+          <div className={styles.folderSectionLabel}>Collections</div>
+          <CollectionsPanel />
         </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
         {displayedPhotos.length === 0 ? (

@@ -795,6 +795,89 @@
   border-color: var(--c-accent);
 }
 
+.folderSectionLabel {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  padding: var(--s-2) var(--s-2) var(--s-1);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.collectionsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--s-1) 0;
+}
+
+.collectionsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.collectionItem {
+  display: flex;
+  align-items: center;
+}
+
+.collectionItem:hover .snapshotAction {
+  opacity: 1;
+}
+
+.collectionName {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+  padding: 4px var(--s-2);
+  border-radius: var(--radius);
+  gap: var(--s-1);
+  overflow: hidden;
+}
+
+.collectionName:hover {
+  background: var(--c-surface-raised);
+}
+
+.collectionNameActive {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+}
+
+.collectionCount {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  flex-shrink: 0;
+}
+
+.collectionAddBtn {
+  background: transparent;
+  border: none;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  padding: 4px var(--s-2);
+  text-align: left;
+  width: 100%;
+  border-radius: var(--radius);
+}
+
+.collectionAddBtn:hover {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
 .snapshotsPanel {
   display: flex;
   flex-direction: column;
