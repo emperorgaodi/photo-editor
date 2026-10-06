@@ -21,16 +21,6 @@
         "fullscreen": false
       }
     ],
-    "fileAssociations": [
-      { "ext": ["cr3", "cr2"], "name": "Canon RAW" },
-      { "ext": ["nef", "nrw"], "name": "Nikon RAW" },
-      { "ext": ["arw", "srf", "sr2"], "name": "Sony RAW" },
-      { "ext": ["dng"], "name": "DNG" },
-      { "ext": ["raf"], "name": "Fujifilm RAW" },
-      { "ext": ["rw2"], "name": "Panasonic RAW" },
-      { "ext": ["orf"], "name": "Olympus RAW" },
-      { "ext": ["pef"], "name": "Pentax RAW" }
-    ]
   },
   "bundle": {
     "active": true,
@@ -41,6 +31,16 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      { "ext": ["cr3", "cr2"], "name": "Canon RAW" },
+      { "ext": ["nef", "nrw"], "name": "Nikon RAW" },
+      { "ext": ["arw", "srf", "sr2"], "name": "Sony RAW" },
+      { "ext": ["dng"], "name": "DNG" },
+      { "ext": ["raf"], "name": "Fujifilm RAW" },
+      { "ext": ["rw2"], "name": "Panasonic RAW" },
+      { "ext": ["orf"], "name": "Olympus RAW" },
+      { "ext": ["pef"], "name": "Pentax RAW" }
     ]
   }
 }
