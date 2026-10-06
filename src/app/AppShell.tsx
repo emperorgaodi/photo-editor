@@ -305,13 +305,7 @@ export function AppShell() {
       {!isCompact && !showLeftPanel && <ResizeHandle side="left" />}
       {showLeftPanel && (
         <>
-          <aside className={styles.leftPanel} aria-label="Navigator and presets">
-            <section className={styles.panelSection} aria-labelledby="navigator-heading">
-              <h2 id="navigator-heading" className={styles.panelHeading}>
-                Navigator
-              </h2>
-              <p className={styles.panelNote}>Zoom preview arrives with the viewport in M1.</p>
-            </section>
+          <aside className={styles.leftPanel} aria-label="Presets">
             <PresetsPanel />
           </aside>
           {!isCompact && <ResizeHandle side="left" />}
