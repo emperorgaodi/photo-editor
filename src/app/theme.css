@@ -1,31 +1,72 @@
 /**
  * Global theme tokens and resets.
  *
- * The editor is dark-only by design (v1): a neutral surround is a prerequisite
- * for judging colour and tone, so we do not offer a light theme.
+ * Dark (default) uses liquid-glass morphism: blurred translucent surfaces over
+ * the dark canvas. Light theme flips to a clean near-white palette.
  */
 
-:root {
-  /* Surfaces, darkest to lightest */
-  --c-canvas: #0d0d0d;
-  --c-bg: #141414;
-  --c-surface: #1c1c1c;
-  --c-surface-raised: #242424;
-  --c-border: #2e2e2e;
-  --c-border-strong: #3d3d3d;
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Canvas / background */
+  --c-canvas: #080808;
+  --c-bg: #0e0e0e;
+
+  /* Glass surfaces — translucent with blur */
+  --c-surface: rgba(22, 22, 26, 0.72);
+  --c-surface-raised: rgba(34, 34, 40, 0.80);
+  --c-glass-blur: 18px;
+  --c-glass-border: rgba(255, 255, 255, 0.07);
+  --c-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255,255,255,0.04) inset;
+
+  /* Borders */
+  --c-border: rgba(255, 255, 255, 0.08);
+  --c-border-strong: rgba(255, 255, 255, 0.14);
 
   /* Text */
-  --c-text: #e8e8e8;
-  --c-text-muted: #9a9a9a;
-  --c-text-faint: #6b6b6b;
+  --c-text: #ececec;
+  --c-text-muted: #888;
+  --c-text-faint: #555;
 
-  /* Accent — used sparingly: active tool, focus ring, slider fill */
-  --c-accent: #4a9eff;
-  --c-accent-dim: #2f6fbd;
+  /* Accent */
+  --c-accent: #5ba4ff;
+  --c-accent-dim: rgba(91, 164, 255, 0.25);
   --c-danger: #ff5c5c;
   --c-success: #4ec77f;
 
-  /* Spacing scale */
+  /* Topbar backdrop */
+  --c-topbar-bg: rgba(10, 10, 12, 0.85);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --c-canvas: #e4e4e6;
+  --c-bg: #ededef;
+  --c-surface: rgba(255, 255, 255, 0.68);
+  --c-surface-raised: rgba(248, 248, 250, 0.82);
+  --c-glass-blur: 16px;
+  --c-glass-border: rgba(0, 0, 0, 0.06);
+  --c-glass-shadow: 0 4px 20px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255,255,255,0.9) inset;
+
+  --c-border: rgba(0, 0, 0, 0.08);
+  --c-border-strong: rgba(0, 0, 0, 0.15);
+
+  --c-text: #1a1a1a;
+  --c-text-muted: #666;
+  --c-text-faint: #aaa;
+
+  --c-accent: #1a6fe8;
+  --c-accent-dim: rgba(26, 111, 232, 0.15);
+  --c-danger: #d93025;
+  --c-success: #2e7d32;
+
+  --c-topbar-bg: rgba(237, 237, 239, 0.88);
+}
+
+/* ── Spacing / typography / layout tokens (theme-independent) ───────────── */
+:root {
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -33,31 +74,26 @@
   --s-5: 24px;
   --s-6: 32px;
 
-  --radius: 4px;
-  --radius-lg: 8px;
+  --radius: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   --font-ui:
-    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji';
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   --fs-sm: 11px;
   --fs-base: 12px;
   --fs-lg: 14px;
 
-  /* Layout */
   --topbar-h: 44px;
   --filmstrip-h: 96px;
   --left-panel-w: 220px;
-
-  color-scheme: dark;
 }
 
-/* Touch devices need 44px hit targets, so the bars that hold them grow. */
 @media (pointer: coarse) {
-  :root {
-    --topbar-h: 52px;
-  }
+  :root { --topbar-h: 52px; }
 }
 
 *,
@@ -70,7 +106,7 @@ html,
 body {
   height: 100%;
   margin: 0;
-  overflow: hidden; /* the app manages its own scroll regions */
+  overflow: hidden;
 }
 
 body {
@@ -85,6 +121,14 @@ body {
 
 #root {
   height: 100%;
+}
+
+/* ── Invisible scrollbars ────────────────────────────────────────────────── */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
 }
 
 button {
@@ -106,7 +150,6 @@ button:disabled {
   border-radius: 2px;
 }
 
-/* Visible only to assistive tech. */
 .sr-only {
   position: absolute;
   width: 1px;

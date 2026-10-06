@@ -30,9 +30,12 @@ export const COMPACT_BREAKPOINT_PX = 900;
 /** Right-panel layout style. 'classic' = collapsible sections, 'modern' = single scrollable accordion. */
 export type LayoutStyle = 'classic' | 'modern';
 
+export type AppTheme = 'dark' | 'light';
+
 interface UiState {
   module: AppModule;
   layoutStyle: LayoutStyle;
+  theme: AppTheme;
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
   isFilmstripOpen: boolean;
@@ -41,6 +44,7 @@ interface UiState {
   filmstripHeight: number;
   setModule: (module: AppModule) => void;
   setLayoutStyle: (style: LayoutStyle) => void;
+  toggleTheme: () => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
   toggleFilmstrip: () => void;
@@ -59,6 +63,7 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       module: 'develop',
       layoutStyle: 'classic',
+      theme: 'dark',
       isLeftPanelOpen: true,
       isRightPanelOpen: true,
       isFilmstripOpen: true,
@@ -67,6 +72,7 @@ export const useUiStore = create<UiState>()(
       filmstripHeight: FILMSTRIP_DEFAULT_HEIGHT,
       setModule: (module) => set({ module }),
       setLayoutStyle: (layoutStyle) => set({ layoutStyle }),
+      toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       toggleLeftPanel: () => set((s) => ({ isLeftPanelOpen: !s.isLeftPanelOpen })),
       toggleRightPanel: () => set((s) => ({ isRightPanelOpen: !s.isRightPanelOpen })),
       toggleFilmstrip: () => set((s) => ({ isFilmstripOpen: !s.isFilmstripOpen })),

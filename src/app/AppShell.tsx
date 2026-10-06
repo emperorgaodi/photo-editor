@@ -61,6 +61,8 @@ export function AppShell() {
   const rightPanelWidth = useUiStore((state) => state.rightPanelWidth);
   const layoutStyle = useUiStore((state) => state.layoutStyle);
   const setLayoutStyle = useUiStore((state) => state.setLayoutStyle);
+  const theme = useUiStore((state) => state.theme);
+  const toggleTheme = useUiStore((state) => state.toggleTheme);
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
   // The source (uploaded) size; the displayed size is this run through geometry.
@@ -267,7 +269,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={styles.shell} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
+    <div className={styles.shell} data-theme={theme} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
         <span className={styles.brand}>photo-editor</span>
@@ -288,6 +290,15 @@ export function AppShell() {
         <VersionsPopover />
         <SyncPanel />
         <JobsPill />
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        >
+          {theme === 'dark' ? '☀' : '◑'}
+        </button>
         <button
           type="button"
           className={styles.textButton}

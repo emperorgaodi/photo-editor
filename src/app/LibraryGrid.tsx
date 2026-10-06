@@ -17,7 +17,6 @@ import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import { groupDuplicates } from '@/library/imageAnalysis';
 import {
-  DEFAULT_BLUR_THRESHOLD,
   DUPLICATE_MAX_DISTANCE,
   PHOTO_LABELS,
   useLibraryStore,
@@ -27,7 +26,6 @@ import {
 } from '@/store/libraryStore';
 import { useBatchExportStore } from '@/store/batchExportStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
-import { useTrainingStore } from '@/store/trainingStore';
 import { useUiStore } from '@/store/uiStore';
 
 interface Props {
@@ -286,15 +284,10 @@ export function LibraryGrid({ loader }: Props) {
   const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
   const applyCull = useLibraryStore((state) => state.applyCull);
-  const analyzeFaces = useLibraryStore((state) => state.analyzeFaces);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
   const cancelExport = useBatchExportStore((state) => state.cancel);
-  const editTraining = useTrainingStore((state) => state.editTraining);
-  const cullTraining = useTrainingStore((state) => state.cullTraining);
-  const setEditTraining = useTrainingStore((state) => state.setEditTraining);
-  const setCullTraining = useTrainingStore((state) => state.setCullTraining);
 
   useEffect(() => {
     void refresh();
@@ -343,8 +336,8 @@ export function LibraryGrid({ loader }: Props) {
 
   // Stack near-duplicates: badge the lead tile with count; non-leads hidden when collapsed.
   const stacks = useMemo(() => {
-    const groups = groupDuplicates(shown, DUPLICATE_MAX_DISTANCE);
-    const order = new Map(shown.map((p, i) => [p.id, i]));
+    const groups = groupDuplicates(folderFiltered, DUPLICATE_MAX_DISTANCE);
+    const order = new Map(folderFiltered.map((p, i) => [p.id, i]));
     const byLead = new Map<string, string[]>();
     for (const group of groups) {
       const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
@@ -355,7 +348,7 @@ export function LibraryGrid({ loader }: Props) {
 
   // Photos to actually display: collapse stacks by hiding non-lead members.
   const displayedPhotos = useMemo(() => {
-    if (stacks.size === 0) return shown;
+    if (stacks.size === 0) return folderFiltered;
     const hidden = new Set<string>();
     for (const [lead, members] of stacks) {
       if (!expandedStacks.has(lead)) {
@@ -364,10 +357,25 @@ export function LibraryGrid({ loader }: Props) {
         }
       }
     }
-    return hidden.size === 0 ? shown : shown.filter((p) => !hidden.has(p.id));
+    return hidden.size === 0 ? folderFiltered : folderFiltered.filter((p) => !hidden.has(p.id));
   }, [shown, stacks, expandedStacks]);
 
   const [tileWidth, setTileWidth] = useState<number>(220);
+  const [isBarExpanded, setIsBarExpanded] = useState(false);
+  // Derive unique folder prefixes from any photo names that include a '/'.
+  const folders = useMemo(() => {
+    const seen = new Set<string>();
+    for (const p of photos) {
+      const slash = p.name.lastIndexOf('/');
+      if (slash > 0) seen.add(p.name.slice(0, slash));
+    }
+    return Array.from(seen).sort();
+  }, [photos]);
+  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const folderFiltered = useMemo(() => {
+    if (!activeFolder) return shown;
+    return shown.filter((p) => p.name.startsWith(activeFolder + '/') || p.name === activeFolder);
+  }, [shown, activeFolder]);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
   const columnWidth =
     metrics.width > 0
@@ -408,166 +416,168 @@ export function LibraryGrid({ loader }: Props) {
 
   return (
     <div className={styles.libraryPane}>
+      {/* ── Minimal toolbar: Import + count always visible; rest collapsed ── */}
       <div className={styles.libraryBar}>
         <ImportButtons />
-        <label className={styles.barControl}>
-          Sort
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as LibrarySort)}
-            className={styles.barSelect}
-          >
-            <option value="newest">Newest</option>
-            <option value="name">Name</option>
-            <option value="rating">Rating</option>
-          </select>
-        </label>
-        <label className={styles.barControl}>
-          Min rating
-          <select
-            value={filter.minRating}
-            onChange={(event) => setFilter({ minRating: Number(event.target.value) })}
-            className={styles.barSelect}
-          >
-            <option value={0}>All</option>
-            <option value={1}>★ 1+</option>
-            <option value={2}>★ 2+</option>
-            <option value={3}>★ 3+</option>
-            <option value={4}>★ 4+</option>
-            <option value={5}>★ 5</option>
-          </select>
-        </label>
-        <label className={styles.barControl}>
-          Flag
-          <select
-            value={filter.flag}
-            onChange={(event) =>
-              setFilter({ flag: event.target.value as 'all' | 'pick' | 'reject' })
-            }
-            className={styles.barSelect}
-          >
-            <option value="all">All</option>
-            <option value="pick">Picks</option>
-            <option value="reject">Rejects</option>
-          </select>
-        </label>
-        <label className={styles.barControl}>
-          Label
-          <select
-            value={filter.label}
-            onChange={(event) => setFilter({ label: event.target.value })}
-            className={styles.barSelect}
-          >
-            <option value="all">All</option>
-            <option value="none">None</option>
-            {PHOTO_LABELS.map((label) => (
-              <option key={label.name} value={label.name}>
-                {label.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.barControl}>
-          <input
-            type="checkbox"
-            checked={filter.hideBlurry ?? false}
-            onChange={(event) => setFilter({ hideBlurry: event.target.checked })}
-          />
-          Hide blurry
-        </label>
-        {filter.hideBlurry && (
+        <span className={styles.barControl} style={{ flex: 1 }}>
+          {displayedPhotos.length} photo{displayedPhotos.length === 1 ? '' : 's'}
+          {activeFolder && <> · <span style={{ opacity: 0.6 }}>{activeFolder}</span></>}
+        </span>
+        {progress && (
+          <span className={styles.barControl} role="status">
+            {progress.done}/{progress.total}
+          </span>
+        )}
+        <button
+          type="button"
+          className={styles.geoButton}
+          onClick={() => setIsBarExpanded((v) => !v)}
+          aria-expanded={isBarExpanded}
+          aria-label={isBarExpanded ? 'Collapse filters' : 'Expand filters'}
+        >
+          {isBarExpanded ? '▴ Less' : '⋯ More'}
+        </button>
+      </div>
+
+      {/* ── Expanded controls (hidden by default) ── */}
+      {isBarExpanded && (
+        <div className={styles.libraryBarExpanded}>
           <label className={styles.barControl}>
-            Threshold
+            Sort
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as LibrarySort)}
+              className={styles.barSelect}
+            >
+              <option value="newest">Newest</option>
+              <option value="name">Name</option>
+              <option value="rating">Rating</option>
+            </select>
+          </label>
+          <label className={styles.barControl}>
+            Rating
+            <select
+              value={filter.minRating}
+              onChange={(event) => setFilter({ minRating: Number(event.target.value) })}
+              className={styles.barSelect}
+            >
+              <option value={0}>All</option>
+              <option value={1}>★+</option>
+              <option value={2}>★★+</option>
+              <option value={3}>★★★+</option>
+            </select>
+          </label>
+          <label className={styles.barControl}>
+            Flag
+            <select
+              value={filter.flag}
+              onChange={(event) =>
+                setFilter({ flag: event.target.value as 'all' | 'pick' | 'reject' })
+              }
+              className={styles.barSelect}
+            >
+              <option value="all">All</option>
+              <option value="pick">Picks</option>
+              <option value="reject">Rejects</option>
+            </select>
+          </label>
+          <label className={styles.barControl}>
+            Label
+            <select
+              value={filter.label}
+              onChange={(event) => setFilter({ label: event.target.value })}
+              className={styles.barSelect}
+            >
+              <option value="all">All</option>
+              <option value="none">None</option>
+              {PHOTO_LABELS.map((label) => (
+                <option key={label.name} value={label.name}>{label.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.barControl}>
+            <input
+              type="checkbox"
+              checked={filter.hideBlurry ?? false}
+              onChange={(event) => setFilter({ hideBlurry: event.target.checked })}
+            />
+            Hide blurry
+          </label>
+          <label className={styles.barControl}>
+            Spray
+            <select
+              value={spray}
+              onChange={(event) => setSpray(event.target.value)}
+              className={styles.barSelect}
+            >
+              <option value="off">Off</option>
+              <option value="pick">Pick</option>
+              <option value="reject">Reject</option>
+              <option value="1">★1</option>
+              <option value="2">★2</option>
+              <option value="3">★3</option>
+              <option value="4">★4</option>
+              <option value="5">★5</option>
+            </select>
+          </label>
+          <label className={styles.barControl}>
+            Size
             <input
               type="range"
               min={0}
-              max={100}
-              value={filter.blurThreshold ?? DEFAULT_BLUR_THRESHOLD}
-              onChange={(event) => setFilter({ blurThreshold: Number(event.target.value) })}
-              style={{ width: 80 }}
+              max={TILE_WIDTHS.length - 1}
+              step={1}
+              value={Math.max(0, TILE_WIDTHS.indexOf(tileWidth as (typeof TILE_WIDTHS)[number]))}
+              onChange={(event) => setTileWidth(TILE_WIDTHS[Number(event.target.value)] ?? 220)}
+              aria-label="Thumbnail size"
+              style={{ width: 60 }}
             />
-            {filter.blurThreshold ?? DEFAULT_BLUR_THRESHOLD}
           </label>
-        )}
-        <button type="button" className={styles.geoButton} onClick={() => void analyzeFaces()}>
-          Analyse faces
-        </button>
-        <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
-          Auto-cull
-        </button>
-        <label className={styles.barControl}>
-          <input
-            type="checkbox"
-            checked={editTraining}
-            onChange={(event) => setEditTraining(event.target.checked)}
-          />
-          Train edits
-        </label>
-        <label className={styles.barControl}>
-          <input
-            type="checkbox"
-            checked={cullTraining}
-            onChange={(event) => setCullTraining(event.target.checked)}
-          />
-          Train cull
-        </label>
-        <label className={styles.barControl}>
-          Spray
-          <select
-            value={spray}
-            onChange={(event) => setSpray(event.target.value)}
-            className={styles.barSelect}
-            title="Click tiles to apply this"
-          >
-            <option value="off">Off (open)</option>
-            <option value="pick">Pick</option>
-            <option value="reject">Reject</option>
-            <option value="1">★ 1</option>
-            <option value="2">★ 2</option>
-            <option value="3">★ 3</option>
-            <option value="4">★ 4</option>
-            <option value="5">★ 5</option>
-          </select>
-        </label>
-        <label className={styles.barControl}>
-          Size
-          <input
-            type="range"
-            min={0}
-            max={TILE_WIDTHS.length - 1}
-            step={1}
-            value={Math.max(0, TILE_WIDTHS.indexOf(tileWidth as (typeof TILE_WIDTHS)[number]))}
-            onChange={(event) => setTileWidth(TILE_WIDTHS[Number(event.target.value)] ?? 220)}
-            aria-label="Thumbnail size"
-          />
-        </label>
-        {progress && (
-          <span className={styles.panelNote} role="status">
-            Importing… {progress.done} / {progress.total}
-          </span>
-        )}
-        {exportProgress ? (
-          <span className={styles.importButtons}>
-            <span className={styles.panelNote} role="status">
-              Exporting… {exportProgress.done} / {exportProgress.total}
-            </span>
-            <button type="button" className={styles.geoButton} onClick={cancelExport}>
-              Cancel
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            className={styles.geoButton}
-            disabled={displayedPhotos.length === 0}
-            onClick={() => runExport(displayedPhotos.map((p) => p.id))}
-          >
-            Export {displayedPhotos.length}…
+          <button type="button" className={styles.geoButton} onClick={handleAutoCull}>
+            Auto-cull
           </button>
-        )}
-      </div>
+          {exportProgress ? (
+            <button type="button" className={styles.geoButton} onClick={cancelExport}>
+              Cancel export
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.geoButton}
+              disabled={displayedPhotos.length === 0}
+              onClick={() => runExport(displayedPhotos.map((p) => p.id))}
+            >
+              Export…
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className={styles.gridViewport} ref={viewportRef}>
+      {/* ── Folder sidebar + grid ── */}
+      <div className={styles.libraryBody}>
+        {folders.length > 0 && (
+          <nav className={styles.folderTree} aria-label="Folders">
+            <button
+              type="button"
+              className={`${styles.folderItem} ${activeFolder === null ? styles.folderItemActive : ''}`}
+              onClick={() => setActiveFolder(null)}
+            >
+              📁 All Photos
+            </button>
+            {folders.map((folder) => (
+              <button
+                key={folder}
+                type="button"
+                className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
+                onClick={() => setActiveFolder(folder)}
+                title={folder}
+              >
+                📂 {folder.split('/').pop()}
+              </button>
+            ))}
+          </nav>
+        )}
+        <div className={styles.gridViewport} ref={viewportRef}>
         {displayedPhotos.length === 0 ? (
           <p className={styles.centerHint}>No photos match the filter.</p>
         ) : (
@@ -603,6 +613,7 @@ export function LibraryGrid({ loader }: Props) {
             </ul>
           </div>
         )}
+        </div>
       </div>
 
       {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
