@@ -32,6 +32,7 @@ import {
   type RetouchPoint,
   type RetouchSpot,
 } from '@/edits/retouch';
+import { makeRedEyeSpot, type RedEyeSpot } from '@/edits/redEye';
 import type { RasterPatch } from '@/edits/patch';
 import { clampToRange, createDefaultEdits, EDIT_RANGES } from '@/edits/ranges';
 import type { EditKey, EditParams } from '@/edits/types';
@@ -41,7 +42,7 @@ const INITIAL_PARAMS = createDefaultEdits(false);
 /** The mutable edit fields carried by a snapshot, for undo/redo/jump to restore. */
 function snapshotState(
   snapshot: EditSnapshot,
-): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals' | 'retouch' | 'patches'> {
+): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals' | 'retouch' | 'patches' | 'redEye'> {
   return {
     params: snapshot.params,
     geometry: snapshot.geometry,
@@ -49,6 +50,7 @@ function snapshotState(
     locals: snapshot.locals,
     retouch: snapshot.retouch,
     patches: snapshot.patches,
+    redEye: snapshot.redEye,
   };
 }
 
@@ -72,6 +74,8 @@ interface EditState {
   locals: LocalAdjustment[];
   /** Retouch spots (heal/clone), applied to the linear source before every pass. */
   retouch: RetouchSpot[];
+  /** Red-eye correction spots. */
+  redEye: RedEyeSpot[];
   /** Raster patches (content-aware fill), baked onto the source before rendering. */
   patches: RasterPatch[];
   /** Undo/redo stack. Grows on `commit`, not on every live change. */
@@ -106,6 +110,12 @@ interface EditState {
   updateRetouch: (id: string, patch: Partial<Omit<RetouchSpot, 'id'>>) => void;
   /** Removes a retouch spot by id, as one undo step. */
   removeRetouch: (id: string) => void;
+  /** Adds a red-eye correction spot, as one undo step. */
+  addRedEye: (x: number, y: number, radius: number) => void;
+  /** Patches a red-eye spot's fields. Live; commit on release. */
+  updateRedEye: (id: string, patch: Partial<Omit<RedEyeSpot, 'id'>>) => void;
+  /** Removes a red-eye spot by id, as one undo step. */
+  removeRedEye: (id: string) => void;
   /** Adds a content-aware-fill patch, as one undo step. */
   addPatch: (patch: RasterPatch) => void;
   /** Removes every fill patch, as one undo step. */
@@ -150,6 +160,7 @@ const INITIAL_SNAPSHOT: EditSnapshot = {
   curve: defaultChannelCurves(),
   locals: [],
   retouch: [],
+  redEye: [],
   patches: [],
 };
 
@@ -160,6 +171,7 @@ export const useEditStore = create<EditState>()((set) => ({
   curve: defaultChannelCurves(),
   locals: [],
   retouch: [],
+  redEye: [],
   patches: [],
   history: createHistory(INITIAL_SNAPSHOT),
   setParam: (key, value) =>
@@ -266,6 +278,26 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
+  addRedEye: (x, y, radius) =>
+    set((state) => {
+      const redEye = [...state.redEye, makeRedEyeSpot(x, y, radius)];
+      return {
+        redEye,
+        history: pushHistory(state.history, { ...snapshotState(state), redEye }, 'Red eye', null, Date.now()),
+      };
+    }),
+  updateRedEye: (id, patch) =>
+    set((state) => ({
+      redEye: state.redEye.map((spot) => (spot.id === id ? { ...spot, ...patch } : spot)),
+    })),
+  removeRedEye: (id) =>
+    set((state) => {
+      const redEye = state.redEye.filter((spot) => spot.id !== id);
+      return {
+        redEye,
+        history: pushHistory(state.history, { ...snapshotState(state), redEye }, 'Delete red eye', null, Date.now()),
+      };
+    }),
   addPatch: (patch) =>
     set((state) => {
       const patches = [...state.patches, patch];
@@ -303,6 +335,7 @@ export const useEditStore = create<EditState>()((set) => ({
       curve: defaultChannelCurves(),
       locals: [],
       retouch: [],
+      redEye: [],
       patches: [],
     }),
   resetAll: () =>
@@ -313,6 +346,7 @@ export const useEditStore = create<EditState>()((set) => ({
         curve: defaultChannelCurves(),
         locals: [],
         retouch: [],
+        redEye: [],
         patches: [],
       };
       return {

@@ -34,6 +34,13 @@ interface ToolState {
   stopRetouch: () => void;
   setRetouchKind: (kind: 'heal' | 'clone') => void;
   setRetouchRadius: (radius: number) => void;
+  /** True while canvas clicks place red-eye correction spots. */
+  isRedEyeing: boolean;
+  /** Red-eye spot radius in normalised image units. */
+  redEyeRadius: number;
+  startRedEye: () => void;
+  stopRedEye: () => void;
+  setRedEyeRadius: (radius: number) => void;
   /** True while a canvas click removes a disc via content-aware fill. */
   isFilling: boolean;
   /** Content-aware-fill disc radius in normalised image units. */
@@ -106,6 +113,20 @@ export const useToolStore = create<ToolState>()((set) => ({
   stopRetouch: () => set({ isRetouching: false }),
   setRetouchKind: (retouchKind) => set({ retouchKind }),
   setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isRedEyeing: false,
+  redEyeRadius: DEFAULT_BRUSH_RADIUS,
+  startRedEye: () =>
+    set({
+      isRedEyeing: true,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isCropping: false,
+      isBrushingMask: false,
+      isRetouching: false,
+      isFilling: false,
+    }),
+  stopRedEye: () => set({ isRedEyeing: false }),
+  setRedEyeRadius: (radius) => set({ redEyeRadius: Math.min(0.5, Math.max(0.005, radius)) }),
   isFilling: false,
   fillRadius: DEFAULT_BRUSH_RADIUS,
   startFill: () =>
@@ -116,6 +137,7 @@ export const useToolStore = create<ToolState>()((set) => ({
       isCropping: false,
       isBrushingMask: false,
       isRetouching: false,
+      isRedEyeing: false,
     }),
   stopFill: () => set({ isFilling: false }),
   setFillRadius: (radius) => set({ fillRadius: Math.min(0.5, Math.max(0.005, radius)) }),

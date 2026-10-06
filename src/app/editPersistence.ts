@@ -40,13 +40,13 @@ export type OpenFile = (file: File) => Promise<void>;
 
 async function persistRecord(file: File): Promise<void> {
   const id = photoIdFor(file);
-  const { params, geometry, curve, locals, retouch, patches } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch, redEye, patches } = useEditStore.getState();
   await putPhotoRecord({
     id,
     name: file.name,
     size: file.size,
     lastModified: file.lastModified,
-    edits: toEditState(params, geometry, curve, locals, retouch, patches),
+    edits: toEditState(params, geometry, curve, locals, retouch, patches, redEye),
     updatedAt: Date.now(),
   });
   const pressure = await checkStoragePressure();
@@ -89,6 +89,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
         curve: state.curve,
         locals: state.locals,
         retouch: state.retouch,
+        redEye: state.redEye ?? [],
         patches: state.patches,
       });
       return;
@@ -104,6 +105,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
         curve: defaultChannelCurves(),
         locals: [],
         retouch: [],
+        redEye: [],
         patches: [],
       });
       return;
@@ -118,6 +120,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     curve: defaultChannelCurves(),
     locals: [],
     retouch: [],
+    redEye: [],
     patches: [],
   });
   await putBlob(id, file);
@@ -129,10 +132,10 @@ async function saveCurrentEdits(): Promise<void> {
   if (!id) return;
   const record = await getPhotoRecord(id);
   if (!record) return; // The blob/metadata are written when the photo is first opened.
-  const { params, geometry, curve, locals, retouch, patches } = useEditStore.getState();
+  const { params, geometry, curve, locals, retouch, redEye, patches } = useEditStore.getState();
   await putPhotoRecord({
     ...record,
-    edits: toEditState(params, geometry, curve, locals, retouch, patches),
+    edits: toEditState(params, geometry, curve, locals, retouch, patches, redEye),
     updatedAt: Date.now(),
   });
 }

@@ -14,6 +14,7 @@ import { LibraryGrid } from '@/app/LibraryGrid';
 import { MasksPanel } from '@/app/MasksPanel';
 import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
+import { RedEyePanel } from '@/app/RedEyePanel';
 import { FillPanel } from '@/app/FillPanel';
 import { fillRegion } from '@/app/contentAwareFill';
 import { makePatch } from '@/edits/patch';
@@ -280,6 +281,13 @@ export function AppShell() {
           if (tool.isRetouching) tool.stopRetouch();
           else tool.startRetouch();
         }
+      } else if (key === 'r' && module === 'develop') {
+        // Toggle red-eye correction mode.
+        if (useViewStore.getState().image !== null) {
+          const tool = useToolStore.getState();
+          if (tool.isRedEyeing) tool.stopRedEye();
+          else tool.startRedEye();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -450,6 +458,9 @@ export function AppShell() {
               </CollapsibleSection>
               <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
                 <RetouchPanel />
+              </CollapsibleSection>
+              <CollapsibleSection id="redeye" label="Red-Eye" defaultOpen={false}>
+                <RedEyePanel />
               </CollapsibleSection>
               <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
                 <FillPanel />

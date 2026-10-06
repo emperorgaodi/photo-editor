@@ -27,6 +27,7 @@ function snap(value: number): EditSnapshot {
     curve: defaultChannelCurves(),
     locals: [],
     retouch: [],
+    redEye: [],
     patches: [],
   };
 }

@@ -16,6 +16,7 @@ import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
 import { brushDabTexels, MAX_BRUSH_DABS, type LocalAdjustment, type Mask } from '@/edits/mask';
+import type { RedEyeSpot } from '@/edits/redEye';
 import type { RetouchSpot } from '@/edits/retouch';
 import { createTexture } from '@/engine/texture';
 import type { EditParams } from '@/edits/types';
@@ -59,6 +60,8 @@ export interface RenderOptions {
   locals?: readonly LocalAdjustment[];
   /** Retouch spots (heal/clone), applied to the image before every tonal pass. */
   retouch?: readonly RetouchSpot[];
+  /** Red-eye correction spots, applied after retouch and before tonal passes. */
+  redEye?: readonly RedEyeSpot[];
   /**
    * Before/after split at this screen fraction (0..1): left shows the original,
    * right shows the edit. Omitted renders normally.
@@ -138,6 +141,25 @@ function retouchSteps(
       u_opacity: spot.opacity,
       u_aspect: aspect,
       u_heal: spot.kind === 'heal',
+    },
+  }));
+}
+
+/** Red-eye correction passes (one per spot), run after retouch. */
+function redEyeSteps(
+  passes: StandardPasses,
+  spots: readonly RedEyeSpot[] | undefined,
+  output: Size,
+): PassStep[] {
+  if (!spots || spots.length === 0) return [];
+  const aspect = output.width / output.height;
+  return spots.map((spot) => ({
+    pass: passes.redEye,
+    uniforms: {
+      u_center: [spot.x, spot.y],
+      u_radius: spot.radius,
+      u_darken: spot.darken,
+      u_aspect: [aspect, 1.0],
     },
   }));
 }
@@ -512,10 +534,12 @@ function linearStepsFor(
   generation: number,
   retouch: readonly RetouchSpot[] | undefined = undefined,
   cameraMatrix?: Float32Array,
+  redEye: readonly RedEyeSpot[] | undefined = undefined,
 ): PassStep[] {
   const steps = [
     ...geometrySteps(resources.passes, geometry),
     ...retouchSteps(resources.passes, retouch, output),
+    ...redEyeSteps(resources.passes, redEye, output),
     ...(cameraMatrix ? [{ pass: resources.passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }] : []),
     ...adjustmentSteps(
       resources.passes,
@@ -633,6 +657,7 @@ function composeEdited(
       generation,
       options.retouch,
       options.cameraMatrix,
+      options.redEye,
     ),
   });
 
@@ -662,6 +687,7 @@ function composeEdited(
           generation,
           options.retouch,
           options.cameraMatrix,
+          options.redEye,
         ),
       });
       renderMaskInto(resources, local.mask, source.texture, maskRT);

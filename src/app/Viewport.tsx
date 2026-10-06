@@ -76,6 +76,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
   const isPickingMaskColor = useToolStore((state) => state.isPickingMaskColor);
   const isBrushingMask = useToolStore((state) => state.isBrushingMask);
   const isRetouching = useToolStore((state) => state.isRetouching);
+  const isRedEyeing = useToolStore((state) => state.isRedEyeing);
   const isFilling = useToolStore((state) => state.isFilling);
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         lut: before ? undefined : useLutStore.getState().cube,
         locals: before ? [] : editState.locals,
         retouch: before ? [] : editState.retouch,
+        redEye: before ? [] : editState.redEye,
         geometry: editState.geometry,
         cameraMatrix: usePhotoStore.getState().dcpMatrix ?? undefined,
         split: state.isSplitting ? state.splitX : undefined,
@@ -346,6 +348,28 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     };
   }, [isRetouching]);
 
+  // Red-eye correction: a click places a correction spot at the clicked point.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isRedEyeing) return;
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const { view, viewport, image } = useViewStore.getState();
+      if (!image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      const { redEyeRadius } = useToolStore.getState();
+      useEditStore.getState().addRedEye(uv.x, uv.y, redEyeRadius);
+    };
+    canvas.addEventListener('pointerdown', handleDown);
+    return () => canvas.removeEventListener('pointerdown', handleDown);
+  }, [isRedEyeing]);
+
   // Content-aware fill: a click removes a disc at the clicked point.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -375,7 +399,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         data-has-image={hasImage}
         data-dragging={isDragging}
         data-picking={
-          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isFilling
+          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isRedEyeing || isFilling
         }
         aria-label="Photo"
         role="img"

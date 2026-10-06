@@ -23,6 +23,7 @@ import maskLuminanceFrag from '@/engine/shaders/mask_luminance.frag?raw';
 import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
 import mixMaskFrag from '@/engine/shaders/mix_mask.frag?raw';
+import redEyeFrag from '@/engine/shaders/red_eye.frag?raw';
 import retouchFrag from '@/engine/shaders/retouch.frag?raw';
 import noiseReductionFrag from '@/engine/shaders/noise_reduction.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
@@ -53,6 +54,7 @@ export const SHADERS = {
   dehazeFrag,
   sharpenFrag,
   noiseReductionFrag,
+  redEyeFrag,
   retouchFrag,
   hslFrag,
   gradingFrag,

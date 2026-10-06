@@ -61,6 +61,8 @@ export interface StandardPasses {
   readonly maskAi: Pass;
   /** Retouch heal/clone: patches a disc with source pixels. Reads `u_dst`, `u_src`, etc. */
   readonly retouch: Pass;
+  /** Red-eye correction: desaturates/darkens the red channel in a circular disc. */
+  readonly redEye: Pass;
   /** Composites `u_input` (adjusted) over `u_base` by `u_mask`. Reads `u_invert`. */
   readonly mixMask: Pass;
   /** Lens corrections: distortion, vignetting, CA. Reads `u_distortion`, `u_lensVignette`, `u_caRed`, `u_caBlue`. */
@@ -127,6 +129,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
       maskAi: compile('mask-ai', SHADERS.maskAiFrag),
       retouch: compile('retouch', SHADERS.retouchFrag),
+      redEye: compile('red-eye', SHADERS.redEyeFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
       lensCorrection: compile('lens-correction', SHADERS.lensCorrectionFrag),
       wbExposureContrast: compile('wb-exposure-contrast', SHADERS.wbExposureContrastFrag),

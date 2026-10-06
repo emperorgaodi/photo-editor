@@ -10,6 +10,7 @@
 import type { ChannelCurves } from '@/edits/curve';
 import type { LocalAdjustment } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
+import type { RedEyeSpot } from '@/edits/redEye';
 import type { RasterPatch } from '@/edits/patch';
 import type { Geometry } from '@/edits/geometry';
 import type { EditParams } from '@/edits/types';
@@ -26,6 +27,8 @@ export interface EditSnapshot {
   retouch: RetouchSpot[];
   /** Raster patches (content-aware fill). */
   patches: RasterPatch[];
+  /** Red-eye correction spots. */
+  redEye: RedEyeSpot[];
 }
 
 /** One undoable step. */

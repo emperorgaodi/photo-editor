@@ -17,6 +17,7 @@ import {
 } from '@/edits/curve';
 import type { LocalAdjustment, Mask } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
+import type { RedEyeSpot } from '@/edits/redEye';
 import type { RasterPatch } from '@/edits/patch';
 import {
   FULL_CROP,
@@ -44,6 +45,8 @@ export interface EditState {
   retouch: RetouchSpot[];
   /** Raster patches (content-aware fill), baked onto the source before rendering. */
   patches: RasterPatch[];
+  /** Red-eye correction spots. */
+  redEye: RedEyeSpot[];
 }
 
 /** The version this build writes. */
@@ -311,7 +314,31 @@ export function migrate(stored: unknown): EditState {
     locals: validateLocals(state.locals),
     retouch: validateRetouch(state.retouch),
     patches: validatePatches(state.patches),
+    redEye: validateRedEye(state.redEye),
   };
+}
+
+/** Validates red-eye spots; drops malformed entries. */
+function validateRedEye(raw: unknown): RedEyeSpot[] {
+  if (!Array.isArray(raw)) return [];
+  const spots: RedEyeSpot[] = [];
+  for (const entry of raw) {
+    if (
+      entry && typeof entry === 'object' &&
+      typeof entry.id === 'string' &&
+      typeof entry.x === 'number' && typeof entry.y === 'number' &&
+      typeof entry.radius === 'number'
+    ) {
+      spots.push({
+        id: entry.id,
+        x: Math.min(1, Math.max(0, entry.x)),
+        y: Math.min(1, Math.max(0, entry.y)),
+        radius: Math.min(0.5, Math.max(0.005, entry.radius)),
+        darken: typeof entry.darken === 'number' ? Math.min(1, Math.max(0, entry.darken)) : 1,
+      });
+    }
+  }
+  return spots;
 }
 
 /** Packages the live edit state for storage. */
@@ -322,6 +349,7 @@ export function toEditState(
   locals: LocalAdjustment[] = [],
   retouch: RetouchSpot[] = [],
   patches: RasterPatch[] = [],
+  redEye: RedEyeSpot[] = [],
 ): EditState {
-  return { version: CURRENT_VERSION, global, geometry, curve, locals, retouch, patches };
+  return { version: CURRENT_VERSION, global, geometry, curve, locals, retouch, patches, redEye };
 }
