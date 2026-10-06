@@ -108,6 +108,8 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   look: { min: 0, max: 1, step: 1, default: 0 },
   // Demosaic algorithm: enum-as-scalar; not a slider.
   demosaicQual: { min: 0, max: 12, step: 1, default: 3 },
+  // B&W treatment: 0=colour, 1=full B&W. Toggle-as-scalar; not a slider.
+  bwAmount: { min: 0, max: 1, step: 1, default: 0 },
   // Lens corrections (#46)
   lensDistortion: { min: -100, max: 100, step: 1, default: 0 },
   lensVignetteAmount: { min: -100, max: 100, step: 1, default: 0 },

@@ -795,6 +795,37 @@
   border-color: var(--c-accent);
 }
 
+.treatmentToggle {
+  display: flex;
+  margin-bottom: var(--s-2);
+}
+
+.treatmentBtn {
+  flex: 1;
+  height: 26px;
+  border: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+}
+
+.treatmentBtn:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.treatmentBtn:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: none;
+}
+
+.treatmentBtnOn {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
 .filterSep {
   width: 1px;
   height: 16px;

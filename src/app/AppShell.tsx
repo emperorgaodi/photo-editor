@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { BasicPanel, DcpProfilePicker } from '@/app/BasicPanel';
+import { BasicPanel, DcpProfilePicker, TreatmentToggle } from '@/app/BasicPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
@@ -360,6 +360,7 @@ export function AppShell() {
             {/* ── Tone ── */}
             <PanelGroup label="Tone">
               <CollapsibleSection id="basic" label="Light">
+                <TreatmentToggle />
                 <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'parametricCurve', 'presence']} />
                 <DcpProfilePicker />
               </CollapsibleSection>

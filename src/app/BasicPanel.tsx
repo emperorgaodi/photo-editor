@@ -226,6 +226,32 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
   );
 }
 
+/** Color / B&W treatment toggle, mirroring Lightroom's treatment control. */
+export function TreatmentToggle() {
+  const bwAmount = useEditStore((state) => state.params.bwAmount);
+  const setParam = useEditStore((state) => state.setParam);
+  const commit = useEditStore((state) => state.commit);
+  const isBw = bwAmount > 0.5;
+  return (
+    <div className={styles.treatmentToggle}>
+      <button
+        type="button"
+        className={`${styles.treatmentBtn} ${!isBw ? styles.treatmentBtnOn : ''}`}
+        onClick={() => { setParam('bwAmount', 0); commit('Treatment: Color', 'bwAmount'); }}
+      >
+        Color
+      </button>
+      <button
+        type="button"
+        className={`${styles.treatmentBtn} ${isBw ? styles.treatmentBtnOn : ''}`}
+        onClick={() => { setParam('bwAmount', 1); commit('Treatment: B&W', 'bwAmount'); }}
+      >
+        B&amp;W
+      </button>
+    </div>
+  );
+}
+
 export function DcpProfilePicker() {
   const dcpMatrix = usePhotoStore((state) => state.dcpMatrix);
   const setDcpMatrix = usePhotoStore((state) => state.setDcpMatrix);

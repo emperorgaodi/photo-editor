@@ -196,10 +196,10 @@ function adjustmentSteps(
   steps.push(...presenceSteps);
   // Detail (noise reduction then sharpening), before colour adjustments.
   steps.push(...detailSteps);
-  if (edits.vibrance !== 0 || edits.saturation !== 0) {
+  if (edits.vibrance !== 0 || edits.saturation !== 0 || edits.bwAmount !== 0) {
     steps.push({
       pass: passes.vibranceSaturation,
-      uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation },
+      uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation, u_bw: edits.bwAmount },
     });
   }
   // Per-band HSL (OKLCH) after the global colour adjustments.

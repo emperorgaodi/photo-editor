@@ -12,6 +12,7 @@ precision highp sampler2D;
 uniform sampler2D u_input;
 uniform float u_vibrance;   // -100..100
 uniform float u_saturation; // -100..100
+uniform float u_bw;         // 0=colour, 1=full B&W
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -47,6 +48,10 @@ void main() {
 
   if (u_saturation != 0.0) {
     rgb = mix(vec3(lum), rgb, 1.0 + u_saturation / 100.0);
+  }
+
+  if (u_bw > 0.5) {
+    rgb = vec3(dot(rgb, LUMA));
   }
 
   outColor = vec4(max(rgb, vec3(0.0)), color.a);

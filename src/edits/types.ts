@@ -118,6 +118,10 @@ export interface EditParams {
    */
   demosaicQual: number;
   /**
+   * Black & White treatment. 0 = colour (default), 1 = full B&W conversion.
+   */
+  bwAmount: number;
+  /**
    * Lens distortion k1 coefficient. Negative = barrel (bulge), positive = pincushion.
    * Range -100..100 mapped to ±0.5 in the shader.
    */
