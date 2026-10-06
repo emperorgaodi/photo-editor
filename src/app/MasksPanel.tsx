@@ -74,7 +74,11 @@ export function MasksPanel() {
           ? 'Luminance'
           : kind === 'brush'
             ? 'Brush'
-            : 'Colour';
+            : kind === 'subject'
+              ? 'Subject'
+              : kind === 'sky'
+                ? 'Sky'
+                : 'Colour';
 
   const selected = locals.find((local) => local.id === selectedId) ?? null;
 
@@ -103,6 +107,15 @@ export function MasksPanel() {
         </button>
         <button type="button" className={styles.geoButton} onClick={() => add('brush')}>
           + Brush
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('subject')}>
+          + Subject
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => add('sky')}>
+          + Sky
+        </button>
+        <button type="button" className={styles.geoButton} disabled title="Requires depth data">
+          + Depth
         </button>
       </div>
 

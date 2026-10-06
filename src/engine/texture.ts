@@ -9,8 +9,9 @@ import { TextureTooLargeError } from '@/engine/errors';
 /**
  * `rgba8` holds 8-bit sRGB-encoded pixels as decoded. `rgba16f` holds linear
  * light with headroom above 1.0 — the working format for the render chain.
+ * `r32f` is a single-channel 32-bit float, used for AI mask coverage textures.
  */
-export type TextureFormat = 'rgba8' | 'rgba16f';
+export type TextureFormat = 'rgba8' | 'rgba16f' | 'r32f';
 
 export type TextureFilter = 'linear' | 'nearest';
 
@@ -33,6 +34,9 @@ interface FormatSpec {
 function formatSpec(gl: WebGL2RenderingContext, options: TextureOptions): FormatSpec {
   if (options.format === 'rgba8') {
     return { internalFormat: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE };
+  }
+  if (options.format === 'r32f') {
+    return { internalFormat: gl.R32F, format: gl.RED, type: gl.FLOAT };
   }
   // WebGL2 accepts FLOAT data for an RGBA16F texture and converts on upload.
   const type = options.data instanceof Float32Array ? gl.FLOAT : gl.HALF_FLOAT;

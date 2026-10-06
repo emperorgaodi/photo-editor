@@ -98,8 +98,19 @@ export interface BrushMask {
   feather: number;
 }
 
-/** Every supported mask shape. AI kinds arrive in M8. */
-export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask | BrushMask;
+/**
+ * AI-generated mask: pre-computed per-pixel coverage from a subject or sky
+ * inference run. Stored as a Float32Array in the same format as a GPU R32F texture.
+ */
+export interface AiMask {
+  kind: 'subject' | 'sky';
+  /** Per-pixel coverage [0,1], in row-major order (top-left first). */
+  coverage: Float32Array;
+  width: number;
+  height: number;
+}
+
+export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask | BrushMask | AiMask;
 
 /** Cap on dabs rasterised per brush mask (matches the shader loop bound). */
 export const MAX_BRUSH_DABS = 1024;
@@ -247,11 +258,17 @@ export function defaultBrushMask(): BrushMask {
   return { kind: 'brush', dabs: [], feather: 0.5 };
 }
 
+/** A placeholder AI mask with no coverage yet (1×1 zero pixel). */
+export function defaultAiMask(kind: 'subject' | 'sky'): AiMask {
+  return { kind, coverage: new Float32Array([0]), width: 1, height: 1 };
+}
+
 function defaultMask(kind: Mask['kind']): Mask {
   if (kind === 'linear') return defaultLinearMask();
   if (kind === 'radial') return defaultRadialMask();
   if (kind === 'luminance') return defaultLuminanceMask();
   if (kind === 'brush') return defaultBrushMask();
+  if (kind === 'subject' || kind === 'sky') return defaultAiMask(kind);
   return defaultColorRangeMask();
 }
 

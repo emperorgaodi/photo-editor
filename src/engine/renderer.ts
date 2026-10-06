@@ -576,8 +576,24 @@ function renderMaskInto(
       u_range: [mask.range[0], mask.range[1]],
       u_feather: mask.feather,
     });
-  } else {
-    // Colour range: distance to the target colour in the source.
+  } else if (mask.kind === 'subject' || mask.kind === 'sky') {
+    // Upload the pre-computed coverage as an R32F texture, sample it, then free it.
+    const { gl } = resources.context;
+    const covTex = createTexture(gl, {
+      width: mask.width,
+      height: mask.height,
+      format: 'r32f',
+      data: mask.coverage,
+      filter: 'linear',
+    });
+    resources.passes.maskAi.run(
+      dummyInput,
+      target,
+      {},
+      [{ name: 'u_coverage', texture: covTex, unit: 1 }],
+    );
+    gl.deleteTexture(covTex);
+  } else if (mask.kind === 'colorRange') {
     resources.passes.maskColorRange.run(dummyInput, target, {
       u_color: mask.color,
       u_tolerance: mask.tolerance,
