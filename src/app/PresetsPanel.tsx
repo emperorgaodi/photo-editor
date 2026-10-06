@@ -7,6 +7,7 @@
  * uses a plain prompt for now; a proper naming dialog is a follow-up.
  */
 import { useRef, type ChangeEvent } from 'react';
+import type { EditParams } from '@/edits/types';
 
 import styles from '@/app/PresetsPanel.module.css';
 import appStyles from '@/app/AppShell.module.css';
@@ -23,6 +24,7 @@ export function PresetsPanel() {
   const setParams = useEditStore((state) => state.setParams);
   const commit = useEditStore((state) => state.commit);
   const importInput = useRef<HTMLInputElement>(null);
+  const previewSnapshot = useRef<EditParams | null>(null);
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const files = event.target.files ? Array.from(event.target.files) : [];
@@ -38,8 +40,23 @@ export function PresetsPanel() {
   }
 
   function apply(preset: Preset): void {
+    previewSnapshot.current = null; // commit absorbs preview, no need to restore
     setParams(preset.params);
     commit(`Preset: ${preset.name}`);
+  }
+
+  function previewEnter(preset: Preset): void {
+    if (!previewSnapshot.current) {
+      previewSnapshot.current = { ...useEditStore.getState().params };
+    }
+    setParams(preset.params);
+  }
+
+  function previewLeave(): void {
+    const saved = previewSnapshot.current;
+    if (!saved) return;
+    previewSnapshot.current = null;
+    setParams(saved);
   }
 
   function handleSave(): void {
@@ -76,14 +93,26 @@ export function PresetsPanel() {
         <ul className={styles.list}>
           {BUILT_IN_PRESETS.map((preset) => (
             <li key={preset.id}>
-              <button type="button" className={styles.preset} onClick={() => apply(preset)}>
+              <button
+                type="button"
+                className={styles.preset}
+                onClick={() => apply(preset)}
+                onMouseEnter={() => previewEnter(preset)}
+                onMouseLeave={previewLeave}
+              >
                 {preset.name}
               </button>
             </li>
           ))}
           {userPresets.map((preset) => (
             <li key={preset.id} className={styles.userRow}>
-              <button type="button" className={styles.preset} onClick={() => apply(preset)}>
+              <button
+                type="button"
+                className={styles.preset}
+                onClick={() => apply(preset)}
+                onMouseEnter={() => previewEnter(preset)}
+                onMouseLeave={previewLeave}
+              >
                 {preset.name}
               </button>
               <button
