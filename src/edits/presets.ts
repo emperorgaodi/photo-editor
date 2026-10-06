@@ -14,6 +14,8 @@ import type { EditParams } from '@/edits/types';
 export interface Preset {
   id: string;
   name: string;
+  /** Optional folder/group name for display grouping. */
+  folder?: string;
   params: EditParams;
   /** True for the shipped set; user presets are deletable. */
   builtIn: boolean;

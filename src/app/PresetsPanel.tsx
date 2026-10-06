@@ -6,7 +6,7 @@
  * Built-in looks are drafts pending the owner's taste sign-off. The save flow
  * uses a plain prompt for now; a proper naming dialog is a follow-up.
  */
-import { useRef, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import type { EditParams } from '@/edits/types';
 
 import styles from '@/app/PresetsPanel.module.css';
@@ -17,6 +17,39 @@ import { createDefaultEdits } from '@/edits/ranges';
 import { useEditStore } from '@/store/editStore';
 import { usePresetStore } from '@/store/presetStore';
 
+/** Derive a folder label from preset metadata or naming convention. */
+function presetFolder(preset: Preset): string | undefined {
+  if (preset.folder) return preset.folder;
+  const slash = preset.name.indexOf('/');
+  if (slash > 0) return preset.name.slice(0, slash);
+  // Built-ins follow "x FolderWord ..." naming
+  const match = preset.name.match(/^x\s+(\S+)/i);
+  return match ? match[1] : undefined;
+}
+
+/** Display name: strip "x Word " prefix from built-ins, or part after "/" */
+function presetDisplayName(preset: Preset): string {
+  const slash = preset.name.indexOf('/');
+  if (slash > 0) return preset.name.slice(slash + 1).trim();
+  return preset.name;
+}
+
+/** Group presets: returns [{folder, presets}] — undefined folder = top-level. */
+function groupPresets(presets: readonly Preset[]): { folder: string | undefined; items: Preset[] }[] {
+  const map = new Map<string | undefined, Preset[]>();
+  for (const p of presets) {
+    const f = presetFolder(p);
+    if (!map.has(f)) map.set(f, []);
+    map.get(f)!.push(p);
+  }
+  // Top-level first, then alphabetical folders
+  const result: { folder: string | undefined; items: Preset[] }[] = [];
+  if (map.has(undefined)) result.push({ folder: undefined, items: map.get(undefined)! });
+  const folders = [...map.keys()].filter((f) => f !== undefined).sort() as string[];
+  for (const f of folders) result.push({ folder: f, items: map.get(f)! });
+  return result;
+}
+
 export function PresetsPanel() {
   const userPresets = usePresetStore((state) => state.userPresets);
   const savePreset = usePresetStore((state) => state.savePreset);
@@ -25,6 +58,7 @@ export function PresetsPanel() {
   const commit = useEditStore((state) => state.commit);
   const importInput = useRef<HTMLInputElement>(null);
   const previewSnapshot = useRef<EditParams | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const files = event.target.files ? Array.from(event.target.files) : [];
@@ -91,40 +125,57 @@ export function PresetsPanel() {
       />
       <div className={styles.listWrap}>
         <ul className={styles.list}>
-          {BUILT_IN_PRESETS.map((preset) => (
-            <li key={preset.id}>
-              <button
-                type="button"
-                className={styles.preset}
-                onClick={() => apply(preset)}
-                onMouseEnter={() => previewEnter(preset)}
-                onMouseLeave={previewLeave}
-              >
-                {preset.name}
-              </button>
-            </li>
-          ))}
-          {userPresets.map((preset) => (
-            <li key={preset.id} className={styles.userRow}>
-              <button
-                type="button"
-                className={styles.preset}
-                onClick={() => apply(preset)}
-                onMouseEnter={() => previewEnter(preset)}
-                onMouseLeave={previewLeave}
-              >
-                {preset.name}
-              </button>
-              <button
-                type="button"
-                className={styles.delete}
-                aria-label={`Delete ${preset.name}`}
-                onClick={() => deletePreset(preset.id)}
-              >
-                ×
-              </button>
-            </li>
-          ))}
+          {groupPresets([...BUILT_IN_PRESETS, ...userPresets]).map(({ folder, items }) => {
+            const isCollapsed = folder !== undefined && collapsed.has(folder);
+            return (
+              <li key={folder ?? '__top__'}>
+                {folder && (
+                  <button
+                    type="button"
+                    className={styles.folderRow}
+                    onClick={() =>
+                      setCollapsed((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(folder)) next.delete(folder);
+                        else next.add(folder);
+                        return next;
+                      })
+                    }
+                  >
+                    <span className={`${styles.folderChevron} ${isCollapsed ? styles.folderChevronClosed : ''}`}>⌄</span>
+                    {folder}
+                  </button>
+                )}
+                {!isCollapsed && (
+                  <ul className={styles.folderItems}>
+                    {items.map((preset) => (
+                      <li key={preset.id} className={preset.builtIn ? undefined : styles.userRow}>
+                        <button
+                          type="button"
+                          className={styles.preset}
+                          onClick={() => apply(preset)}
+                          onMouseEnter={() => previewEnter(preset)}
+                          onMouseLeave={previewLeave}
+                        >
+                          {presetDisplayName(preset)}
+                        </button>
+                        {!preset.builtIn && (
+                          <button
+                            type="button"
+                            className={styles.delete}
+                            aria-label={`Delete ${preset.name}`}
+                            onClick={() => deletePreset(preset.id)}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
