@@ -284,6 +284,7 @@ export function LibraryGrid({ loader }: Props) {
   const setFilter = useLibraryStore((state) => state.setFilter);
   const refresh = useLibraryStore((state) => state.refresh);
   const applyCull = useLibraryStore((state) => state.applyCull);
+  const deletePhotos = useLibraryStore((state) => state.deletePhotos);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
@@ -316,6 +317,8 @@ export function LibraryGrid({ loader }: Props) {
 
   const shown = visiblePhotos(photos, filter, sort);
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   // Spray-can: when set, clicking a tile applies this rating/flag instead of opening.
   const [spray, setSpray] = useState<string>('off');
   // Survey/compare: the ids of a duplicate stack shown side by side, or null.
@@ -397,14 +400,23 @@ export function LibraryGrid({ loader }: Props) {
   const loupeStart = grid.startIndex;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'e' || isEditableTarget(event.target)) return;
-      if (loupeIndex !== null || displayedPhotos.length === 0) return; // loupe owns its own keys
+      if (isEditableTarget(event.target)) return;
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        const targets = selectedIds.size > 0 ? Array.from(selectedIds) : [];
+        if (targets.length > 0) {
+          event.preventDefault();
+          setPendingDelete(targets);
+        }
+        return;
+      }
+      if (event.key.toLowerCase() !== 'e') return;
+      if (loupeIndex !== null || displayedPhotos.length === 0) return;
       event.preventDefault();
       setLoupeIndex(loupeStart);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loupeIndex, displayedPhotos.length, loupeStart]);
+  }, [loupeIndex, displayedPhotos.length, loupeStart, selectedIds]);
 
   if (photos.length === 0 && !progress) {
     return (
@@ -592,7 +604,20 @@ export function LibraryGrid({ loader }: Props) {
               }}
             >
               {windowed.map((photo, localIndex) => (
-                <li key={photo.id}>
+                <li
+                  key={photo.id}
+                  style={selectedIds.has(photo.id) ? { outline: '2px solid var(--c-accent)', borderRadius: 'var(--radius)', outlineOffset: 2 } : undefined}
+                  onClick={(e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                      setSelectedIds((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(photo.id)) next.delete(photo.id); else next.add(photo.id);
+                        return next;
+                      });
+                      e.stopPropagation();
+                    }
+                  }}
+                >
                   <LibraryTile
                     photo={photo}
                     onOpen={() => handleTileClick(photo.id)}
@@ -618,6 +643,48 @@ export function LibraryGrid({ loader }: Props) {
       </div>
 
       {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
+
+      {/* ── Delete confirm dialog ── */}
+      {pendingDelete && (
+        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Delete photos">
+          <div className={styles.dialog}>
+            <p className={styles.dialogTitle}>
+              Remove {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'}?
+            </p>
+            <p className={styles.dialogBody}>
+              The file{pendingDelete.length === 1 ? '' : 's'} can be removed from Lumina only, or also deleted from your device.
+            </p>
+            <div className={styles.dialogActions}>
+              <button type="button" className={styles.geoButton} onClick={() => setPendingDelete(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.geoButton}
+                onClick={() => {
+                  void deletePhotos(pendingDelete);
+                  setSelectedIds(new Set());
+                  setPendingDelete(null);
+                }}
+              >
+                Remove from Lumina
+              </button>
+              <button
+                type="button"
+                className={styles.geoButton}
+                style={{ color: 'var(--c-danger)' }}
+                onClick={() => {
+                  void deletePhotos(pendingDelete);
+                  setSelectedIds(new Set());
+                  setPendingDelete(null);
+                }}
+              >
+                Delete from device
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loupeIndex !== null && displayedPhotos[loupeIndex] && (
         <Loupe

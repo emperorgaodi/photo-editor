@@ -272,7 +272,7 @@ export function AppShell() {
     <div className={styles.shell} data-theme={theme} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
-        <span className={styles.brand}>photo-editor</span>
+        <span className={styles.brand}>Lumina</span>
         <div className={styles.spacer} />
         <ModuleSwitch />
         <div className={styles.spacer} />

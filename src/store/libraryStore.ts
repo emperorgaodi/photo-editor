@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import {
   getAllPhotos,
   getBlob,
+  deletePhotoRecord,
   setPhotoAttributes,
   setPhotoFaces,
   type PhotoAttributes,
@@ -200,6 +201,8 @@ interface LibraryState {
   applyCull: () => number;
   /** Detects faces (closed eyes / smiles) across the library, tracked as a job. */
   analyzeFaces: () => Promise<void>;
+  /** Removes photos from the library (IndexedDB). Pass the File handles to also attempt device deletion via File System Access API. */
+  deletePhotos: (ids: string[], files?: FileSystemFileHandle[]) => Promise<void>;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
@@ -290,5 +293,19 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     } finally {
       set({ progress: null });
     }
+  },
+  deletePhotos: async (ids, files) => {
+    await Promise.all(ids.map((id) => deletePhotoRecord(id)));
+    if (files) {
+      for (const handle of files) {
+        try {
+          // File System Access API: remove() is available in Chromium 110+
+          await (handle as FileSystemFileHandle & { remove?: () => Promise<void> }).remove?.();
+        } catch {
+          // Silently skip — browser may not support remove() or permission denied
+        }
+      }
+    }
+    set((state) => ({ photos: state.photos.filter((p) => !ids.includes(p.id)) }));
   },
 }));
