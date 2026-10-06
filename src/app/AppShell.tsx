@@ -20,7 +20,7 @@ import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
 import { LooksControl } from '@/app/LooksControl';
-import { ExportDialog } from '@/app/ExportDialog';
+import { ExportDialog, loadExportPrefs } from '@/app/ExportDialog';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
@@ -47,7 +47,15 @@ import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
 import { useVersionStore } from '@/store/versionStore';
 import { useViewStore } from '@/store/viewStore';
+import { useLutStore } from '@/store/lutStore';
 import { createDecoder } from '@/io/decoder';
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  downloadBlob,
+  encodeImage,
+  exportFileName,
+  resizeImageData,
+} from '@/io/export';
 import { usePhotoStore } from '@/store/photoStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CheatSheet } from '@/app/CheatSheet';
@@ -132,6 +140,20 @@ export function AppShell() {
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+
+  async function exportWithPrevious(): Promise<void> {
+    if (!renderer || !hasImage) return;
+    const prefs = loadExportPrefs();
+    const opts = prefs ?? DEFAULT_EXPORT_OPTIONS;
+    const editState = useEditStore.getState();
+    const image = renderer.readImage(
+      editState.params, editState.geometry, editState.curve,
+      useLutStore.getState().cube, editState.locals, editState.retouch,
+    );
+    const sized = prefs?.longEdge ? resizeImageData(image, prefs.longEdge) : image;
+    const blob = await encodeImage(sized, { format: opts.format, quality: opts.quality, colorSpace: prefs?.colorSpace });
+    downloadBlob(blob, exportFileName(fileName ?? 'photo', opts.format));
+  }
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const tutorial = useTutorial(module);
@@ -208,6 +230,11 @@ export function AppShell() {
       if (isModKey(event) && event.shiftKey && key === 'v') {
         event.preventDefault();
         if (useViewStore.getState().image !== null) useEditStore.getState().pasteSettings();
+        return;
+      }
+      if (isModKey(event) && event.shiftKey && key === 'e') {
+        event.preventDefault();
+        void exportWithPrevious();
         return;
       }
       if (isModKey(event) && key === 'e') {
@@ -304,6 +331,15 @@ export function AppShell() {
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
         >
           {theme === 'dark' ? '☀' : '◑'}
+        </button>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={() => void exportWithPrevious()}
+          disabled={!hasImage || !loadExportPrefs()}
+          title="Export with previous settings (⌘⇧E)"
+        >
+          Export↩
         </button>
         <button
           type="button"

@@ -34,16 +34,39 @@ export interface ExportDialogProps {
 }
 
 const TITLE_ID = 'export-dialog-title';
+const PREFS_KEY = 'lumina_export_prefs';
 /** JPEG below this looks visibly degraded; full quality is the top of the range. */
 const MIN_QUALITY = 0.5;
+
+/** Saved export settings shape, stored in localStorage. */
+export interface ExportPrefs {
+  format: ExportFormat;
+  quality: number;
+  colorSpace: 'srgb' | 'display-p3';
+  longEdge: number | null;
+}
+
+export function loadExportPrefs(): ExportPrefs | null {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? (JSON.parse(raw) as ExportPrefs) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveExportPrefs(prefs: ExportPrefs): void {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+}
 const QUALITY_STEP = 0.01;
 
 export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_OPTIONS.format);
-  const [quality, setQuality] = useState(DEFAULT_EXPORT_OPTIONS.quality);
-  const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>('srgb');
-  const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(false);
+  const savedPrefs = loadExportPrefs();
+  const [format, setFormat] = useState<ExportFormat>(savedPrefs?.format ?? DEFAULT_EXPORT_OPTIONS.format);
+  const [quality, setQuality] = useState(savedPrefs?.quality ?? DEFAULT_EXPORT_OPTIONS.quality);
+  const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>(savedPrefs?.colorSpace ?? 'srgb');
+  const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(savedPrefs?.longEdge != null);
   const canP3 = renderer.capabilities?.isP3 ?? false;
   // The displayed size already reflects crop/rotate, so it is the true export size.
   const displayedSize = useViewStore((state) => state.image);
@@ -74,6 +97,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const blob = await encodeImage(sized, { format, quality, colorSpace });
+      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
       onClose();
     } catch (caught) {
