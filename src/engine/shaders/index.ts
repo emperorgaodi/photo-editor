@@ -25,6 +25,7 @@ import mixMaskFrag from '@/engine/shaders/mix_mask.frag?raw';
 import retouchFrag from '@/engine/shaders/retouch.frag?raw';
 import noiseReductionFrag from '@/engine/shaders/noise_reduction.frag?raw';
 import passthroughFrag from '@/engine/shaders/passthrough.frag?raw';
+import perspectiveFrag from '@/engine/shaders/perspective.frag?raw';
 import sharpenFrag from '@/engine/shaders/sharpen.frag?raw';
 import splitOutputFrag from '@/engine/shaders/split_output.frag?raw';
 import srgbToLinearFrag from '@/engine/shaders/srgb_to_linear.frag?raw';
@@ -70,5 +71,6 @@ export const SHADERS = {
   vignetteFrag,
   grainFrag,
   geometryFrag,
+  perspectiveFrag,
   splitOutputFrag,
 } as const;

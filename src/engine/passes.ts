@@ -77,6 +77,8 @@ export interface StandardPasses {
   readonly grain: Pass;
   /** Geometry (pass 0): crop/rotate/flip UV remap. Reads `u_crop`, `u_rotate90`, `u_flipH`, `u_flipV`. */
   readonly geometry: Pass;
+  /** Perspective transform (#81): keystone, rotation, aspect, scale, offset. */
+  readonly perspective: Pass;
   /** Before/after split encode: samples `u_input` (after) and `u_before` by `u_split`. */
   readonly splitOutput: Pass;
   /** Frees every program. */
@@ -131,6 +133,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       vignette: compile('vignette', SHADERS.vignetteFrag),
       grain: compile('grain', SHADERS.grainFrag),
       geometry: compile('geometry', SHADERS.geometryFrag),
+      perspective: compile('perspective', SHADERS.perspectiveFrag),
       splitOutput: compile('split-output', SHADERS.splitOutputFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };

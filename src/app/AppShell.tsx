@@ -455,8 +455,11 @@ export function AppShell() {
 
             {/* ── Geometry ── */}
             <PanelGroup label="Geometry" defaultOpen={false}>
-              <CollapsibleSection id="geometry" label="Transform">
+              <CollapsibleSection id="geometry" label="Crop &amp; Rotate">
                 <GeometryControls />
+              </CollapsibleSection>
+              <CollapsibleSection id="perspective" label="Perspective" defaultOpen={false}>
+                <BasicPanel renderer={renderer} include={['perspective']} />
               </CollapsibleSection>
               <CollapsibleSection id="lens" label="Lens Corrections" defaultOpen={false}>
                 <BasicPanel renderer={renderer} include={['lensCorrections']} />

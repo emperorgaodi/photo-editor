@@ -123,6 +123,14 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   calGreenSat: { min: -100, max: 100, step: 1, default: 0 },
   calBlueHue: { min: -100, max: 100, step: 1, default: 0 },
   calBlueSat: { min: -100, max: 100, step: 1, default: 0 },
+  // Transform / perspective (#81)
+  perspV: { min: -100, max: 100, step: 1, default: 0 },
+  perspH: { min: -100, max: 100, step: 1, default: 0 },
+  perspRotate: { min: -45, max: 45, step: 0.1, default: 0 },
+  perspAspect: { min: -100, max: 100, step: 1, default: 0 },
+  perspScale: { min: -50, max: 50, step: 1, default: 0 },
+  perspX: { min: -100, max: 100, step: 1, default: 0 },
+  perspY: { min: -100, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -295,6 +303,19 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'calGreenSat', label: 'Green Saturation', format: signed(0) },
       { key: 'calBlueHue', label: 'Blue Hue', format: signed(0) },
       { key: 'calBlueSat', label: 'Blue Saturation', format: signed(0) },
+    ],
+  },
+  {
+    id: 'perspective',
+    label: 'Perspective',
+    fields: [
+      { key: 'perspV', label: 'Vertical', format: signed(0) },
+      { key: 'perspH', label: 'Horizontal', format: signed(0) },
+      { key: 'perspRotate', label: 'Rotate', format: signed(1) },
+      { key: 'perspAspect', label: 'Aspect', format: signed(0) },
+      { key: 'perspScale', label: 'Scale', format: signed(0) },
+      { key: 'perspX', label: 'X Offset', format: signed(0) },
+      { key: 'perspY', label: 'Y Offset', format: signed(0) },
     ],
   },
 ];

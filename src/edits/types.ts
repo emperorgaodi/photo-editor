@@ -146,6 +146,20 @@ export interface EditParams {
   calBlueHue: number;
   /** Calibration: blue primary saturation, -100..100. */
   calBlueSat: number;
+  /** Transform — vertical keystone (perspective): -100..100. */
+  perspV: number;
+  /** Transform — horizontal keystone (perspective): -100..100. */
+  perspH: number;
+  /** Transform — fine rotation in degrees: -45..45. */
+  perspRotate: number;
+  /** Transform — aspect ratio vertical stretch: -100..100. */
+  perspAspect: number;
+  /** Transform — scale offset (0 = 100%): -50..50. */
+  perspScale: number;
+  /** Transform — horizontal offset: -100..100. */
+  perspX: number;
+  /** Transform — vertical offset: -100..100. */
+  perspY: number;
 }
 
 /** A key naming one adjustable field. */

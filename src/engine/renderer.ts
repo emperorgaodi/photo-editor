@@ -160,6 +160,24 @@ function adjustmentSteps(
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
+  // Perspective transform (#81): UV-remap before lens correction and tonal.
+  if (
+    edits.perspV !== 0 || edits.perspH !== 0 || edits.perspRotate !== 0 ||
+    edits.perspAspect !== 0 || edits.perspScale !== 0 || edits.perspX !== 0 || edits.perspY !== 0
+  ) {
+    steps.push({
+      pass: passes.perspective,
+      uniforms: {
+        u_perspV: edits.perspV,
+        u_perspH: edits.perspH,
+        u_perspRotate: edits.perspRotate,
+        u_perspAspect: edits.perspAspect,
+        u_perspScale: edits.perspScale,
+        u_perspX: edits.perspX,
+        u_perspY: edits.perspY,
+      },
+    });
+  }
   // Lens corrections: UV-remap before any tonal adjustments.
   if (edits.lensDistortion !== 0 || edits.lensVignetteAmount !== 0 || edits.caRed !== 0 || edits.caBlue !== 0) {
     steps.push({
