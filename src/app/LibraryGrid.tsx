@@ -334,34 +334,9 @@ export function LibraryGrid({ loader }: Props) {
     }
   };
 
-  // Stack near-duplicates: badge the lead tile with count; non-leads hidden when collapsed.
-  const stacks = useMemo(() => {
-    const groups = groupDuplicates(folderFiltered, DUPLICATE_MAX_DISTANCE);
-    const order = new Map(folderFiltered.map((p, i) => [p.id, i]));
-    const byLead = new Map<string, string[]>();
-    for (const group of groups) {
-      const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
-      byLead.set(lead, group);
-    }
-    return byLead;
-  }, [shown]);
-
-  // Photos to actually display: collapse stacks by hiding non-lead members.
-  const displayedPhotos = useMemo(() => {
-    if (stacks.size === 0) return folderFiltered;
-    const hidden = new Set<string>();
-    for (const [lead, members] of stacks) {
-      if (!expandedStacks.has(lead)) {
-        for (const id of members) {
-          if (id !== lead) hidden.add(id);
-        }
-      }
-    }
-    return hidden.size === 0 ? folderFiltered : folderFiltered.filter((p) => !hidden.has(p.id));
-  }, [shown, stacks, expandedStacks]);
-
   const [tileWidth, setTileWidth] = useState<number>(220);
   const [isBarExpanded, setIsBarExpanded] = useState(false);
+
   // Derive unique folder prefixes from any photo names that include a '/'.
   const folders = useMemo(() => {
     const seen = new Set<string>();
@@ -376,6 +351,32 @@ export function LibraryGrid({ loader }: Props) {
     if (!activeFolder) return shown;
     return shown.filter((p) => p.name.startsWith(activeFolder + '/') || p.name === activeFolder);
   }, [shown, activeFolder]);
+
+  // Stack near-duplicates: badge the lead tile with count; non-leads hidden when collapsed.
+  const stacks = useMemo(() => {
+    const groups = groupDuplicates(folderFiltered, DUPLICATE_MAX_DISTANCE);
+    const order = new Map(folderFiltered.map((p, i) => [p.id, i]));
+    const byLead = new Map<string, string[]>();
+    for (const group of groups) {
+      const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
+      byLead.set(lead, group);
+    }
+    return byLead;
+  }, [folderFiltered]);
+
+  // Photos to actually display: collapse stacks by hiding non-lead members.
+  const displayedPhotos = useMemo(() => {
+    if (stacks.size === 0) return folderFiltered;
+    const hidden = new Set<string>();
+    for (const [lead, members] of stacks) {
+      if (!expandedStacks.has(lead)) {
+        for (const id of members) {
+          if (id !== lead) hidden.add(id);
+        }
+      }
+    }
+    return hidden.size === 0 ? folderFiltered : folderFiltered.filter((p) => !hidden.has(p.id));
+  }, [folderFiltered, stacks, expandedStacks]);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
   const columnWidth =
     metrics.width > 0
