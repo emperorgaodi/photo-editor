@@ -153,6 +153,63 @@
   box-shadow: var(--c-glass-shadow);
 }
 
+/* Panel group: collapsible category wrapper in the right panel */
+.panelGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.panelGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-1) var(--s-2);
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--radius);
+}
+.panelGroupHeader:hover { background: var(--c-surface); }
+
+.panelGroupLabel {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-muted);
+}
+
+.panelGroupChevron {
+  font-size: 10px;
+  color: var(--c-text-faint);
+  transition: transform 0.15s;
+}
+.panelGroupChevron[data-open='true'] { transform: rotate(90deg); }
+
+/* Sub-items inside a group are slightly narrower than the group header */
+.panelGroupItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin-inline: var(--s-2);
+}
+
+/* Help button in topbar */
+.helpBtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--c-border-strong);
+  color: var(--c-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.helpBtn:hover { color: var(--c-text); border-color: var(--c-accent); }
+
 .select {
   width: 100%;
   padding: var(--s-1) var(--s-2);

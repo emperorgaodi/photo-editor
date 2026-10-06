@@ -57,11 +57,11 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Pastel warm-white palette */
-  --c-canvas: #eeedf3;
-  --c-bg: #f2f1f7;
-  --c-surface: rgba(255, 255, 254, 0.75);
-  --c-surface-raised: rgba(252, 252, 255, 0.88);
+  /* Slightly darker pastel — enough contrast to show glass blur/shadow */
+  --c-canvas: #dddbe8;
+  --c-bg: #e5e3f0;
+  --c-surface: rgba(248, 247, 255, 0.80);
+  --c-surface-raised: rgba(255, 255, 255, 0.90);
   --c-glass-blur: 18px;
   --c-glass-border: rgba(0, 0, 0, 0.055);
   --c-glass-shadow:

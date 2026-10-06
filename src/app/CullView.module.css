@@ -27,8 +27,8 @@
   padding: var(--s-1) var(--s-2);
   background: var(--c-surface-raised);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  color: var(--c-muted);
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
   font-size: 12px;
   cursor: pointer;
   max-width: 200px;
@@ -36,7 +36,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.folderBtn:hover { background: var(--c-hover); color: var(--c-text); }
+.folderBtn:hover { background: var(--c-surface); color: var(--c-text); }
 .folderOn { color: var(--c-text); border-color: var(--c-accent); }
 
 .n {
@@ -49,12 +49,12 @@
   font-weight: 600;
 }
 
-.arrow { color: var(--c-muted); font-size: 16px; }
+.arrow { color: var(--c-text-muted); font-size: 16px; }
 
 .sortbox select {
   background: var(--c-surface-raised);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   color: var(--c-text);
   padding: 2px var(--s-2);
   font-size: 12px;
@@ -63,12 +63,12 @@
 .dirBtn {
   background: var(--c-surface-raised);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   color: var(--c-text);
   padding: 2px 8px;
   cursor: pointer;
 }
-.dirBtn:hover { background: var(--c-hover); }
+.dirBtn:hover { background: var(--c-surface); }
 
 .meta {
   display: flex;
@@ -78,7 +78,7 @@
   font-size: 11px;
 }
 .metaFile { color: var(--c-text); font-weight: 500; }
-.metaPos  { color: var(--c-muted); }
+.metaPos  { color: var(--c-text-muted); }
 
 /* ── Stage ── */
 .stage {
@@ -161,7 +161,7 @@
 .railHd {
   font-size: 10px;
   font-weight: 600;
-  color: var(--c-muted);
+  color: var(--c-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: var(--s-1);
@@ -171,7 +171,7 @@
 }
 .railN {
   font-weight: 400;
-  color: var(--c-muted);
+  color: var(--c-text-muted);
   text-transform: none;
   letter-spacing: 0;
 }
@@ -187,7 +187,7 @@
   flex-shrink: 0;
   width: 72px;
   height: 54px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   border: 2px solid transparent;
   overflow: hidden;
   position: relative;
@@ -225,7 +225,7 @@
   align-items: center;
   gap: 3px;
   font-size: 11px;
-  color: var(--c-muted);
+  color: var(--c-text-muted);
 }
 .hint kbd {
   display: inline-block;
@@ -243,7 +243,7 @@
   align-items: center;
   gap: var(--s-2);
   font-size: 11px;
-  color: var(--c-muted);
+  color: var(--c-text-muted);
 }
 .bar {
   width: 80px;
@@ -258,3 +258,81 @@
   border-radius: 2px;
   transition: width 0.3s;
 }
+
+/* ── Mode picker (shown before session starts) ── */
+.modePicker {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  background: var(--c-canvas);
+  z-index: 2;
+}
+
+.modePickerTitle {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.modePickerSub {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  margin-top: calc(-1 * var(--s-2));
+}
+
+.modePickerRow {
+  display: flex;
+  gap: var(--s-3);
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--c-glass-shadow);
+  backdrop-filter: blur(var(--c-glass-blur));
+  -webkit-backdrop-filter: blur(var(--c-glass-blur));
+  cursor: pointer;
+  min-width: 160px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.modeCard:hover {
+  border-color: var(--c-accent);
+}
+
+.modeCardIcon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.modeCardLabel {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.modeCardDesc {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* Starred thumb indicator */
+.thumbStarred { border-color: #f4c542; }
+
+/* Stage highlight colour per mode */
+.stageStarred { outline-color: #f4c542; }
+
+/* Star action key hint */
+.starHint { color: #f4c542; }

@@ -52,6 +52,8 @@ import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CheatSheet } from '@/app/CheatSheet';
 import { CommandPalette } from '@/app/CommandPalette';
 import { CullView } from '@/app/CullView';
+import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
+import { PanelGroup } from '@/app/PanelGroup';
 
 export function AppShell() {
   const module = useUiStore((state) => state.module);
@@ -131,6 +133,7 @@ export function AppShell() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const tutorial = useTutorial(module);
   const isCropping = useToolStore((state) => state.isCropping);
   const maskSelectedId = useMaskUiStore((state) => state.selectedId);
   const isMaskOverlayShown = useMaskUiStore((state) => state.isOverlayShown);
@@ -280,6 +283,15 @@ export function AppShell() {
         <JobsPill />
         <button
           type="button"
+          className={styles.helpBtn}
+          onClick={() => tutorial.show()}
+          aria-label="Show tutorial"
+          title="Help / tutorial"
+        >
+          ?
+        </button>
+        <button
+          type="button"
           className={styles.textButton}
           onClick={() => {
             const el = document.documentElement;
@@ -345,45 +357,53 @@ export function AppShell() {
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
 
-            {/* ── Light ── */}
-            <CollapsibleSection id="basic" label="Light">
-              <BasicPanel renderer={renderer} />
-              <DcpProfilePicker />
-            </CollapsibleSection>
-            <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
-              <CurveEditor />
-            </CollapsibleSection>
+            {/* ── Tone ── */}
+            <PanelGroup label="Tone">
+              <CollapsibleSection id="basic" label="Light">
+                <BasicPanel renderer={renderer} />
+                <DcpProfilePicker />
+              </CollapsibleSection>
+              <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
+                <CurveEditor />
+              </CollapsibleSection>
+            </PanelGroup>
 
             {/* ── Color ── */}
-            <CollapsibleSection id="looks" label="Color &amp; Looks" defaultOpen={false}>
-              <LooksControl />
-            </CollapsibleSection>
+            <PanelGroup label="Color">
+              <CollapsibleSection id="looks" label="Color &amp; Looks">
+                <LooksControl />
+              </CollapsibleSection>
+            </PanelGroup>
 
-            {/* ── Masking (AI) ── */}
-            <CollapsibleSection id="masks" label="Masks &amp; AI" defaultOpen={false}>
-              <MasksPanel />
-            </CollapsibleSection>
+            {/* ── AI & Masking ── */}
+            <PanelGroup label="AI &amp; Masking" defaultOpen={false}>
+              <CollapsibleSection id="masks" label="Masks &amp; AI">
+                <MasksPanel />
+              </CollapsibleSection>
+              <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
+                <RetouchPanel />
+              </CollapsibleSection>
+              <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
+                <FillPanel />
+              </CollapsibleSection>
+            </PanelGroup>
 
             {/* ── Geometry ── */}
-            <CollapsibleSection id="geometry" label="Geometry &amp; Lens" defaultOpen={false}>
-              <GeometryControls />
-            </CollapsibleSection>
-
-            {/* ── Retouch (AI) ── */}
-            <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
-              <RetouchPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
-              <FillPanel />
-            </CollapsibleSection>
+            <PanelGroup label="Geometry" defaultOpen={false}>
+              <CollapsibleSection id="geometry" label="Geometry &amp; Lens">
+                <GeometryControls />
+              </CollapsibleSection>
+            </PanelGroup>
 
             {/* ── Info ── */}
-            <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
-              <MetadataPanel />
-            </CollapsibleSection>
-            <CollapsibleSection id="history" label="History" defaultOpen={false}>
-              <HistoryPanel />
-            </CollapsibleSection>
+            <PanelGroup label="Info" defaultOpen={false}>
+              <CollapsibleSection id="metadata" label="Metadata">
+                <MetadataPanel />
+              </CollapsibleSection>
+              <CollapsibleSection id="history" label="History" defaultOpen={false}>
+                <HistoryPanel />
+              </CollapsibleSection>
+            </PanelGroup>
           </aside>
         </>
       )}
@@ -407,6 +427,10 @@ export function AppShell() {
           onClose={() => setIsCommandPaletteOpen(false)}
           onOpenCheatSheet={() => setIsCheatSheetOpen(true)}
         />
+      )}
+
+      {tutorial.open && (
+        <TutorialOverlay module={module} onClose={tutorial.dismiss} />
       )}
     </div>
   );
