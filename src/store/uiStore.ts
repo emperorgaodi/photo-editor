@@ -10,7 +10,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from '@/store/safeStorage';
 
 /** Top-level modules the app switches between. */
-export type AppModule = 'library' | 'develop';
+export type AppModule = 'library' | 'develop' | 'cull';
 
 export const LEFT_PANEL_MIN_WIDTH = 180;
 export const LEFT_PANEL_MAX_WIDTH = 360;

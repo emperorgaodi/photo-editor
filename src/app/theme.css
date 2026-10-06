@@ -181,6 +181,13 @@ button:disabled {
   border: 0;
 }
 
+/* Suppresses transitions for 2 frames when toggling dark/light mode. */
+.no-transition *,
+.no-transition *::before,
+.no-transition *::after {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

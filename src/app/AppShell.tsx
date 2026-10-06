@@ -51,6 +51,7 @@ import { usePhotoStore } from '@/store/photoStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CheatSheet } from '@/app/CheatSheet';
 import { CommandPalette } from '@/app/CommandPalette';
+import { CullView } from '@/app/CullView';
 
 export function AppShell() {
   const module = useUiStore((state) => state.module);
@@ -59,8 +60,6 @@ export function AppShell() {
   const isFilmstripOpen = useUiStore((state) => state.isFilmstripOpen);
   const leftPanelWidth = useUiStore((state) => state.leftPanelWidth);
   const rightPanelWidth = useUiStore((state) => state.rightPanelWidth);
-  const layoutStyle = useUiStore((state) => state.layoutStyle);
-  const setLayoutStyle = useUiStore((state) => state.setLayoutStyle);
   const theme = useUiStore((state) => state.theme);
   const toggleTheme = useUiStore((state) => state.toggleTheme);
   const toggleLeftPanel = useUiStore((state) => state.toggleLeftPanel);
@@ -276,24 +275,18 @@ export function AppShell() {
         <div className={styles.spacer} />
         <ModuleSwitch />
         <div className={styles.spacer} />
-        {module === 'develop' && (
-          <button
-            type="button"
-            className={styles.textButton}
-            onClick={() => setLayoutStyle(layoutStyle === 'classic' ? 'modern' : 'classic')}
-            aria-label={`Switch to ${layoutStyle === 'classic' ? 'Modern' : 'Classic'} layout`}
-            title={`Switch to ${layoutStyle === 'classic' ? 'Modern' : 'Classic'} layout`}
-          >
-            {layoutStyle === 'classic' ? 'Modern' : 'Classic'}
-          </button>
-        )}
         <VersionsPopover />
         <SyncPanel />
         <JobsPill />
         <button
           type="button"
           className={styles.textButton}
-          onClick={toggleTheme}
+          onClick={() => {
+            const el = document.documentElement;
+            el.classList.add('no-transition');
+            toggleTheme();
+            requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('no-transition')));
+          }}
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
         >
@@ -325,7 +318,7 @@ export function AppShell() {
         </>
       )}
 
-      <main id="main-content" className={styles.center} aria-label={module === 'develop' ? 'Image' : 'Photo grid'}>
+      <main id="main-content" className={styles.center} aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}>
         {module === 'develop' ? (
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
@@ -335,6 +328,8 @@ export function AppShell() {
               <MaskOverlay />
             )}
           </>
+        ) : module === 'cull' ? (
+          <CullView />
         ) : (
           <LibraryGrid loader={photoLoader} />
         )}
@@ -355,51 +350,46 @@ export function AppShell() {
           {!isCompact && <ResizeHandle side="right" />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
-            {layoutStyle === 'modern' ? (
-              <>
-                <MetadataPanel />
-                <GeometryControls />
-                <BasicPanel renderer={renderer} />
-                <DcpProfilePicker />
-                <CurveEditor />
-                <LooksControl />
-                <MasksPanel />
-                <RetouchPanel />
-                <FillPanel />
-                <HistoryPanel />
-              </>
-            ) : (
-              <>
-                <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
-                  <MetadataPanel />
-                </CollapsibleSection>
-                <CollapsibleSection id="geometry" label="Geometry">
-                  <GeometryControls />
-                </CollapsibleSection>
-                <CollapsibleSection id="basic" label="Basic">
-                  <BasicPanel renderer={renderer} />
-                  <DcpProfilePicker />
-                </CollapsibleSection>
-                <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
-                  <CurveEditor />
-                </CollapsibleSection>
-                <CollapsibleSection id="looks" label="Looks" defaultOpen={false}>
-                  <LooksControl />
-                </CollapsibleSection>
-                <CollapsibleSection id="masks" label="Masks" defaultOpen={false}>
-                  <MasksPanel />
-                </CollapsibleSection>
-                <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
-                  <RetouchPanel />
-                </CollapsibleSection>
-                <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
-                  <FillPanel />
-                </CollapsibleSection>
-                <CollapsibleSection id="history" label="History" defaultOpen={false}>
-                  <HistoryPanel />
-                </CollapsibleSection>
-              </>
-            )}
+
+            {/* ── Light ── */}
+            <CollapsibleSection id="basic" label="Light">
+              <BasicPanel renderer={renderer} />
+              <DcpProfilePicker />
+            </CollapsibleSection>
+            <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
+              <CurveEditor />
+            </CollapsibleSection>
+
+            {/* ── Color ── */}
+            <CollapsibleSection id="looks" label="Color &amp; Looks" defaultOpen={false}>
+              <LooksControl />
+            </CollapsibleSection>
+
+            {/* ── Masking (AI) ── */}
+            <CollapsibleSection id="masks" label="Masks &amp; AI" defaultOpen={false}>
+              <MasksPanel />
+            </CollapsibleSection>
+
+            {/* ── Geometry ── */}
+            <CollapsibleSection id="geometry" label="Geometry &amp; Lens" defaultOpen={false}>
+              <GeometryControls />
+            </CollapsibleSection>
+
+            {/* ── Retouch (AI) ── */}
+            <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
+              <RetouchPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
+              <FillPanel />
+            </CollapsibleSection>
+
+            {/* ── Info ── */}
+            <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
+              <MetadataPanel />
+            </CollapsibleSection>
+            <CollapsibleSection id="history" label="History" defaultOpen={false}>
+              <HistoryPanel />
+            </CollapsibleSection>
           </aside>
         </>
       )}

@@ -5,6 +5,7 @@ import { useUiStore, type AppModule } from '@/store/uiStore';
 const MODULES: ReadonlyArray<{ id: AppModule; label: string }> = [
   { id: 'library', label: 'Library' },
   { id: 'develop', label: 'Develop' },
+  { id: 'cull', label: 'Cull' },
 ];
 
 export function ModuleSwitch() {
