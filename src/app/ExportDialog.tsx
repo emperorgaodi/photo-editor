@@ -22,6 +22,8 @@ import {
   resizeImageData,
   type ExportFormat,
 } from '@/io/export';
+import { serializeXmp, sidecarFileName } from '@/io/xmpSidecar';
+import { useLibraryStore } from '@/store/libraryStore';
 
 /** The slice of the renderer the dialog needs. */
 export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize' | 'capabilities'>;
@@ -77,6 +79,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [watermarkText, setWatermarkText] = useState<string>(savedPrefs?.watermarkText ?? '');
   const [watermarkOpacity, setWatermarkOpacity] = useState<number>(savedPrefs?.watermarkOpacity ?? 0.5);
   const [watermarkPosition, setWatermarkPosition] = useState<ExportPrefs['watermarkPosition']>(savedPrefs?.watermarkPosition ?? 'bottomRight');
+  const [exportXmp, setExportXmp] = useState(false);
   const canP3 = renderer.capabilities?.isP3 ?? false;
   // The displayed size already reflects crop/rotate, so it is the true export size.
   const displayedSize = useViewStore((state) => state.image);
@@ -109,7 +112,14 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
       const watermark = watermarkText ? { text: watermarkText, opacity: watermarkOpacity, position: watermarkPosition! } : undefined;
       const blob = await encodeImage(sized, { format, quality, colorSpace, outputSharpening, watermark });
       saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null, outputSharpening, filenameTemplate, watermarkText, watermarkOpacity, watermarkPosition });
-      downloadBlob(blob, exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined));
+      const outName = exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined);
+      downloadBlob(blob, outName);
+      if (exportXmp && fileName) {
+        const photos = useLibraryStore.getState().photos;
+        const photo = photos.find((p) => p.name === fileName);
+        const xml = serializeXmp({ rating: photo?.rating, flag: photo?.flag, label: photo?.label }, fileName);
+        downloadBlob(new Blob([xml], { type: 'application/rdf+xml' }), sidecarFileName(outName));
+      }
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The photo could not be exported.');
@@ -317,6 +327,14 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               </label>
             </>
           )}
+        </fieldset>
+
+        <fieldset className={styles.field}>
+          <legend className={styles.legend}>Sidecar</legend>
+          <label className={styles.barControl}>
+            <input type="checkbox" checked={exportXmp} onChange={(e) => setExportXmp(e.target.checked)} />
+            Save XMP sidecar (rating, flag, label)
+          </label>
         </fieldset>
 
         {error && (
