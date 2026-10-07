@@ -6,8 +6,11 @@
 import { create } from 'zustand';
 import {
   getAllPhotos,
+  getDeletedPhotos,
   getBlob,
+  softDeletePhotoRecord,
   deletePhotoRecord,
+  restorePhotoRecord,
   setPhotoAttributes,
   setPhotoFaces,
   type PhotoAttributes,
@@ -186,6 +189,7 @@ function applyPatch(photo: LibraryPhoto, patch: PhotoAttributes): LibraryPhoto {
 
 interface LibraryState {
   photos: LibraryPhoto[];
+  deletedPhotos: LibraryPhoto[];
   /** `{done,total}` while importing, else null. */
   progress: { done: number; total: number } | null;
   sort: LibrarySort;
@@ -202,12 +206,17 @@ interface LibraryState {
   applyCull: () => number;
   /** Detects faces (closed eyes / smiles) across the library, tracked as a job. */
   analyzeFaces: () => Promise<void>;
-  /** Removes photos from the library (IndexedDB). Pass the File handles to also attempt device deletion via File System Access API. */
+  /** Soft-deletes photos (moves to Recently Deleted). */
   deletePhotos: (ids: string[], files?: FileSystemFileHandle[]) => Promise<void>;
+  /** Restores photos from Recently Deleted back to the main library. */
+  restorePhotos: (ids: string[]) => Promise<void>;
+  /** Permanently deletes photos from Recently Deleted (removes from IndexedDB). */
+  permanentlyDeletePhotos: (ids: string[]) => Promise<void>;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
   photos: [],
+  deletedPhotos: [],
   progress: null,
   sort: 'newest',
   filter: {
@@ -218,21 +227,12 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     blurThreshold: DEFAULT_BLUR_THRESHOLD,
   },
   refresh: async () => {
-    const records = await getAllPhotos();
-    set({
-      photos: records.map((r) => ({
-        id: r.id,
-        name: r.name,
-        updatedAt: r.updatedAt,
-        rating: r.rating,
-        flag: r.flag,
-        label: r.label,
-        blurScore: r.blurScore,
-        dHash: r.dHash,
-        format: r.format,
-        faces: r.faces,
-      })),
+    const [records, deleted] = await Promise.all([getAllPhotos(), getDeletedPhotos()]);
+    const toGrid = (r: Awaited<ReturnType<typeof getAllPhotos>>[number]) => ({
+      id: r.id, name: r.name, updatedAt: r.updatedAt, rating: r.rating, flag: r.flag,
+      label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
     });
+    set({ photos: records.map(toGrid), deletedPhotos: deleted.map(toGrid) });
   },
   setAttributes: (id, patch) => {
     set((state) => ({
@@ -295,18 +295,19 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
       set({ progress: null });
     }
   },
-  deletePhotos: async (ids, files) => {
+  deletePhotos: async (ids) => {
+    await Promise.all(ids.map((id) => softDeletePhotoRecord(id)));
+    set((state) => ({
+      photos: state.photos.filter((p) => !ids.includes(p.id)),
+    }));
+    await get().refresh();
+  },
+  restorePhotos: async (ids) => {
+    await Promise.all(ids.map((id) => restorePhotoRecord(id)));
+    await get().refresh();
+  },
+  permanentlyDeletePhotos: async (ids) => {
     await Promise.all(ids.map((id) => deletePhotoRecord(id)));
-    if (files) {
-      for (const handle of files) {
-        try {
-          // File System Access API: remove() is available in Chromium 110+
-          await (handle as FileSystemFileHandle & { remove?: () => Promise<void> }).remove?.();
-        } catch {
-          // Silently skip — browser may not support remove() or permission denied
-        }
-      }
-    }
-    set((state) => ({ photos: state.photos.filter((p) => !ids.includes(p.id)) }));
+    set((state) => ({ deletedPhotos: state.deletedPhotos.filter((p) => !ids.includes(p.id)) }));
   },
 }));

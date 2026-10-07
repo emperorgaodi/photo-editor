@@ -319,6 +319,9 @@ export function LibraryGrid({ loader }: Props) {
   const refresh = useLibraryStore((state) => state.refresh);
   const applyCull = useLibraryStore((state) => state.applyCull);
   const deletePhotos = useLibraryStore((state) => state.deletePhotos);
+  const deletedPhotos = useLibraryStore((state) => state.deletedPhotos);
+  const restorePhotos = useLibraryStore((state) => state.restorePhotos);
+  const permanentlyDeletePhotos = useLibraryStore((state) => state.permanentlyDeletePhotos);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
@@ -352,6 +355,7 @@ export function LibraryGrid({ loader }: Props) {
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
+  const [showRecentlyDeleted, setShowRecentlyDeleted] = useState(false);
   const [spray, setSpray] = useState<string>('off');
   const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
   const [expandedStacks, setExpandedStacks] = useState<Set<string>>(new Set());
@@ -552,6 +556,25 @@ export function LibraryGrid({ loader }: Props) {
           </nav>
           <div className={styles.gridViewport}>
             <p className={styles.centerHint}>No photos yet — import some to get started.</p>
+            {showRecentlyDeleted && (
+              <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Recently Deleted">
+                <div className={styles.dialog} style={{ maxWidth: 480, width: '90vw' }}>
+                  <p className={styles.dialogTitle}>Recently Deleted ({deletedPhotos.length})</p>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--s-3)', maxHeight: 280, overflowY: 'auto' }}>
+                    {deletedPhotos.map((p) => (
+                      <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', padding: 'var(--s-1) 0', borderBottom: '1px solid var(--c-border)' }}>
+                        <span style={{ flex: 1, fontSize: 'var(--fs-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                        <button type="button" className={styles.snapshotAction} onClick={() => void restorePhotos([p.id])}>Restore</button>
+                        <button type="button" className={styles.snapshotAction} style={{ color: 'var(--c-danger)' }} onClick={() => { if (window.confirm(`Permanently delete "${p.name}"?`)) void permanentlyDeletePhotos([p.id]); }}>Delete</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={styles.dialogActions}>
+                    <button type="button" className={styles.geoButton} onClick={() => setShowRecentlyDeleted(false)}>Close</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -798,6 +821,16 @@ export function LibraryGrid({ loader }: Props) {
           })}
           <div className={styles.folderSectionLabel}>Collections</div>
           <CollectionsPanel />
+          {deletedPhotos.length > 0 && (
+            <button
+              type="button"
+              className={styles.folderItem}
+              style={{ marginTop: 'auto', opacity: 0.6 }}
+              onClick={() => setShowRecentlyDeleted(true)}
+            >
+              🗑 Recently Deleted ({deletedPhotos.length})
+            </button>
+          )}
         </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
         {displayedPhotos.length === 0 ? (
@@ -858,25 +891,14 @@ export function LibraryGrid({ loader }: Props) {
         <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Delete photos">
           <div className={styles.dialog}>
             <p className={styles.dialogTitle}>
-              Remove {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'}?
+              Move {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'} to Recently Deleted?
             </p>
             <p className={styles.dialogBody}>
-              The file{pendingDelete.length === 1 ? '' : 's'} can be removed from Lumina only, or also deleted from your device.
+              You can restore them from Recently Deleted later.
             </p>
             <div className={styles.dialogActions}>
               <button type="button" className={styles.geoButton} onClick={() => setPendingDelete(null)}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                className={styles.geoButton}
-                onClick={() => {
-                  void deletePhotos(pendingDelete);
-                  setSelectedIds(new Set());
-                  setPendingDelete(null);
-                }}
-              >
-                Remove from Lumina
               </button>
               <button
                 type="button"
@@ -888,8 +910,35 @@ export function LibraryGrid({ loader }: Props) {
                   setPendingDelete(null);
                 }}
               >
-                Delete from device
+                Move to Recently Deleted
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Recently Deleted dialog ── */}
+      {showRecentlyDeleted && (
+        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Recently Deleted">
+          <div className={styles.dialog} style={{ maxWidth: 480, width: '90vw' }}>
+            <p className={styles.dialogTitle}>Recently Deleted ({deletedPhotos.length})</p>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--s-3)', maxHeight: 280, overflowY: 'auto' }}>
+              {deletedPhotos.map((p) => (
+                <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', padding: 'var(--s-1) 0', borderBottom: '1px solid var(--c-border)' }}>
+                  <span style={{ flex: 1, fontSize: 'var(--fs-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                  <button type="button" className={styles.snapshotAction} onClick={() => void restorePhotos([p.id])}>Restore</button>
+                  <button type="button" className={styles.snapshotAction} style={{ color: 'var(--c-danger)' }} onClick={() => { if (window.confirm(`Permanently delete "${p.name}"?`)) void permanentlyDeletePhotos([p.id]); }}>Delete</button>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.dialogActions}>
+              <button type="button" className={styles.geoButton} onClick={() => setShowRecentlyDeleted(false)}>Close</button>
+              {deletedPhotos.length > 0 && (
+                <button type="button" className={styles.geoButton} style={{ color: 'var(--c-danger)' }}
+                  onClick={() => { if (window.confirm(`Permanently delete all ${deletedPhotos.length} photos?`)) void permanentlyDeletePhotos(deletedPhotos.map((p) => p.id)); }}>
+                  Delete All
+                </button>
+              )}
             </div>
           </div>
         </div>
