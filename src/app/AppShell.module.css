@@ -1775,3 +1775,11 @@
   border-color: var(--c-border-strong);
   color: var(--c-text);
 }
+
+/* Collections panel footer with album creation buttons */
+.collectionsFooter {
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-top: 1px solid var(--c-border);
+}

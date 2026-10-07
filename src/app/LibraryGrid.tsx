@@ -26,7 +26,7 @@ import {
 } from '@/store/libraryStore';
 import { useBatchExportStore } from '@/store/batchExportStore';
 import { CollectionsPanel } from '@/app/CollectionsPanel';
-import { useCollectionsStore } from '@/store/collectionsStore';
+import { useCollectionsStore, smartAlbumMembers } from '@/store/collectionsStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -378,7 +378,14 @@ export function LibraryGrid({ loader }: Props) {
 
   const allShown = visiblePhotos(photos, filter, sort);
   const collectionFiltered = activeCollectionId && activeCollection
-    ? allShown.filter((p) => activeCollection.photoIds.includes(p.id))
+    ? (() => {
+        const ids = new Set(
+          activeCollection.criteria
+            ? smartAlbumMembers(photos, activeCollection.criteria)
+            : activeCollection.photoIds
+        );
+        return allShown.filter((p) => ids.has(p.id));
+      })()
     : allShown;
   const shown = searchText ? collectionFiltered.filter((p) => {
     const terms = searchText.trim().split(/\s+/);
