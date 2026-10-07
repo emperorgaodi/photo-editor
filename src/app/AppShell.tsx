@@ -59,6 +59,7 @@ import {
 import { usePhotoStore } from '@/store/photoStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { openStoredPhoto } from '@/app/editPersistence';
+import { getBlob } from '@/library/db';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CheatSheet } from '@/app/CheatSheet';
 import { CommandPalette } from '@/app/CommandPalette';
@@ -210,6 +211,16 @@ export function AppShell() {
       if (state.patches !== previous.patches) void photoLoader.setPatches(state.patches);
     });
   }, [photoLoader]);
+
+  // Prefetch the next photo's blob after the current one opens (background, best-effort).
+  const currentPhotoName = usePhotoStore((state) => state.fileName);
+  useEffect(() => {
+    if (!currentPhotoName) return;
+    const { photos } = useLibraryStore.getState();
+    const idx = photos.findIndex((p) => p.name === currentPhotoName);
+    const nextPhoto = idx >= 0 ? photos[idx + 1] : undefined;
+    if (nextPhoto) void getBlob(nextPhoto.id); // warm the browser's IndexedDB read cache
+  }, [currentPhotoName]);
 
   // Re-decode when the demosaic quality changes (only meaningful for RAW files; no-op otherwise).
   const demosaicQual = useEditStore((state) => state.params.demosaicQual);

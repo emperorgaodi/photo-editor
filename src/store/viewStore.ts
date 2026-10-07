@@ -28,6 +28,8 @@ interface ViewState {
   isShowingBefore: boolean;
   /** Toggles the before/after comparison. */
   toggleBefore: () => void;
+  /** Directly set whether the original is shown (for hold-key behaviour). */
+  setShowingBefore: (value: boolean) => void;
   /** Whether the draggable before/after split is active (toggled with `Y`). */
   isSplitting: boolean;
   /** Divider position, 0..1 across the canvas. */
@@ -67,6 +69,7 @@ export const useViewStore = create<ViewState>()((set) => {
     setDraggingSlider: (dragging) => set({ isDraggingSlider: dragging }),
     toggleClipping: () => set((state) => ({ isClippingShown: !state.isClippingShown })),
     toggleBefore: () => set((state) => ({ isShowingBefore: !state.isShowingBefore })),
+    setShowingBefore: (value) => set({ isShowingBefore: value }),
     toggleSplit: () => set((state) => ({ isSplitting: !state.isSplitting })),
     setSplitX: (x) => set({ splitX: Math.min(1, Math.max(0, x)) }),
 

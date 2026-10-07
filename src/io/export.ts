@@ -19,6 +19,8 @@ export interface ExportOptions {
    * exported PNG/JPEG when the browser supports it. Defaults to 'srgb'.
    */
   colorSpace?: 'srgb' | 'display-p3';
+  /** Output sharpening applied after resize: 0 = none, 0.5 = standard, 1 = high. */
+  outputSharpening?: number;
 }
 
 export const DEFAULT_EXPORT_OPTIONS: ExportOptions = { format: 'jpeg', quality: 0.92 };
@@ -34,10 +36,50 @@ const MIME_TYPES: Record<ExportFormat, string> = {
 const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', tiff: 'tif', avif: 'avif' };
 
 /** `holiday.CR3` → `holiday.jpg`; names without an extension just gain one. */
-export function exportFileName(sourceName: string, format: ExportFormat): string {
+export function exportFileName(sourceName: string, format: ExportFormat, template?: string): string {
   const dot = sourceName.lastIndexOf('.');
   const base = dot > 0 ? sourceName.slice(0, dot) : sourceName;
-  return `${base || 'photo'}.${EXTENSIONS[format]}`;
+  const ext = EXTENSIONS[format];
+  if (template) {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const resolved = template
+      .replace(/{name}/g, base || 'photo')
+      .replace(/{date}/g, date)
+      .replace(/{ext}/g, ext)
+      .replace(/{year}/g, String(now.getFullYear()))
+      .replace(/{month}/g, String(now.getMonth() + 1).padStart(2, '0'))
+      .replace(/{day}/g, String(now.getDate()).padStart(2, '0'));
+    return resolved.endsWith(`.${ext}`) ? resolved : `${resolved}.${ext}`;
+  }
+  return `${base || 'photo'}.${ext}`;
+}
+
+/**
+ * Applies an unsharp mask to ImageData. amount 0..1 controls strength.
+ * Uses a simple 3×3 sharpen kernel scaled by amount.
+ */
+export function sharpenImageData(image: ImageData, amount: number): ImageData {
+  if (amount <= 0) return image;
+  const { width, height, data } = image;
+  const out = new Uint8ClampedArray(data.length);
+  const k = amount * 0.6; // max kernel weight
+  // 3×3 unsharp kernel: center = 1 + 4k, edge = -k, corner = 0
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const centre = data[i + c]!;
+        const n = y > 0 ? data[((y - 1) * width + x) * 4 + c]! : centre;
+        const s = y < height - 1 ? data[((y + 1) * width + x) * 4 + c]! : centre;
+        const w = x > 0 ? data[(y * width + x - 1) * 4 + c]! : centre;
+        const e = x < width - 1 ? data[(y * width + x + 1) * 4 + c]! : centre;
+        out[i + c] = Math.min(255, Math.max(0, Math.round(centre * (1 + 4 * k) - k * (n + s + w + e))));
+      }
+      out[i + 3] = data[i + 3]!;
+    }
+  }
+  return new ImageData(out, width, height);
 }
 
 /**
@@ -47,22 +89,24 @@ export function exportFileName(sourceName: string, format: ExportFormat): string
  *   falls back to PNG for a format it doesn't support — the file would be mislabelled.
  */
 export async function encodeImage(image: ImageData, options: ExportOptions): Promise<Blob> {
+  const sharpened = options.outputSharpening ? sharpenImageData(image, options.outputSharpening) : image;
+
   // TIFF is encoded directly without a canvas — 16-bit lossless.
   if (options.format === 'tiff') {
-    const bytes = encodeTiff(image);
+    const bytes = encodeTiff(sharpened);
     return new Blob([bytes.buffer as ArrayBuffer], { type: MIME_TYPES.tiff });
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
+  canvas.width = sharpened.width;
+  canvas.height = sharpened.height;
   const colorSpace = options.colorSpace ?? 'srgb';
   const context = canvas.getContext('2d', { colorSpace } as CanvasRenderingContext2DSettings);
   if (!context) throw new Error('This browser cannot encode images.');
   // Re-create ImageData in the target color space so the browser embeds the correct ICC profile.
   const sourceData = colorSpace === 'display-p3'
-    ? new ImageData(image.data, image.width, image.height, { colorSpace: 'display-p3' })
-    : image;
+    ? new ImageData(sharpened.data, sharpened.width, sharpened.height, { colorSpace: 'display-p3' })
+    : sharpened;
   context.putImageData(sourceData, 0, 0);
 
   const type = MIME_TYPES[options.format];

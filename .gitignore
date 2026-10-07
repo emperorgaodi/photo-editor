@@ -10,3 +10,6 @@ test-results/
 # Local session handoff for switching AI chats — never committed.
 HANDOFF.md
 .vercel
+
+launch.log
+vite.log

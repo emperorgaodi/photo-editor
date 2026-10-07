@@ -44,6 +44,8 @@ export interface ExportPrefs {
   quality: number;
   colorSpace: 'srgb' | 'display-p3';
   longEdge: number | null;
+  outputSharpening?: number;
+  filenameTemplate?: string;
 }
 
 export function loadExportPrefs(): ExportPrefs | null {
@@ -67,6 +69,8 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [quality, setQuality] = useState(savedPrefs?.quality ?? DEFAULT_EXPORT_OPTIONS.quality);
   const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>(savedPrefs?.colorSpace ?? 'srgb');
   const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(savedPrefs?.longEdge != null);
+  const [outputSharpening, setOutputSharpening] = useState<number>(savedPrefs?.outputSharpening ?? 0);
+  const [filenameTemplate, setFilenameTemplate] = useState<string>(savedPrefs?.filenameTemplate ?? '');
   const canP3 = renderer.capabilities?.isP3 ?? false;
   // The displayed size already reflects crop/rotate, so it is the true export size.
   const displayedSize = useViewStore((state) => state.image);
@@ -96,9 +100,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         editState.retouch,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
-      const blob = await encodeImage(sized, { format, quality, colorSpace });
-      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null });
-      downloadBlob(blob, exportFileName(fileName ?? 'photo', format));
+      const blob = await encodeImage(sized, { format, quality, colorSpace, outputSharpening });
+      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null, outputSharpening, filenameTemplate });
+      downloadBlob(blob, exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined));
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The photo could not be exported.');
@@ -246,6 +250,38 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </label>
           )}
         </div>
+
+        <div className={styles.field}>
+          <label className={styles.rowLabel} htmlFor="export-filename-template">
+            <span>Filename template</span>
+          </label>
+          <input
+            id="export-filename-template"
+            type="text"
+            className={styles.number}
+            placeholder="{name} — tokens: {name} {date} {year} {month} {day}"
+            value={filenameTemplate}
+            onChange={(e) => setFilenameTemplate(e.target.value)}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <fieldset className={styles.field}>
+          <legend className={styles.legend}>Output sharpening</legend>
+          <div className={styles.formatRow}>
+            {([['None', 0], ['Low', 0.3], ['Standard', 0.6], ['High', 1]] as const).map(([label, val]) => (
+              <label key={label} className={styles.radio}>
+                <input
+                  type="radio"
+                  name="export-sharpening"
+                  checked={outputSharpening === val}
+                  onChange={() => setOutputSharpening(val)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         {error && (
           <p className={styles.error} role="alert">

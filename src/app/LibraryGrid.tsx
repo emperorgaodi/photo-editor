@@ -380,9 +380,25 @@ export function LibraryGrid({ loader }: Props) {
   const collectionFiltered = activeCollectionId && activeCollection
     ? allShown.filter((p) => activeCollection.photoIds.includes(p.id))
     : allShown;
-  const shown = searchText
-    ? collectionFiltered.filter((p) => p.name.toLowerCase().includes(searchText.toLowerCase()))
-    : collectionFiltered;
+  const shown = searchText ? collectionFiltered.filter((p) => {
+    const terms = searchText.trim().split(/\s+/);
+    return terms.every((term) => {
+      const fieldMatch = term.match(/^(\w+):([><=]?)(\S+)$/);
+      if (fieldMatch) {
+        const [, field, op, val] = fieldMatch;
+        if (field === 'rating') {
+          const r = p.rating ?? 0;
+          const n = parseFloat(val ?? '0');
+          return op === '>' ? r > n : op === '<' ? r < n : r === n;
+        }
+        if (field === 'flag') return p.flag === val;
+        if (field === 'label') return p.label === val;
+        if (field === 'format') return (p.format ?? '').toLowerCase() === (val ?? '').toLowerCase();
+        if (field === 'date' && val) return p.name.includes(val);
+      }
+      return p.name.toLowerCase().includes(term.toLowerCase());
+    });
+  }) : collectionFiltered;
 
   // Derive unique folder prefixes from any photo names that include a '/'.
   const folders = useMemo(() => {
