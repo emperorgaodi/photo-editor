@@ -5,6 +5,7 @@
  * `editStore`. Adding a field is a row in `edits/ranges.ts`, never a new
  * component here (ARCHITECTURE §6).
  */
+import type { EditKey } from '@/edits/types';
 import { useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
@@ -315,5 +316,45 @@ export function DcpProfilePicker() {
         {dcpMatrix ? 'Replace .dcp profile' : 'Load .dcp profile'}
       </button>
     </section>
+  );
+}
+
+const HSL_BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'] as const;
+type HslBand = (typeof HSL_BANDS)[number];
+
+/**
+ * Per-colour-band view of the HSL panel: shows H/S/L sliders grouped by band.
+ * Pair with a toggle so the user can switch between this and the flat HSL view.
+ */
+export function HslColorPanel() {
+  const params = useEditStore((state) => state.params);
+  const setParam = useEditStore((state) => state.setParam);
+  const commit = useEditStore((state) => state.commit);
+
+  return (
+    <>
+      {HSL_BANDS.map((band: HslBand) => (
+        <section key={band} className={styles.panelSection}>
+          <div className={styles.groupLabel}>{band}</div>
+          {(['Hue', 'Sat', 'Lum'] as const).map((ch) => {
+            const key = `hsl${ch}${band}` as EditKey;
+            const range = EDIT_RANGES[key];
+            return (
+              <Slider
+                key={ch}
+                label={ch}
+                value={params[key] as number}
+                defaultValue={range.default}
+                min={range.min}
+                max={range.max}
+                step={range.step}
+                onChange={(v) => setParam(key, v)}
+                onCommit={() => commit(`HSL ${band} ${ch}`, key)}
+              />
+            );
+          })}
+        </section>
+      ))}
+    </>
   );
 }

@@ -1569,3 +1569,39 @@
   justify-content: flex-end;
   flex-wrap: wrap;
 }
+
+/* HSL / Color tab toggle */
+.tabBar {
+  display: flex;
+  gap: 2px;
+  margin: var(--s-1) var(--s-2) var(--s-2);
+}
+
+.tabBtn {
+  flex: 1;
+  padding: 3px 0;
+  font-size: var(--fs-sm);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+
+.tabBtn:hover { background: var(--c-surface-3); }
+
+.tabBtnActive {
+  background: var(--c-accent);
+  color: var(--c-on-accent, #fff);
+  border-color: var(--c-accent);
+}
+
+/* Per-band group label in HslColorPanel */
+.groupLabel {
+  font-size: var(--fs-xs, 10px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+  padding: var(--s-1) var(--s-2) 2px;
+}

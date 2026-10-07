@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { BasicPanel, DcpProfilePicker, TreatmentToggle } from '@/app/BasicPanel';
+import { BasicPanel, DcpProfilePicker, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
 import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
@@ -223,6 +223,7 @@ export function AppShell() {
   }
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [hslView, setHslView] = useState<'hsl' | 'color'>('hsl');
   const tutorial = useTutorial(module);
   const isCropping = useToolStore((state) => state.isCropping);
   const maskSelectedId = useMaskUiStore((state) => state.selectedId);
@@ -492,7 +493,13 @@ export function AppShell() {
             {/* ── Color ── */}
             <PanelGroup label="Color">
               <CollapsibleSection id="hsl" label="HSL / Color">
-                <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
+                <div className={styles.tabBar}>
+                  <button type="button" className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('hsl')}>HSL</button>
+                  <button type="button" className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('color')}>Color</button>
+                </div>
+                {hslView === 'hsl'
+                  ? <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
+                  : <HslColorPanel />}
               </CollapsibleSection>
               <CollapsibleSection id="grading" label="Color Grading" defaultOpen={false}>
                 <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
