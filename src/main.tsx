@@ -1,10 +1,14 @@
 /** Application entry point: mounts the React tree into #root. */
-import { StrictMode, useState } from 'react';
+import { StrictMode, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AppShell } from '@/app/AppShell';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { LandingPage } from '@/app/LandingPage';
 import '@/app/theme.css';
+
+// Lazy-load AppShell so the heavy editor chunk doesn't block LandingPage paint.
+const AppShell = lazy(() =>
+  import('@/app/AppShell').then((m) => ({ default: m.AppShell })),
+);
 
 const container = document.getElementById('root');
 if (!container) {
@@ -22,13 +26,26 @@ function Root() {
   if (!inApp) return <LandingPage onEnter={enterApp} />;
   return (
     <ErrorBoundary>
-      <AppShell />
+      <Suspense fallback={null}>
+        <AppShell />
+      </Suspense>
     </ErrorBoundary>
   );
 }
 
-createRoot(container).render(
+const root = createRoot(container);
+root.render(
   <StrictMode>
     <Root />
   </StrictMode>,
 );
+
+// Fade out the HTML splash once React has painted.
+requestAnimationFrame(() => {
+  const splash = document.getElementById('splash');
+  if (splash) {
+    splash.style.opacity = '0';
+    splash.style.transition = 'opacity 0.3s ease';
+    setTimeout(() => splash.remove(), 300);
+  }
+});

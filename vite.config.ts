@@ -86,6 +86,20 @@ export default defineConfig({
       'X-Frame-Options': 'DENY',
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Split heavy deps into separate cacheable chunks so the main bundle stays small.
+        manualChunks(id) {
+          if (id.includes('onnxruntime-web')) return 'vendor-onnx';
+          if (id.includes('@vladmandic/face-api')) return 'vendor-face';
+          if (id.includes('@supabase')) return 'vendor-supabase';
+          if (id.includes('ag-psd') || id.includes('utif') || id.includes('libraw-wasm')) return 'vendor-io';
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react';
+        },
+      },
+    },
+  },
   // App workers are ES module workers; ES format is required once the PWA plugin
   // turns on code-splitting (the default 'iife' is incompatible).
   worker: { format: 'es' },

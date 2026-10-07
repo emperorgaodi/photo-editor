@@ -20,7 +20,36 @@
     <title>Lumina</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Inline splash: visible immediately while JS/Rust compile. React replaces this on mount. -->
+      <style>
+        #splash {
+          position: fixed; inset: 0;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+          background: #141414; color: #fff; font-family: system-ui, sans-serif;
+          transition: opacity 0.3s ease;
+        }
+        #splash svg { width: 56px; height: 56px; opacity: 0.9; }
+        #splash-label { font-size: 13px; letter-spacing: 0.08em; color: #888; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #splash-ring {
+          width: 32px; height: 32px;
+          border: 2px solid #333; border-top-color: #aaa;
+          border-radius: 50%;
+          animation: spin 0.9s linear infinite;
+        }
+      </style>
+      <div id="splash">
+        <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="28" cy="28" r="26" stroke="#444" stroke-width="2"/>
+          <circle cx="28" cy="28" r="18" fill="#222"/>
+          <circle cx="28" cy="22" r="6" fill="#ccc"/>
+          <path d="M14 40 Q28 28 42 40" stroke="#888" stroke-width="1.5" fill="none"/>
+        </svg>
+        <div id="splash-ring"></div>
+        <span id="splash-label">Lumina</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
