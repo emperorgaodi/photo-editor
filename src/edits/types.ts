@@ -160,6 +160,26 @@ export interface EditParams {
   perspX: number;
   /** Transform — vertical offset: -100..100. */
   perspY: number;
+  /** B&W Mix: how much the Red channel contributes to monochrome luminance, -100..100. */
+  bwMixRed: number;
+  /** B&W Mix: Orange channel contribution. */
+  bwMixOrange: number;
+  /** B&W Mix: Yellow channel contribution. */
+  bwMixYellow: number;
+  /** B&W Mix: Green channel contribution. */
+  bwMixGreen: number;
+  /** B&W Mix: Aqua channel contribution. */
+  bwMixAqua: number;
+  /** B&W Mix: Blue channel contribution. */
+  bwMixBlue: number;
+  /** B&W Mix: Purple channel contribution. */
+  bwMixPurple: number;
+  /** B&W Mix: Magenta channel contribution. */
+  bwMixMagenta: number;
+  /** Lens Corrections: purple fringe amount, 0..100. */
+  defringePurpleAmount: number;
+  /** Lens Corrections: green fringe amount, 0..100. */
+  defringeGreenAmount: number;
 }
 
 /** A key naming one adjustable field. */

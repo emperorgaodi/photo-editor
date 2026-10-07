@@ -55,7 +55,7 @@ export const PHOTO_LABELS: ReadonlyArray<{ name: string; color: string }> = [
 ];
 
 /** How the grid is ordered. */
-export type LibrarySort = 'newest' | 'name' | 'rating';
+export type LibrarySort = 'newest' | 'name' | 'rating' | 'sharpness';
 
 /** Which photos the grid shows. */
 export interface LibraryFilter {
@@ -170,6 +170,7 @@ export function visiblePhotos(
   const sorted = [...filtered];
   if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
   else if (sort === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  else if (sort === 'sharpness') sorted.sort((a, b) => (b.blurScore ?? 0) - (a.blurScore ?? 0));
   else sorted.sort((a, b) => b.updatedAt - a.updatedAt); // newest
   return sorted;
 }

@@ -131,6 +131,18 @@ export const EDIT_RANGES: Record<EditKey, EditRange> = {
   perspScale: { min: -50, max: 50, step: 1, default: 0 },
   perspX: { min: -100, max: 100, step: 1, default: 0 },
   perspY: { min: -100, max: 100, step: 1, default: 0 },
+  // B&W Mix (#115)
+  bwMixRed: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixOrange: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixYellow: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixGreen: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixAqua: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixBlue: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixPurple: { min: -100, max: 100, step: 1, default: 0 },
+  bwMixMagenta: { min: -100, max: 100, step: 1, default: 0 },
+  // Defringe (#132)
+  defringePurpleAmount: { min: 0, max: 100, step: 1, default: 0 },
+  defringeGreenAmount: { min: 0, max: 100, step: 1, default: 0 },
 };
 
 /** Panel layout: which fields appear, in which section, with what labels. */
@@ -285,6 +297,22 @@ export const EDIT_GROUPS: readonly EditGroup[] = [
       { key: 'lensVignetteAmount', label: 'Vignetting', format: signed(0) },
       { key: 'caRed', label: 'CA Red/Cyan', format: signed(0) },
       { key: 'caBlue', label: 'CA Blue/Yellow', format: signed(0) },
+      { key: 'defringePurpleAmount', label: 'Defringe Purple', format: signed(0) },
+      { key: 'defringeGreenAmount', label: 'Defringe Green', format: signed(0) },
+    ],
+  },
+  {
+    id: 'bwMix',
+    label: 'B&W Mix',
+    fields: [
+      { key: 'bwMixRed', label: 'Red', format: signed(0) },
+      { key: 'bwMixOrange', label: 'Orange', format: signed(0) },
+      { key: 'bwMixYellow', label: 'Yellow', format: signed(0) },
+      { key: 'bwMixGreen', label: 'Green', format: signed(0) },
+      { key: 'bwMixAqua', label: 'Aqua', format: signed(0) },
+      { key: 'bwMixBlue', label: 'Blue', format: signed(0) },
+      { key: 'bwMixPurple', label: 'Purple', format: signed(0) },
+      { key: 'bwMixMagenta', label: 'Magenta', format: signed(0) },
     ],
   },
   {

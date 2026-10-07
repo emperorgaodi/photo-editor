@@ -598,9 +598,10 @@ export function LibraryGrid({ loader }: Props) {
               onChange={(event) => setSort(event.target.value as LibrarySort)}
               className={styles.barSelect}
             >
-              <option value="newest">Newest</option>
+              <option value="newest">Newest edited</option>
               <option value="name">Name</option>
               <option value="rating">Rating</option>
+              <option value="sharpness">Sharpness</option>
             </select>
           </label>
           <label className={styles.barControl}>

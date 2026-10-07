@@ -58,6 +58,10 @@ export function CropTool() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const [container, setContainer] = useState<Box>({ left: 0, top: 0, width: 0, height: 0 });
+  const [overlayMode, setOverlayMode] = useState<'thirds' | 'golden' | 'diagonal' | 'none'>('thirds');
+  const cycleOverlay = () => setOverlayMode((m) =>
+    m === 'thirds' ? 'golden' : m === 'golden' ? 'diagonal' : m === 'diagonal' ? 'none' : 'thirds'
+  );
   const [crop, setLocalCrop] = useState<CropRect>(FULL_CROP);
   const cropRef = useRef<CropRect>(FULL_CROP);
   cropRef.current = crop;
@@ -181,10 +185,28 @@ export function CropTool() {
           role="group"
           aria-label="Crop rectangle"
         >
-          <span className={styles.thirdV} style={{ left: '33.33%' }} />
-          <span className={styles.thirdV} style={{ left: '66.66%' }} />
-          <span className={styles.thirdH} style={{ top: '33.33%' }} />
-          <span className={styles.thirdH} style={{ top: '66.66%' }} />
+          {overlayMode === 'thirds' && (
+            <>
+              <span className={styles.thirdV} style={{ left: '33.33%' }} />
+              <span className={styles.thirdV} style={{ left: '66.66%' }} />
+              <span className={styles.thirdH} style={{ top: '33.33%' }} />
+              <span className={styles.thirdH} style={{ top: '66.66%' }} />
+            </>
+          )}
+          {overlayMode === 'golden' && (
+            <>
+              <span className={styles.thirdV} style={{ left: '38.2%' }} />
+              <span className={styles.thirdV} style={{ left: '61.8%' }} />
+              <span className={styles.thirdH} style={{ top: '38.2%' }} />
+              <span className={styles.thirdH} style={{ top: '61.8%' }} />
+            </>
+          )}
+          {overlayMode === 'diagonal' && (
+            <svg className={styles.diagOverlay} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
+              <line x1="0" y1="100" x2="100" y2="0" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
+            </svg>
+          )}
           {CORNERS.map((corner) => (
             <span
               key={corner}
@@ -209,6 +231,14 @@ export function CropTool() {
             {preset.label}
           </button>
         ))}
+        <button
+          type="button"
+          className={styles.preset}
+          onClick={cycleOverlay}
+          title="Cycle overlay (thirds → golden ratio → diagonal → none)"
+        >
+          {overlayMode === 'thirds' ? '⅓' : overlayMode === 'golden' ? 'φ' : overlayMode === 'diagonal' ? '╲' : '○'}
+        </button>
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={cancel}>

@@ -131,6 +131,25 @@ function CopyPasteFloat() {
   );
 }
 
+/** Upright preset buttons: zero out vertical/horizontal perspective corrections. */
+function UprightPresets() {
+  const setParam = useEditStore((state) => state.setParam);
+  const commit = useEditStore((state) => state.commit);
+  const apply = (label: string, v: number, h: number) => {
+    setParam('perspV', v);
+    setParam('perspH', h);
+    commit(label);
+  };
+  return (
+    <div className={styles.uprightRow}>
+      <span className={styles.panelLabel}>Upright</span>
+      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Level', 0, 0)} title="Zero vertical + horizontal distortion">Level</button>
+      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Vertical', 0, useEditStore.getState().params.perspH)} title="Zero vertical only">Vertical</button>
+      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Full', 0, 0)} title="Zero all perspective">Full</button>
+    </div>
+  );
+}
+
 export function AppShell() {
   const module = useUiStore((state) => state.module);
   const isLeftPanelOpen = useUiStore((state) => state.isLeftPanelOpen);
@@ -226,8 +245,12 @@ export function AppShell() {
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [hslView, setHslView] = useState<'hsl' | 'color'>('hsl');
+  const [hslSubTab, setHslSubTab] = useState<'hue' | 'sat' | 'lum' | 'all'>('all');
+  const bwAmount = useEditStore((state) => state.params.bwAmount);
   const tutorial = useTutorial(module);
   const isCropping = useToolStore((state) => state.isCropping);
+  const isRetouching = useToolStore((state) => state.isRetouching);
+  const isBrushingMask = useToolStore((state) => state.isBrushingMask);
   const maskSelectedId = useMaskUiStore((state) => state.selectedId);
   const isMaskOverlayShown = useMaskUiStore((state) => state.isOverlayShown);
   const hasImage = useViewStore((state) => state.image !== null);
@@ -329,7 +352,7 @@ export function AppShell() {
       } else if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
       } else if (key === '\\') {
-        if (useViewStore.getState().image !== null) useViewStore.getState().toggleBefore();
+        if (useViewStore.getState().image !== null) useViewStore.getState().setShowingBefore(true); return;
       } else if (key === 'y') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleSplit();
       } else if (key === 'r') {
@@ -357,8 +380,15 @@ export function AppShell() {
         }
       }
     };
+    function handleKeyUp(event: KeyboardEvent) {
+      if (event.key === '\\') useViewStore.getState().setShowingBefore(false);
+    }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, []);
 
   // Custom event listeners wired by MenuBar (avoids prop drilling).
@@ -541,7 +571,38 @@ export function AppShell() {
         <>
           {!isCompact && <ResizeHandle side="right" />}
           <aside className={styles.rightPanel} aria-label="Adjustments">
-            <Histogram renderer={renderer} />
+            <BubbleSection id="histogram" label="Histogram">
+              <Histogram renderer={renderer} />
+              <div className={styles.quickToolbar}>
+                <button
+                  type="button"
+                  className={`${styles.quickToolBtn} ${isCropping ? styles.quickToolBtnActive : ''}`}
+                  title="Crop (R)"
+                  disabled={!hasImage}
+                  onClick={() => { if (hasImage) { if (isCropping) useToolStore.getState().stopCrop(); else useToolStore.getState().startCrop(); } }}
+                >
+                  ⊡ Crop
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.quickToolBtn} ${isRetouching ? styles.quickToolBtnActive : ''}`}
+                  title="Spot correction (H)"
+                  disabled={!hasImage}
+                  onClick={() => { if (hasImage) { const t = useToolStore.getState(); if (t.isRetouching) t.stopRetouch(); else t.startRetouch(); } }}
+                >
+                  ✦ Spot
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.quickToolBtn} ${isBrushingMask ? styles.quickToolBtnActive : ''}`}
+                  title="Mask brush"
+                  disabled={!hasImage}
+                  onClick={() => { if (hasImage) { const t = useToolStore.getState(); if (t.isBrushingMask) t.stopBrushMask(); else t.startBrushMask(); } }}
+                >
+                  ◎ Mask
+                </button>
+              </div>
+            </BubbleSection>
 
             <BubbleSection id="basic" label="Basic">
               <TreatmentToggle />
@@ -558,10 +619,32 @@ export function AppShell() {
                 <button type="button" className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('hsl')}>HSL</button>
                 <button type="button" className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('color')}>Color</button>
               </div>
-              {hslView === 'hsl'
-                ? <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
-                : <HslColorPanel />}
+              {hslView === 'hsl' ? (
+                <>
+                  <div className={styles.tabBar} style={{ marginTop: 2 }}>
+                    {(['hue', 'sat', 'lum', 'all'] as const).map((t) => (
+                      <button key={t} type="button" className={`${styles.tabBtn} ${hslSubTab === t ? styles.tabBtnActive : ''}`} onClick={() => setHslSubTab(t)}>
+                        {t === 'hue' ? 'Hue' : t === 'sat' ? 'Sat' : t === 'lum' ? 'Lum' : 'All'}
+                      </button>
+                    ))}
+                  </div>
+                  <BasicPanel renderer={renderer} include={
+                    hslSubTab === 'hue' ? ['hslHue'] :
+                    hslSubTab === 'sat' ? ['hslSat'] :
+                    hslSubTab === 'lum' ? ['hslLum'] :
+                    ['hslHue', 'hslSat', 'hslLum']
+                  } />
+                </>
+              ) : (
+                <HslColorPanel />
+              )}
             </BubbleSection>
+
+            {bwAmount > 0 && (
+              <BubbleSection id="bwMix" label="B&W Mix">
+                <BasicPanel renderer={renderer} include={['bwMix']} />
+              </BubbleSection>
+            )}
 
             <BubbleSection id="grading" label="Color Grading" defaultOpen={false}>
               <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
@@ -577,6 +660,7 @@ export function AppShell() {
 
             <BubbleSection id="perspective" label="Transform" defaultOpen={false}>
               <GeometryControls />
+              <UprightPresets />
               <BasicPanel renderer={renderer} include={['perspective']} />
             </BubbleSection>
 

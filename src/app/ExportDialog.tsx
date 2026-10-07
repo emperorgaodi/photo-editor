@@ -152,6 +152,24 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               <input
                 type="radio"
                 name="export-format"
+                checked={format === 'webp'}
+                onChange={() => setFormat('webp')}
+              />
+              WebP
+            </label>
+            <label className={styles.radio}>
+              <input
+                type="radio"
+                name="export-format"
+                checked={format === 'avif'}
+                onChange={() => setFormat('avif')}
+              />
+              AVIF
+            </label>
+            <label className={styles.radio}>
+              <input
+                type="radio"
+                name="export-format"
                 checked={format === 'tiff'}
                 onChange={() => setFormat('tiff')}
               />
@@ -186,7 +204,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
           </fieldset>
         )}
 
-        {format === 'jpeg' && (
+        {(format === 'jpeg' || format === 'webp' || format === 'avif') && (
           <div className={styles.field}>
             <label className={styles.rowLabel} htmlFor="export-quality">
               <span>Quality</span>

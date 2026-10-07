@@ -8,11 +8,11 @@
 import { encodeTiff } from '@/io/tiff-encode';
 
 /** Output formats every supported browser can encode. */
-export type ExportFormat = 'jpeg' | 'png' | 'webp' | 'tiff';
+export type ExportFormat = 'jpeg' | 'png' | 'webp' | 'tiff' | 'avif';
 
 export interface ExportOptions {
   format: ExportFormat;
-  /** 0..1, used by JPEG and WebP; PNG is lossless and ignores it. */
+  /** 0..1, used by JPEG, WebP and AVIF; PNG and TIFF are lossless and ignore it. */
   quality: number;
   /**
    * Canvas color space for ICC embedding. 'display-p3' embeds a P3 ICC profile in the
@@ -28,9 +28,10 @@ const MIME_TYPES: Record<ExportFormat, string> = {
   png: 'image/png',
   webp: 'image/webp',
   tiff: 'image/tiff',
+  avif: 'image/avif',
 };
 
-const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', tiff: 'tif' };
+const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', tiff: 'tif', avif: 'avif' };
 
 /** `holiday.CR3` → `holiday.jpg`; names without an extension just gain one. */
 export function exportFileName(sourceName: string, format: ExportFormat): string {
