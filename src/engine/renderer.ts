@@ -244,6 +244,9 @@ function adjustmentSteps(
       uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation, u_bw: edits.bwAmount },
     });
   }
+  // Calibration (per-primary R/G/B hue/sat + shadow tint) before HSL.
+  const calStep = calibrationStepFor(passes, edits);
+  if (calStep) steps.push(calStep);
   // Per-band HSL (OKLCH) after the global colour adjustments.
   const hslStep = hslStepFor(passes, edits);
   if (hslStep) steps.push(hslStep);
@@ -466,6 +469,20 @@ const HSL_BANDS = [
  * saturation and luminance is zero. Packs the 24 scalars into three 8-vectors in
  * the same band order the shader expects.
  */
+function calibrationStepFor(passes: StandardPasses, edits: EditParams | undefined): PassStep | null {
+  if (!edits) return null;
+  const { calShadowTint, calRedHue, calRedSat, calGreenHue, calGreenSat, calBlueHue, calBlueSat } = edits;
+  if (!calShadowTint && !calRedHue && !calRedSat && !calGreenHue && !calGreenSat && !calBlueHue && !calBlueSat) return null;
+  return {
+    pass: passes.calibration,
+    uniforms: {
+      u_shadowTint: calShadowTint,
+      u_hue: [calRedHue, calGreenHue, calBlueHue],
+      u_sat: [calRedSat, calGreenSat, calBlueSat],
+    },
+  };
+}
+
 function hslStepFor(passes: StandardPasses, edits: EditParams | undefined): PassStep | null {
   if (!edits) return null;
   const hue = HSL_BANDS.map((b) => edits[`hslHue${b}`]);

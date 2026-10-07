@@ -1,5 +1,6 @@
 /** GLSL sources, bundled as plain strings through Vite's `?raw` import suffix. */
 import agxFrag from '@/engine/shaders/agx.frag?raw';
+import calibrationFrag from '@/engine/shaders/calibration.frag?raw';
 import cameraMatrixFrag from '@/engine/shaders/camera_matrix.frag?raw';
 import blurFrag from '@/engine/shaders/blur.frag?raw';
 import curveFrag from '@/engine/shaders/curve.frag?raw';
@@ -77,4 +78,5 @@ export const SHADERS = {
   geometryFrag,
   perspectiveFrag,
   splitOutputFrag,
+  calibrationFrag,
 } as const;

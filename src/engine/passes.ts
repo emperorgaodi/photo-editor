@@ -85,6 +85,8 @@ export interface StandardPasses {
   readonly perspective: Pass;
   /** Before/after split encode: samples `u_input` (after) and `u_before` by `u_split`. */
   readonly splitOutput: Pass;
+  /** Camera Calibration: shadow tint + per-primary (R/G/B) hue/sat in OKLCH. */
+  readonly calibration: Pass;
   /** Frees every program. */
   dispose(): void;
 }
@@ -141,6 +143,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       geometry: compile('geometry', SHADERS.geometryFrag),
       perspective: compile('perspective', SHADERS.perspectiveFrag),
       splitOutput: compile('split-output', SHADERS.splitOutputFrag),
+      calibration: compile('calibration', SHADERS.calibrationFrag),
       dispose: () => compiled.forEach((pass) => pass.dispose()),
     };
   } catch (error) {
