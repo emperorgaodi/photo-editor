@@ -57,11 +57,14 @@ import {
   resizeImageData,
 } from '@/io/export';
 import { usePhotoStore } from '@/store/photoStore';
+import { useLibraryStore } from '@/store/libraryStore';
+import { openStoredPhoto } from '@/app/editPersistence';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CheatSheet } from '@/app/CheatSheet';
 import { CommandPalette } from '@/app/CommandPalette';
 import { CullView } from '@/app/CullView';
 import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
+import { MenuBar } from '@/app/MenuBar';
 
 /** Small Export dropdown: quick re-export or open the full dialog. */
 function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousPrefs }: {
@@ -358,6 +361,68 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Custom event listeners wired by MenuBar (avoids prop drilling).
+  useEffect(() => {
+    const handlers: Record<string, () => void> = {
+      'lumina:cheatSheet': () => setIsCheatSheetOpen((v) => !v),
+      'lumina:tutorial': () => tutorial.show(),
+      'lumina:commandPalette': () => setIsCommandPaletteOpen((v) => !v),
+      'lumina:exportDialog': () => { if (hasImage) setIsExportOpen(true); },
+      'lumina:exportPrevious': () => { void exportWithPrevious(); },
+      'lumina:import': () => {
+        document.querySelector<HTMLInputElement>('input[type="file"][accept]')?.click();
+      },
+    };
+    const toolHandler = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      const tool = useToolStore.getState();
+      if (detail === 'crop') { if (hasImage) tool.startCrop(); }
+      else if (detail === 'redEye') { if (hasImage) { if (tool.isRedEyeing) tool.stopRedEye(); else tool.startRedEye(); } }
+      else if (detail === 'brush') { if (hasImage) { if (tool.isBrushingMask) tool.stopBrushMask(); else tool.startBrushMask(); } }
+      else if (detail === 'fill') { if (hasImage) { if (tool.isFilling) tool.stopFill(); else tool.startFill(); } }
+      else if (detail === 'wb') { if (hasImage) { if (tool.isPickingWhiteBalance) tool.stopWhiteBalancePick(); else tool.startWhiteBalancePick(); } }
+    };
+    const navigateHandler = (e: Event) => {
+      const delta = (e as CustomEvent<number>).detail;
+      const { photos } = useLibraryStore.getState();
+      const curName = usePhotoStore.getState().fileName;
+      const idx = photos.findIndex(p => p.name === curName);
+      if (idx < 0) return;
+      const next = photos[idx + delta];
+      if (!next) return;
+      void openStoredPhoto((file) => photoLoader.open(file), next.id).then(() => useUiStore.getState().setModule('develop'));
+    };
+    const flagHandler = (e: Event) => {
+      const flag = (e as CustomEvent<'pick' | 'reject'>).detail;
+      const { photos, setAttributes } = useLibraryStore.getState();
+      const curName = usePhotoStore.getState().fileName;
+      const photo = photos.find(p => p.name === curName);
+      if (!photo) return;
+      setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
+    };
+    const ratingHandler = (e: Event) => {
+      const value = (e as CustomEvent<number>).detail;
+      const { photos, setAttributes } = useLibraryStore.getState();
+      const curName = usePhotoStore.getState().fileName;
+      const photo = photos.find(p => p.name === curName);
+      if (!photo) return;
+      setAttributes(photo.id, { rating: (photo.rating === value ? 0 : value) || undefined });
+    };
+    const entries = Object.entries(handlers);
+    entries.forEach(([ev, fn]) => document.addEventListener(ev, fn));
+    document.addEventListener('lumina:tool', toolHandler);
+    document.addEventListener('lumina:navigatePhoto', navigateHandler);
+    document.addEventListener('lumina:flag', flagHandler);
+    document.addEventListener('lumina:rating', ratingHandler);
+    return () => {
+      entries.forEach(([ev, fn]) => document.removeEventListener(ev, fn));
+      document.removeEventListener('lumina:tool', toolHandler);
+      document.removeEventListener('lumina:navigatePhoto', navigateHandler);
+      document.removeEventListener('lumina:flag', flagHandler);
+      document.removeEventListener('lumina:rating', ratingHandler);
+    };
+  }, [hasImage, photoLoader]);
+
   const isCompact = useMediaQuery(`(max-width: ${COMPACT_BREAKPOINT_PX}px)`);
 
   /*
@@ -378,7 +443,7 @@ export function AppShell() {
     <div className={styles.shell} data-theme={theme} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
-        <div className={styles.topbarLeft} />
+        <div className={styles.topbarLeft}><MenuBar /></div>
         <div className={styles.topbarCenter}>
           <ModuleSwitch />
         </div>
