@@ -1273,6 +1273,7 @@
   height: 100%;
   cursor: ew-resize;
   z-index: 2;
+  background: var(--c-border);
 }
 
 .edgeHandleLeft {
@@ -1281,6 +1282,7 @@
   height: 100%;
   cursor: ew-resize;
   z-index: 2;
+  background: var(--c-border);
 }
 
 .resizeHandle:hover,

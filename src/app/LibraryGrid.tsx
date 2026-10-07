@@ -700,26 +700,37 @@ export function LibraryGrid({ loader }: Props) {
             </button>
           )}
         {selectedIds.size > 0 && (
-          <button
-            type="button"
-            className={styles.geoButton}
-            onClick={() => {
-              const colls = useCollectionsStore.getState().collections;
-              if (colls.length === 0) {
-                window.alert('Create a collection first.');
-                return;
-              }
-              const names = colls.map((c, i) => `${i + 1}. ${c.name}`).join('\n');
-              const input = window.prompt(`Add ${selectedIds.size} photo(s) to collection:\n${names}\n\nEnter number:`);
-              const idx = Number(input?.trim()) - 1;
-              const col = colls[idx];
-              if (!col) return;
-              for (const id of selectedIds) useCollectionsStore.getState().addPhoto(col.id, id);
-            }}
-            title="Add selected photos to a collection"
-          >
-            + Collection
-          </button>
+          <>
+            <button
+              type="button"
+              className={styles.geoButton}
+              disabled={!!exportProgress}
+              onClick={() => runExport(Array.from(selectedIds))}
+              title={`Export ${selectedIds.size} selected photo(s)`}
+            >
+              Export {selectedIds.size}
+            </button>
+            <button
+              type="button"
+              className={styles.geoButton}
+              onClick={() => {
+                const colls = useCollectionsStore.getState().collections;
+                if (colls.length === 0) {
+                  window.alert('Create a collection first.');
+                  return;
+                }
+                const names = colls.map((c, i) => `${i + 1}. ${c.name}`).join('\n');
+                const input = window.prompt(`Add ${selectedIds.size} photo(s) to collection:\n${names}\n\nEnter number:`);
+                const idx = Number(input?.trim()) - 1;
+                const col = colls[idx];
+                if (!col) return;
+                for (const id of selectedIds) useCollectionsStore.getState().addPhoto(col.id, id);
+              }}
+              title="Add selected photos to a collection"
+            >
+              + Collection
+            </button>
+          </>
         )}
         </div>
       )}
