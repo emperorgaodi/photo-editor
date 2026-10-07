@@ -38,14 +38,12 @@
   top: 100%;
   left: 0;
   min-width: 200px;
-  background: var(--c-panel-bg);
+  background: var(--c-topbar-bg-solid);
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
   padding: 4px 0;
   z-index: 1000;
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
 }
 
 /* ── Menu items ───────────────────────────────────────────── */
@@ -129,12 +127,10 @@
   top: -4px;
   left: 100%;
   min-width: 160px;
-  background: var(--c-panel-bg);
+  background: var(--c-topbar-bg-solid);
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
   padding: 4px 0;
   z-index: 1001;
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
 }

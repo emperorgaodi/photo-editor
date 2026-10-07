@@ -50,8 +50,9 @@
   --c-danger: #ff6b6b;
   --c-success: #52d68a;
 
-  /* Topbar — slightly more opaque than panels, anchors the chrome */
-  --c-topbar-bg: rgba(24, 23, 30, 0.92);
+  /* Topbar — fully opaque so content below never bleeds through */
+  --c-topbar-bg: rgb(24, 23, 30);
+  --c-topbar-bg-solid: rgb(24, 23, 30);
 }
 
 [data-theme='light'] {
@@ -81,7 +82,8 @@
   --c-danger: #d63a3a;
   --c-success: #2a8c52;
 
-  --c-topbar-bg: rgba(242, 241, 247, 0.92);
+  --c-topbar-bg: rgb(242, 241, 247);
+  --c-topbar-bg-solid: rgb(242, 241, 247);
 }
 
 /* ── Spacing / typography / layout tokens (theme-independent) ───────────── */
