@@ -42,6 +42,8 @@ interface UiState {
   leftPanelWidth: number;
   rightPanelWidth: number;
   filmstripHeight: number;
+  /** Section IDs whose effects are bypassed during rendering. */
+  disabledSections: string[];
   setModule: (module: AppModule) => void;
   setLayoutStyle: (style: LayoutStyle) => void;
   toggleTheme: () => void;
@@ -51,6 +53,7 @@ interface UiState {
   setLeftPanelWidth: (width: number) => void;
   setRightPanelWidth: (width: number) => void;
   setFilmstripHeight: (height: number) => void;
+  toggleSection: (id: string) => void;
   /** Soft proofing gamut warning (S key in Develop). Not persisted. */
   softProofing: boolean;
   toggleSoftProofing: () => void;
@@ -73,6 +76,7 @@ export const useUiStore = create<UiState>()(
       leftPanelWidth: LEFT_PANEL_DEFAULT_WIDTH,
       rightPanelWidth: RIGHT_PANEL_DEFAULT_WIDTH,
       filmstripHeight: FILMSTRIP_DEFAULT_HEIGHT,
+      disabledSections: [],
       setModule: (module) => set({ module }),
       setLayoutStyle: (layoutStyle) => set({ layoutStyle }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
@@ -85,6 +89,12 @@ export const useUiStore = create<UiState>()(
         set({ rightPanelWidth: clamp(width, RIGHT_PANEL_MIN_WIDTH, RIGHT_PANEL_MAX_WIDTH) }),
       setFilmstripHeight: (height) =>
         set({ filmstripHeight: clamp(height, FILMSTRIP_MIN_HEIGHT, FILMSTRIP_MAX_HEIGHT) }),
+      toggleSection: (id) =>
+        set((s) => ({
+          disabledSections: s.disabledSections.includes(id)
+            ? s.disabledSections.filter((x) => x !== id)
+            : [...s.disabledSections, id],
+        })),
       softProofing: false,
       toggleSoftProofing: () => set((s) => ({ softProofing: !s.softProofing })),
     }),

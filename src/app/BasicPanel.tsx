@@ -37,57 +37,13 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
   const copySettings = useEditStore((state) => state.copySettings);
   const pasteSettings = useEditStore((state) => state.pasteSettings);
 
-  const [nlPrompt, setNlPrompt] = useState('');
-  const [nlError, setNlError] = useState<string | null>(null);
-  const [nlBusy, setNlBusy] = useState(false);
-  const [hasApiKey, setHasApiKey] = useState(() => getApiKey() !== null);
-  const apiKeyInputRef = useRef<HTMLInputElement>(null);
-
-  async function handleNlEdit(): Promise<void> {
-    if (!nlPrompt.trim()) return;
-    setNlBusy(true);
-    setNlError(null);
-    try {
-      const diff = await describeEdit(nlPrompt, params);
-      if (Object.keys(diff).length > 0) {
-        setParams(diff);
-        commit(`AI: ${nlPrompt.slice(0, 60)}`);
-        setNlPrompt('');
-      }
-    } catch (err) {
-      setNlError(err instanceof NlEditError ? err.message : 'Unexpected error');
-    } finally {
-      setNlBusy(false);
-    }
-  }
-
-  function handleApiKeySubmit(): void {
-    const key = apiKeyInputRef.current?.value.trim() ?? '';
-    if (key) {
-      setApiKey(key);
-      setHasApiKey(true);
-    }
-  }
-
   function autoTone(): void {
     if (!renderer) return;
-    // Sample with no edits so the result is absolute, not incremental.
     const sample = renderer.readHistogramSample();
     if (!sample) return;
     const exposure = suggestExposure(sample);
     setParams({ exposure });
     commit('Auto tone');
-  }
-
-  async function handleAutoGrade(): Promise<void> {
-    if (!renderer) return;
-    const sample = renderer.readHistogramSample();
-    if (!sample) return;
-    const diff = await autoGrade(sample, params);
-    if (Object.keys(diff).length > 0) {
-      setParams(diff);
-      commit('Auto grade');
-    }
   }
 
   return (
@@ -173,15 +129,6 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
         >
           Auto tone
         </button>
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={() => void handleAutoGrade()}
-          disabled={!renderer}
-          title="Apply a balanced starting grade (AI if key set, histogram fallback otherwise)"
-        >
-          Auto grade
-        </button>
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
         </button>
@@ -198,47 +145,102 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
           Paste settings
         </button>
       </section>
-
-      <section className={styles.panelSection}>
-        <h2 className={styles.panelHeading}>AI edit assistant</h2>
-        {hasApiKey ? (
-          <>
-            <input
-              type="text"
-              className={styles.nlInput}
-              placeholder="Describe the look…"
-              value={nlPrompt}
-              disabled={nlBusy}
-              onChange={(e) => setNlPrompt(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void handleNlEdit(); }}
-              aria-label="Describe the edit"
-            />
-            <button
-              type="button"
-              className={styles.textButton}
-              onClick={() => void handleNlEdit()}
-              disabled={nlBusy || !nlPrompt.trim()}
-            >
-              {nlBusy ? 'Thinking…' : 'Apply'}
-            </button>
-            {nlError && <p className={styles.nlError}>{nlError}</p>}
-          </>
-        ) : (
-          <>
-            <input
-              ref={apiKeyInputRef}
-              type="password"
-              className={styles.nlInput}
-              placeholder="Paste Anthropic API key"
-              aria-label="Anthropic API key"
-            />
-            <button type="button" className={styles.textButton} onClick={handleApiKeySubmit}>
-              Save key
-            </button>
-          </>
-        )}
-      </section>
     </>
+  );
+}
+
+/** AI features panel: auto grade + natural-language edit assistant. */
+export function AiPanel({ renderer }: { renderer: Renderer | null }) {
+  const params = useEditStore((state) => state.params);
+  const setParams = useEditStore((state) => state.setParams);
+  const commit = useEditStore((state) => state.commit);
+
+  const [nlPrompt, setNlPrompt] = useState('');
+  const [nlError, setNlError] = useState<string | null>(null);
+  const [nlBusy, setNlBusy] = useState(false);
+  const [hasApiKey, setHasApiKey] = useState(() => getApiKey() !== null);
+  const apiKeyInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleNlEdit(): Promise<void> {
+    if (!nlPrompt.trim()) return;
+    setNlBusy(true);
+    setNlError(null);
+    try {
+      const diff = await describeEdit(nlPrompt, params);
+      if (Object.keys(diff).length > 0) {
+        setParams(diff);
+        commit(`AI: ${nlPrompt.slice(0, 60)}`);
+        setNlPrompt('');
+      }
+    } catch (err) {
+      setNlError(err instanceof NlEditError ? err.message : 'Unexpected error');
+    } finally {
+      setNlBusy(false);
+    }
+  }
+
+  function handleApiKeySubmit(): void {
+    const key = apiKeyInputRef.current?.value.trim() ?? '';
+    if (key) { setApiKey(key); setHasApiKey(true); }
+  }
+
+  async function handleAutoGrade(): Promise<void> {
+    if (!renderer) return;
+    const sample = renderer.readHistogramSample();
+    if (!sample) return;
+    const diff = await autoGrade(sample, params);
+    if (Object.keys(diff).length > 0) { setParams(diff); commit('Auto grade'); }
+  }
+
+  return (
+    <section className={styles.panelSection}>
+      <h2 className={styles.panelHeading} style={{ marginBottom: 'var(--s-2)' }}>AI Tools</h2>
+      <button
+        type="button"
+        className={styles.textButton}
+        onClick={() => void handleAutoGrade()}
+        disabled={!renderer}
+        title="Apply a balanced starting grade (AI if key set, histogram fallback)"
+      >
+        Auto grade
+      </button>
+      {hasApiKey ? (
+        <>
+          <input
+            type="text"
+            className={styles.nlInput}
+            placeholder="Describe the look…"
+            value={nlPrompt}
+            disabled={nlBusy}
+            onChange={(e) => setNlPrompt(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void handleNlEdit(); }}
+            aria-label="Describe the edit"
+          />
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => void handleNlEdit()}
+            disabled={nlBusy || !nlPrompt.trim()}
+          >
+            {nlBusy ? 'Thinking…' : 'Apply'}
+          </button>
+          {nlError && <p className={styles.nlError}>{nlError}</p>}
+        </>
+      ) : (
+        <>
+          <input
+            ref={apiKeyInputRef}
+            type="password"
+            className={styles.nlInput}
+            placeholder="Paste Anthropic API key"
+            aria-label="Anthropic API key"
+          />
+          <button type="button" className={styles.textButton} onClick={handleApiKeySubmit}>
+            Save key
+          </button>
+        </>
+      )}
+    </section>
   );
 }
 

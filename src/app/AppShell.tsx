@@ -6,7 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { BasicPanel, DcpProfilePicker, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
+import { AiPanel, BasicPanel, DcpProfilePicker, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
+import { BubbleSection } from '@/ui/BubbleSection';
 import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
@@ -32,7 +33,6 @@ import { PhotoOpener } from '@/app/PhotoOpener';
 import { isModKey } from '@/app/platform';
 import { isEditableTarget } from '@/app/viewInput';
 import { ResizeHandle } from '@/app/ResizeHandle';
-import { CollapsibleSection } from '@/ui/CollapsibleSection';
 import { VersionsPopover } from '@/app/VersionsPopover';
 import { JobsPill } from '@/app/JobsPill';
 import { SyncPanel } from '@/app/SyncPanel';
@@ -62,7 +62,6 @@ import { CheatSheet } from '@/app/CheatSheet';
 import { CommandPalette } from '@/app/CommandPalette';
 import { CullView } from '@/app/CullView';
 import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
-import { PanelGroup } from '@/app/PanelGroup';
 
 /** Small Export dropdown: quick re-export or open the full dialog. */
 function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousPrefs }: {
@@ -438,6 +437,7 @@ export function AppShell() {
       {showLeftPanel && module === 'develop' && (
         <>
           <aside className={styles.leftPanel} aria-label="Presets">
+            <AiPanel renderer={renderer} />
             <PresetsPanel />
           </aside>
           {!isCompact && <ResizeHandle side="left" />}
@@ -478,103 +478,64 @@ export function AppShell() {
           <aside className={styles.rightPanel} aria-label="Adjustments">
             <Histogram renderer={renderer} />
 
-            {/* ── Basic ── */}
-            <PanelGroup label="Basic">
-              <CollapsibleSection id="basic" label="Light">
-                <TreatmentToggle />
-                <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'presence']} />
-                <DcpProfilePicker />
-              </CollapsibleSection>
-              <CollapsibleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
-                <CurveEditor />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="basic" label="Basic">
+              <TreatmentToggle />
+              <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'presence']} />
+              <DcpProfilePicker />
+            </BubbleSection>
 
-            {/* ── Color ── */}
-            <PanelGroup label="Color">
-              <CollapsibleSection id="hsl" label="HSL / Color">
-                <div className={styles.tabBar}>
-                  <button type="button" className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('hsl')}>HSL</button>
-                  <button type="button" className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('color')}>Color</button>
-                </div>
-                {hslView === 'hsl'
-                  ? <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
-                  : <HslColorPanel />}
-              </CollapsibleSection>
-              <CollapsibleSection id="grading" label="Color Grading" defaultOpen={false}>
-                <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
+              <CurveEditor />
+            </BubbleSection>
 
-            {/* ── Calibration ── */}
-            <PanelGroup label="Calibration" defaultOpen={false}>
-              <CollapsibleSection id="calibration" label="Camera Calibration">
-                <BasicPanel renderer={renderer} include={['calibration']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="hsl" label="HSL / Color">
+              <div className={styles.tabBar}>
+                <button type="button" className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('hsl')}>HSL</button>
+                <button type="button" className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('color')}>Color</button>
+              </div>
+              {hslView === 'hsl'
+                ? <BasicPanel renderer={renderer} include={['hslHue', 'hslSat', 'hslLum']} />
+                : <HslColorPanel />}
+            </BubbleSection>
 
-            {/* ── AI & Masking ── */}
-            <PanelGroup label="AI &amp; Masking" defaultOpen={false}>
-              <CollapsibleSection id="masks" label="Masks &amp; AI">
-                <MasksPanel />
-              </CollapsibleSection>
-              <CollapsibleSection id="retouch" label="Retouch" defaultOpen={false}>
-                <RetouchPanel />
-              </CollapsibleSection>
-              <CollapsibleSection id="redeye" label="Red-Eye" defaultOpen={false}>
-                <RedEyePanel />
-              </CollapsibleSection>
-              <CollapsibleSection id="fill" label="Content-Aware Fill" defaultOpen={false}>
-                <FillPanel />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="grading" label="Color Grading" defaultOpen={false}>
+              <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
+            </BubbleSection>
 
-            {/* ── Detail ── */}
-            <PanelGroup label="Detail" defaultOpen={false}>
-              <CollapsibleSection id="detail" label="Sharpening &amp; Noise">
-                <BasicPanel renderer={renderer} include={['detail']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="detail" label="Detail" defaultOpen={false}>
+              <BasicPanel renderer={renderer} include={['detail']} />
+            </BubbleSection>
 
-            {/* ── Effects ── */}
-            <PanelGroup label="Effects" defaultOpen={false}>
-              <CollapsibleSection id="effects" label="Vignette &amp; Grain">
-                <BasicPanel renderer={renderer} include={['effects', 'grain']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="lens" label="Lens Correction" defaultOpen={false}>
+              <BasicPanel renderer={renderer} include={['lensCorrections']} />
+            </BubbleSection>
 
-            {/* ── Geometry ── */}
-            <PanelGroup label="Geometry" defaultOpen={false}>
-              <CollapsibleSection id="geometry" label="Crop &amp; Rotate">
-                <GeometryControls />
-              </CollapsibleSection>
-              <CollapsibleSection id="perspective" label="Perspective" defaultOpen={false}>
-                <BasicPanel renderer={renderer} include={['perspective']} />
-              </CollapsibleSection>
-              <CollapsibleSection id="lens" label="Lens Corrections" defaultOpen={false}>
-                <BasicPanel renderer={renderer} include={['lensCorrections']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="perspective" label="Transform" defaultOpen={false}>
+              <GeometryControls />
+              <BasicPanel renderer={renderer} include={['perspective']} />
+            </BubbleSection>
 
-            {/* ── RAW ── */}
-            <PanelGroup label="RAW" defaultOpen={false}>
-              <CollapsibleSection id="demosaicQual" label="Demosaic">
-                <BasicPanel renderer={renderer} include={['demosaicQual']} />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="effects" label="Effects" defaultOpen={false}>
+              <BasicPanel renderer={renderer} include={['effects', 'grain']} />
+            </BubbleSection>
 
-            {/* ── Info ── */}
-            <PanelGroup label="Info" defaultOpen={false}>
-              <CollapsibleSection id="snapshots" label="Snapshots" defaultOpen={false}>
-                <SnapshotsPanel />
-              </CollapsibleSection>
-              <CollapsibleSection id="metadata" label="Metadata" defaultOpen={false}>
-                <MetadataPanel />
-              </CollapsibleSection>
-              <CollapsibleSection id="history" label="History" defaultOpen={false}>
-                <HistoryPanel />
-              </CollapsibleSection>
-            </PanelGroup>
+            <BubbleSection id="calibration" label="Calibration" defaultOpen={false}>
+              <BasicPanel renderer={renderer} include={['calibration']} />
+            </BubbleSection>
+
+            <BubbleSection id="masks" label="Masking" defaultOpen={false}>
+              <MasksPanel />
+              <RetouchPanel />
+              <RedEyePanel />
+              <FillPanel />
+            </BubbleSection>
+
+            <BubbleSection id="info" label="Info" defaultOpen={false}>
+              <SnapshotsPanel />
+              <MetadataPanel />
+              <HistoryPanel />
+              <BasicPanel renderer={renderer} include={['demosaicQual']} />
+            </BubbleSection>
           </aside>
         </>
       )}

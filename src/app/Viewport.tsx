@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
 import { defaultSourceFor } from '@/edits/retouch';
+import { EDIT_GROUPS, createDefaultEdits } from '@/edits/ranges';
+import type { EditParams } from '@/edits/types';
 import { neutralizingWhiteBalance } from '@/edits/whiteBalance';
 import { Renderer, type Rgb } from '@/engine/renderer';
 import { imagePointAt, type Size } from '@/engine/view';
@@ -19,6 +21,34 @@ import { usePhotoStore } from '@/store/photoStore';
 import { useToolStore } from '@/store/toolStore';
 import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
+
+const SECTION_TO_GROUPS: Record<string, string[]> = {
+  basic: ['whiteBalance', 'tone', 'presence'],
+  hsl: ['hslHue', 'hslSat', 'hslLum'],
+  grading: ['gradeShadows', 'gradeMidtones', 'gradeHighlights'],
+  detail: ['detail'],
+  lens: ['lensCorrections'],
+  perspective: ['perspective'],
+  effects: ['effects', 'grain'],
+  calibration: ['calibration'],
+};
+
+const _defaults = createDefaultEdits(false);
+
+function applyDisabledSections(params: EditParams, disabled: string[]): EditParams {
+  let out = params;
+  for (const [section, groupIds] of Object.entries(SECTION_TO_GROUPS)) {
+    if (!disabled.includes(section)) continue;
+    for (const gid of groupIds) {
+      const group = EDIT_GROUPS.find((g) => g.id === gid);
+      if (!group) continue;
+      for (const f of group.fields) {
+        if (out[f.key] !== _defaults[f.key]) out = { ...out, [f.key]: _defaults[f.key] };
+      }
+    }
+  }
+  return out;
+}
 
 export interface ViewportProps {
   /**
@@ -111,12 +141,18 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const state = useViewStore.getState();
       const editState = useEditStore.getState();
       const before = state.isShowingBefore;
+      const disabled = useUiStore.getState().disabledSections;
+      let params = editState.params;
+      let curve: typeof editState.curve | undefined = editState.curve;
+      if (!before && disabled.length > 0) {
+        params = applyDisabledSections(params, disabled);
+        if (disabled.includes('toneCurve')) curve = undefined;
+      }
       renderer.render(state.view, background, {
         showClipping: state.isClippingShown,
         gamutWarn: useUiStore.getState().softProofing,
-        // Before/after: drop the adjustments (original) but keep the crop.
-        edits: before ? undefined : editState.params,
-        curve: before ? undefined : editState.curve,
+        edits: before ? undefined : params,
+        curve: before ? undefined : curve,
         lut: before ? undefined : useLutStore.getState().cube,
         locals: before ? [] : editState.locals,
         retouch: before ? [] : editState.retouch,

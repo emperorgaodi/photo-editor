@@ -330,6 +330,57 @@
   margin-bottom: -2px;
 }
 
+/* ---------- Bubble sections (right panel) ---------- */
+
+.bubbleHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-1);
+}
+
+.sectionToggleDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-border-strong);
+  border: none;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s;
+}
+
+.sectionToggleDotOn {
+  background: var(--c-accent);
+}
+
+.bubbleHeadingBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.bubbleLabel {
+  flex: 1;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+}
+
+.bubbleBodyDisabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .panelNote {
   margin: 0 0 var(--s-3);
   font-size: var(--fs-sm);
