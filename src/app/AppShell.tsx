@@ -262,6 +262,8 @@ export function AppShell() {
   const isCropping = useToolStore((state) => state.isCropping);
   const isRetouching = useToolStore((state) => state.isRetouching);
   const isBrushingMask = useToolStore((state) => state.isBrushingMask);
+  const isTAT = useToolStore((state) => state.isTAT);
+  const tatMode = useToolStore((state) => state.tatMode);
   const maskSelectedId = useMaskUiStore((state) => state.selectedId);
   const isMaskOverlayShown = useMaskUiStore((state) => state.isOverlayShown);
   const hasImage = useViewStore((state) => state.image !== null);
@@ -638,6 +640,15 @@ export function AppShell() {
                         {t === 'hue' ? 'Hue' : t === 'sat' ? 'Sat' : t === 'lum' ? 'Lum' : 'All'}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      className={`${styles.tabBtn} ${isTAT ? styles.tabBtnActive : ''}`}
+                      title="Targeted Adjustment Tool: click on the photo to pick a colour, drag up/down to adjust"
+                      onClick={() => {
+                        if (isTAT) useToolStore.getState().stopTAT();
+                        else useToolStore.getState().startTAT(hslSubTab === 'all' ? 'sat' : hslSubTab as 'hue'|'sat'|'lum');
+                      }}
+                    >⊕ TAT{isTAT ? ` (${tatMode})` : ''}</button>
                   </div>
                   <BasicPanel renderer={renderer} include={
                     hslSubTab === 'hue' ? ['hslHue'] :

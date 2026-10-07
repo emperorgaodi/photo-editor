@@ -48,6 +48,13 @@ interface ToolState {
   startFill: () => void;
   stopFill: () => void;
   setFillRadius: (radius: number) => void;
+  /** True while TAT (Targeted Adjustment Tool) is active — click to pick a hue, drag to adjust. */
+  isTAT: boolean;
+  /** Which HSL channel TAT adjusts: hue, sat or lum. */
+  tatMode: 'hue' | 'sat' | 'lum';
+  startTAT: (mode?: 'hue' | 'sat' | 'lum') => void;
+  stopTAT: () => void;
+  setTatMode: (mode: 'hue' | 'sat' | 'lum') => void;
 }
 
 /** Default brush radius (normalised image units). */
@@ -141,4 +148,20 @@ export const useToolStore = create<ToolState>()((set) => ({
     }),
   stopFill: () => set({ isFilling: false }),
   setFillRadius: (radius) => set({ fillRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  isTAT: false,
+  tatMode: 'sat',
+  startTAT: (mode) =>
+    set((s) => ({
+      isTAT: true,
+      tatMode: mode ?? s.tatMode,
+      isPickingWhiteBalance: false,
+      isPickingMaskColor: false,
+      isBrushingMask: false,
+      isCropping: false,
+      isRetouching: false,
+      isRedEyeing: false,
+      isFilling: false,
+    })),
+  stopTAT: () => set({ isTAT: false }),
+  setTatMode: (tatMode) => set({ tatMode }),
 }));

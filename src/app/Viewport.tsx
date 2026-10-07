@@ -108,6 +108,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
   const isRetouching = useToolStore((state) => state.isRetouching);
   const isRedEyeing = useToolStore((state) => state.isRedEyeing);
   const isFilling = useToolStore((state) => state.isFilling);
+  const isTAT = useToolStore((state) => state.isTAT);
 
   useEffect(() => {
     onRendererChangeRef.current = onRendererChange;
@@ -407,6 +408,78 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     return () => canvas.removeEventListener('pointerdown', handleDown);
   }, [isRedEyeing]);
 
+  // TAT (Targeted Adjustment Tool): on pointerdown sample the hue of the clicked pixel,
+  // then on pointermove up/down adjust that HSL channel's band value.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isTAT) return;
+    let targetKey: string | null = null;
+    let startY = 0;
+    let startValue = 0;
+
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const renderer = rendererRef.current;
+      const { view, viewport, image } = useViewStore.getState();
+      if (!renderer || !image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      if (!rgb) return;
+      const [r, g, b] = rgb;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      if (d < 0.03) return; // near-grey, no well-defined hue
+      let h = 0;
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h = h * 60; // 0..360
+      // Map hue to the HSL band name used in EDIT_RANGES
+      const band =
+        h < 15 || h >= 345 ? 'Red' :
+        h < 45 ? 'Orange' :
+        h < 75 ? 'Yellow' :
+        h < 165 ? 'Green' :
+        h < 195 ? 'Aqua' :
+        h < 255 ? 'Blue' :
+        h < 315 ? 'Purple' : 'Magenta';
+      const { tatMode } = useToolStore.getState();
+      const channel = tatMode === 'hue' ? 'Hue' : tatMode === 'sat' ? 'Sat' : 'Lum';
+      targetKey = `hsl${channel}${band}` as string;
+      startY = event.clientY;
+      startValue = (useEditStore.getState().params as unknown as Record<string, number>)[targetKey] ?? 0;
+      canvas.setPointerCapture(event.pointerId);
+    };
+
+    const handleMove = (event: PointerEvent) => {
+      if (!targetKey || event.buttons === 0) return;
+      const delta = Math.round((startY - event.clientY) / 2); // drag up = increase
+      const next = Math.max(-100, Math.min(100, startValue + delta));
+      useEditStore.getState().setParam(targetKey as never, next as never);
+    };
+
+    const handleUp = () => {
+      if (targetKey) {
+        useEditStore.getState().commit('TAT');
+        targetKey = null;
+      }
+    };
+
+    canvas.addEventListener('pointerdown', handleDown);
+    canvas.addEventListener('pointermove', handleMove);
+    canvas.addEventListener('pointerup', handleUp);
+    return () => {
+      canvas.removeEventListener('pointerdown', handleDown);
+      canvas.removeEventListener('pointermove', handleMove);
+      canvas.removeEventListener('pointerup', handleUp);
+    };
+  }, [isTAT]);
+
   // Content-aware fill: a click removes a disc at the clicked point.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -436,7 +509,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         data-has-image={hasImage}
         data-dragging={isDragging}
         data-picking={
-          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isRedEyeing || isFilling
+          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isRedEyeing || isFilling || isTAT
         }
         aria-label="Photo"
         role="img"
