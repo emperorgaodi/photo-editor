@@ -13,3 +13,5 @@ HANDOFF.md
 
 launch.log
 vite.log
+launch.vbs
+src-tauri/target/
