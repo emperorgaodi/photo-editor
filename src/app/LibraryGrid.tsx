@@ -322,6 +322,7 @@ export function LibraryGrid({ loader }: Props) {
   const deletedPhotos = useLibraryStore((state) => state.deletedPhotos);
   const restorePhotos = useLibraryStore((state) => state.restorePhotos);
   const permanentlyDeletePhotos = useLibraryStore((state) => state.permanentlyDeletePhotos);
+  const createVirtualCopy = useLibraryStore((state) => state.createVirtualCopy);
   const setModule = useUiStore((state) => state.setModule);
   const exportProgress = useBatchExportStore((state) => state.progress);
   const runExport = useBatchExportStore((state) => state.run);
@@ -777,6 +778,20 @@ export function LibraryGrid({ loader }: Props) {
             >
               + Collection
             </button>
+            {selectedIds.size === 1 && (
+              <button
+                type="button"
+                className={styles.geoButton}
+                onClick={() => {
+                  const id = Array.from(selectedIds)[0]!;
+                  void createVirtualCopy(id);
+                  setSelectedIds(new Set());
+                }}
+                title="Create a virtual copy with independent edits"
+              >
+                Virtual Copy
+              </button>
+            )}
           </>
         )}
         </div>

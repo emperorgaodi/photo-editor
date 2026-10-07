@@ -8,6 +8,9 @@ import {
   getAllPhotos,
   getDeletedPhotos,
   getBlob,
+  getPhotoRecord,
+  putBlob,
+  putPhotoRecord,
   softDeletePhotoRecord,
   deletePhotoRecord,
   restorePhotoRecord,
@@ -212,6 +215,8 @@ interface LibraryState {
   restorePhotos: (ids: string[]) => Promise<void>;
   /** Permanently deletes photos from Recently Deleted (removes from IndexedDB). */
   permanentlyDeletePhotos: (ids: string[]) => Promise<void>;
+  /** Creates a virtual copy of a photo: same blob, independent edit state. */
+  createVirtualCopy: (id: string) => Promise<string | null>;
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => ({
@@ -309,5 +314,20 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   permanentlyDeletePhotos: async (ids) => {
     await Promise.all(ids.map((id) => deletePhotoRecord(id)));
     set((state) => ({ deletedPhotos: state.deletedPhotos.filter((p) => !ids.includes(p.id)) }));
+  },
+  createVirtualCopy: async (id) => {
+    const [record, blob] = await Promise.all([getPhotoRecord(id), getBlob(id)]);
+    if (!record || !blob) return null;
+    const vcId = `${id}_vc_${Date.now()}`;
+    const vcRecord = {
+      ...record,
+      id: vcId,
+      name: record.name.replace(/(\.[^.]+)?$/, ' Copy$1'),
+      updatedAt: Date.now(),
+      versions: undefined,
+    };
+    await Promise.all([putPhotoRecord(vcRecord), putBlob(vcId, blob)]);
+    await get().refresh();
+    return vcId;
   },
 }));
