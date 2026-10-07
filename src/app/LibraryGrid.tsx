@@ -15,6 +15,16 @@ import { isEditableTarget } from '@/app/viewInput';
 import { computeGridWindow } from '@/library/gridWindow';
 import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
+import {
+  addWatchedFolder,
+  getWatchedFolders,
+  removeWatchedFolder,
+  getBlob,
+  type WatchedFolder,
+} from '@/library/db';
+import { mergeHdr } from '@/io/hdrMerge';
+import { stitchPanorama } from '@/io/panorama';
+import { encodeImage } from '@/io/export';
 import { groupDuplicates } from '@/library/imageAnalysis';
 import {
   DUPLICATE_MAX_DISTANCE,
@@ -30,12 +40,25 @@ import { useCollectionsStore, smartAlbumMembers } from '@/store/collectionsStore
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
 
+/** Recursively collects every File under a directory handle. */
+async function collectDirFiles(dir: FileSystemDirectoryHandle): Promise<File[]> {
+  const files: File[] = [];
+  for await (const entry of (dir as unknown as { values: () => AsyncIterable<FileSystemHandle> }).values()) {
+    if (entry.kind === 'file') {
+      files.push(await (entry as FileSystemFileHandle).getFile());
+    } else {
+      files.push(...await collectDirFiles(entry as FileSystemDirectoryHandle));
+    }
+  }
+  return files;
+}
+
 interface Props {
   loader: PhotoLoader;
 }
 
 /** Single "Import" button with a small dropdown for files vs folder. */
-function ImportButton() {
+function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => void }) {
   const importFiles = useLibraryStore((state) => state.importFiles);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,6 +76,18 @@ function ImportButton() {
     void pickFolderFiles().then((files) => {
       if (files && files.length > 0) void importFiles(files);
     });
+  };
+
+  const onWatchFolder = () => {
+    setOpen(false);
+    const picker = (window as unknown as { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;
+    if (!picker) return;
+    void picker().then(async (handle) => {
+      const entry = await addWatchedFolder(handle);
+      onWatchAdded?.(entry);
+      const files = await collectDirFiles(handle);
+      if (files.length > 0) void importFiles(files);
+    }).catch(() => { /* user cancelled */ });
   };
 
   // Close on outside click
@@ -91,6 +126,9 @@ function ImportButton() {
           <button type="button" onClick={() => inputRef.current?.click()}>Files</button>
           {isDirectoryPickerSupported() && (
             <button type="button" onClick={onFolder}>Folder</button>
+          )}
+          {isDirectoryPickerSupported() && (
+            <button type="button" onClick={onWatchFolder}>Watch Folder</button>
           )}
         </div>
       )}
@@ -332,8 +370,55 @@ export function LibraryGrid({ loader }: Props) {
     void refresh();
   }, [refresh]);
 
+  // #139: rescan watched folders whenever the tab regains focus
+  useEffect(() => {
+    const importFiles = useLibraryStore.getState().importFiles;
+    const scan = async () => {
+      const folders = await getWatchedFolders();
+      for (const f of folders) {
+        try {
+          const perm = await (f.handle as unknown as { requestPermission: (d: object) => Promise<string> })
+            .requestPermission({ mode: 'read' });
+          if (perm !== 'granted') continue;
+          const files = await collectDirFiles(f.handle);
+          if (files.length > 0) await importFiles(files);
+        } catch { /* handle no longer accessible */ }
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') void scan(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   const openPhoto = (id: string) => {
     void openStoredPhoto((file) => loader.open(file), id).then(() => setModule('develop'));
+  };
+
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [watchedFolders, setWatchedFolders] = useState<WatchedFolder[]>([]);
+  useEffect(() => { void getWatchedFolders().then(setWatchedFolders); }, []);
+
+  /** Decodes blobs for the given ids, runs the merge, imports the result. */
+  const mergeSelectedPhotos = async (mode: 'hdr' | 'pano', ids: string[]) => {
+    setMergeError(null);
+    try {
+      const images = await Promise.all(ids.map(async (id) => {
+        const blob = await getBlob(id);
+        if (!blob) throw new Error(`Blob not found for ${id}`);
+        const bitmap = await createImageBitmap(blob);
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+        return canvas.getContext('2d')!.getImageData(0, 0, bitmap.width, bitmap.height);
+      }));
+      const merged = mode === 'hdr' ? mergeHdr(images) : stitchPanorama(images);
+      const outBlob = await encodeImage(merged, { format: 'jpeg', quality: 0.95, colorSpace: 'srgb' });
+      const label = mode === 'hdr' ? 'HDR Merge' : 'Panorama';
+      const file = new File([outBlob], `${label} ${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+      await useLibraryStore.getState().importFiles([file]);
+      setSelectedIds(new Set());
+    } catch (err) {
+      setMergeError(err instanceof Error ? err.message : 'Merge failed');
+    }
   };
 
   const handleAutoCull = () => {
@@ -792,7 +877,32 @@ export function LibraryGrid({ loader }: Props) {
                 Virtual Copy
               </button>
             )}
+            {selectedIds.size >= 2 && (
+              <button
+                type="button"
+                className={styles.geoButton}
+                title="Merge selected exposures into one HDR image"
+                onClick={() => void mergeSelectedPhotos('hdr', Array.from(selectedIds))}
+              >
+                Merge HDR
+              </button>
+            )}
+            {selectedIds.size >= 2 && (
+              <button
+                type="button"
+                className={styles.geoButton}
+                title="Stitch selected photos side by side into a panorama"
+                onClick={() => void mergeSelectedPhotos('pano', Array.from(selectedIds))}
+              >
+                Stitch Pano
+              </button>
+            )}
           </>
+        )}
+        {mergeError && (
+          <p role="alert" style={{ color: 'var(--c-danger, red)', margin: 0, fontSize: '0.8em' }}>
+            {mergeError}
+          </p>
         )}
         </div>
       )}
@@ -800,7 +910,7 @@ export function LibraryGrid({ loader }: Props) {
       {/* ── Folder sidebar + grid ── */}
       <div className={styles.libraryBody}>
         <nav className={styles.folderTree} aria-label="Folders">
-          <ImportButton />
+          <ImportButton onWatchAdded={(f) => setWatchedFolders((prev) => [...prev, f])} />
           <button
             type="button"
             className={`${styles.folderItem} ${activeFolder === null && activeCollectionId === null ? styles.folderItemActive : ''}`}
@@ -845,6 +955,25 @@ export function LibraryGrid({ loader }: Props) {
             >
               🗑 Recently Deleted ({deletedPhotos.length})
             </button>
+          )}
+          {watchedFolders.length > 0 && (
+            <>
+              <p style={{ padding: '4px 8px', opacity: 0.6, fontSize: '0.75em', margin: 0 }}>Watched</p>
+              {watchedFolders.map((wf) => (
+                <div key={wf.id} style={{ display: 'flex', alignItems: 'center', padding: '2px 8px', gap: 4, fontSize: '0.8em' }}>
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📁 {wf.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove watch on ${wf.name}`}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, fontSize: '1em' }}
+                    onClick={() => {
+                      void removeWatchedFolder(wf.id);
+                      setWatchedFolders((prev) => prev.filter((f) => f.id !== wf.id));
+                    }}
+                  >✕</button>
+                </div>
+              ))}
+            </>
           )}
         </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
