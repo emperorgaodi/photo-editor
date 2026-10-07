@@ -324,18 +324,40 @@ export function DcpProfilePicker() {
 const HSL_BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'] as const;
 type HslBand = (typeof HSL_BANDS)[number];
 
-/**
- * Per-colour-band view of the HSL panel: shows H/S/L sliders grouped by band.
- * Pair with a toggle so the user can switch between this and the flat HSL view.
- */
+const BAND_COLOURS: Record<HslBand, string> = {
+  Red: '#e04040', Orange: '#e87830', Yellow: '#d4c020', Green: '#38a840',
+  Aqua: '#20b8c8', Blue: '#3060e0', Purple: '#8840c0', Magenta: '#c030a0',
+};
+
 export function HslColorPanel() {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
   const commit = useEditStore((state) => state.commit);
+  const [selected, setSelected] = useState<HslBand | 'all'>('all');
+  const visibleBands = selected === 'all' ? HSL_BANDS : [selected];
 
   return (
     <>
-      {HSL_BANDS.map((band: HslBand) => (
+      <div className={styles.colourCircles}>
+        {HSL_BANDS.map((band) => (
+          <button
+            key={band}
+            type="button"
+            title={band}
+            className={`${styles.colourCircle} ${selected === band ? styles.colourCircleActive : ''}`}
+            style={{ background: BAND_COLOURS[band] }}
+            onClick={() => setSelected(selected === band ? 'all' : band)}
+          />
+        ))}
+        <button
+          type="button"
+          title="All colours"
+          className={`${styles.colourCircle} ${selected === 'all' ? styles.colourCircleActive : ''}`}
+          style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}
+          onClick={() => setSelected('all')}
+        />
+      </div>
+      {visibleBands.map((band: HslBand) => (
         <section key={band} className={styles.panelSection}>
           <div className={styles.groupLabel}>{band}</div>
           {(['Hue', 'Sat', 'Lum'] as const).map((ch) => {

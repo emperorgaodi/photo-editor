@@ -52,14 +52,41 @@ function curvePath(points: CurvePoint[]): string {
   return steps.join(' ');
 }
 
+/** Default region boundary positions (0..1) separating Shadows/Darks/Lights/Highlights. */
+const DEFAULT_REGIONS: [number, number, number] = [0.25, 0.5, 0.75];
+
 export function CurveEditor() {
   const curves = useEditStore((state) => state.curve);
   const setCurve = useEditStore((state) => state.setCurve);
   const commit = useEditStore((state) => state.commit);
   const svgRef = useRef<SVGSVGElement>(null);
+  const regionBarRef = useRef<HTMLDivElement>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [channel, setChannel] = useState<CurveChannel>('master');
+  const [regions, setRegions] = useState<[number, number, number]>(DEFAULT_REGIONS);
+  const [regionDrag, setRegionDrag] = useState<number | null>(null);
   const curve = curves[channel];
+
+  function handleRegionPointerDown(event: ReactPointerEvent, index: number): void {
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setRegionDrag(index);
+  }
+
+  function handleRegionPointerMove(event: ReactPointerEvent): void {
+    if (regionDrag === null) return;
+    const bar = regionBarRef.current;
+    if (!bar) return;
+    const rect = bar.getBoundingClientRect();
+    const x = clamp01((event.clientX - rect.left) / rect.width);
+    setRegions((prev) => {
+      const next: [number, number, number] = [...prev];
+      const lo = regionDrag === 0 ? 0.05 : (prev[regionDrag - 1] as number) + 0.05;
+      const hi = regionDrag === 2 ? 0.95 : (prev[regionDrag + 1] as number) - 0.05;
+      next[regionDrag] = Math.min(hi, Math.max(lo, x));
+      return next;
+    });
+  }
 
   const isEndpoint = (index: number): boolean => index === 0 || index === curve.length - 1;
 
@@ -191,6 +218,39 @@ export function CurveEditor() {
           );
         })}
       </svg>
+
+      <div
+        ref={regionBarRef}
+        className={styles.regionBar}
+        onPointerMove={handleRegionPointerMove}
+        onPointerUp={() => setRegionDrag(null)}
+        onPointerCancel={() => setRegionDrag(null)}
+        aria-label="Tone region boundaries"
+      >
+        {(['Shadows', 'Darks', 'Lights', 'Highlights'] as const).map((label, i) => {
+          const left = i === 0 ? 0 : (regions[i - 1] as number);
+          const right = i === 3 ? 1 : (regions[i] as number);
+          return (
+            <span
+              key={label}
+              className={styles.regionLabel}
+              style={{ left: `${left * 100}%`, width: `${(right - left) * 100}%` }}
+            >
+              {label}
+            </span>
+          );
+        })}
+        {regions.map((pos, index) => (
+          <button
+            key={index}
+            type="button"
+            className={styles.regionHandle}
+            style={{ left: `${pos * 100}%` }}
+            onPointerDown={(e) => handleRegionPointerDown(e, index)}
+            aria-label={`Region boundary ${index + 1}`}
+          />
+        ))}
+      </div>
 
       <p className={styles.hint}>Click to add a point · double-click to remove</p>
     </section>

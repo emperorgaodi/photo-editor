@@ -1654,6 +1654,66 @@
   border-color: var(--c-accent);
 }
 
+/* Quick-access tool toolbar inside Histogram bubble */
+.quickToolbar {
+  display: flex;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--c-border);
+}
+
+.quickToolBtn {
+  flex: 1;
+  padding: 5px var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+}
+
+.quickToolBtn:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+}
+
+.quickToolBtn:disabled { opacity: 0.35; cursor: default; }
+
+.quickToolBtnActive {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+/* Colour circles row for HSL Color mode */
+.colourCircles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-2) var(--s-1);
+}
+
+.colourCircle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.1s, transform 0.1s;
+}
+
+.colourCircle:hover { transform: scale(1.15); }
+
+.colourCircleActive {
+  border-color: var(--c-text);
+  transform: scale(1.15);
+}
+
 /* Per-band group label in HslColorPanel */
 .groupLabel {
   font-size: var(--fs-xs, 10px);
@@ -1663,3 +1723,23 @@
   color: var(--c-text-muted);
   padding: var(--s-1) var(--s-2) 2px;
 }
+
+/* L2 collapsible sub-section header ("Label ─── ⌄") */
+.l2Header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px var(--s-2);
+  gap: var(--s-2);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--c-border);
+  cursor: pointer;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+.l2Header:hover { color: var(--c-text); }
+.l2HeaderLabel { flex-shrink: 0; }
+.l2HeaderRule { flex: 1; height: 1px; background: var(--c-border); }
+.l2Body { padding: var(--s-1) 0; }

@@ -9,7 +9,7 @@
  * change schedules one rAF and cancels the previous, so a slider drag samples at
  * most once per frame — cheap for a ≤256px readback, no explicit throttle needed.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from '@/ui/Histogram.module.css';
 import {
   computeHistogram,
@@ -59,8 +59,14 @@ export interface HistogramProps {
   renderer: Renderer | null;
 }
 
+function hasClipping(bins: HistogramBins, edge: 0 | 255): boolean {
+  return (bins.r[edge] as number) > 0 || (bins.g[edge] as number) > 0 || (bins.b[edge] as number) > 0;
+}
+
 export function Histogram({ renderer }: HistogramProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [clipLeft, setClipLeft] = useState(false);
+  const [clipRight, setClipRight] = useState(false);
   // `image` identity changes each time a photo loads; `fileName` covers reopening.
   const image = useViewStore((state) => state.image);
   const fileName = usePhotoStore((state) => state.fileName);
@@ -78,13 +84,20 @@ export function Histogram({ renderer }: HistogramProps) {
 
     if (!renderer || !image) {
       canvas.getContext('2d')?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      setClipLeft(false);
+      setClipRight(false);
       return;
     }
 
     // Defer one frame so a just-uploaded photo is on the GPU before we read it.
     const frame = requestAnimationFrame(() => {
       const sample = renderer.readHistogramSample(params, geometry, curve, lut, locals, retouch);
-      if (sample) drawHistogram(canvas, computeHistogram(sample));
+      if (sample) {
+        const bins = computeHistogram(sample);
+        drawHistogram(canvas, bins);
+        setClipLeft(hasClipping(bins, 0));
+        setClipRight(hasClipping(bins, 255));
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [renderer, image, fileName, params, geometry, curve, lut, locals, retouch]);
@@ -94,14 +107,18 @@ export function Histogram({ renderer }: HistogramProps) {
       <h2 id="histogram-heading" className={styles.heading}>
         Histogram
       </h2>
-      <canvas
-        ref={canvasRef}
-        className={styles.canvas}
-        width={CANVAS_WIDTH}
-        height={CANVAS_HEIGHT}
-        role="img"
-        aria-label="RGB histogram of the current photo"
-      />
+      <div className={styles.canvasWrap}>
+        <canvas
+          ref={canvasRef}
+          className={styles.canvas}
+          width={CANVAS_WIDTH}
+          height={CANVAS_HEIGHT}
+          role="img"
+          aria-label="RGB histogram of the current photo"
+        />
+        {clipLeft && <span className={`${styles.clipArrow} ${styles.clipArrowLeft}`} title="Underexposed pixels clipped" aria-label="Shadow clipping" />}
+        {clipRight && <span className={`${styles.clipArrow} ${styles.clipArrowRight}`} title="Overexposed pixels clipped" aria-label="Highlight clipping" />}
+      </div>
     </section>
   );
 }

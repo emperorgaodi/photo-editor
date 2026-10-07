@@ -10,6 +10,27 @@ function getInitial(id: string, defaultOpen: boolean): boolean {
   return defaultOpen;
 }
 
+interface L2SectionProps {
+  label: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}
+
+/** A collapsible sub-section inside a BubbleSection. Renders as "Label ─── ⌄". */
+export function L2Section({ label, children, defaultOpen = true }: L2SectionProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div>
+      <button type="button" className={styles.l2Header} onClick={() => setOpen(!open)}>
+        <span className={styles.l2HeaderLabel}>{label}</span>
+        <span className={styles.l2HeaderRule} aria-hidden="true" />
+        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
+      </button>
+      {open && <div className={styles.l2Body}>{children}</div>}
+    </div>
+  );
+}
+
 interface BubbleSectionProps {
   id: string;
   label: string;

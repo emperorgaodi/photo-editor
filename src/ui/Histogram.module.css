@@ -12,6 +12,10 @@
   color: var(--c-text-muted);
 }
 
+.canvasWrap {
+  position: relative;
+}
+
 .canvas {
   display: block;
   width: 100%;
@@ -21,4 +25,27 @@
   border-radius: var(--radius);
   /* The drawing buffer is 256 wide; let the browser smooth the horizontal stretch. */
   image-rendering: auto;
+}
+
+.clipArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.clipArrowLeft {
+  left: 4px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 8px solid rgba(80, 140, 255, 0.85);
+}
+
+.clipArrowRight {
+  right: 4px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 8px solid rgba(255, 100, 60, 0.85);
 }

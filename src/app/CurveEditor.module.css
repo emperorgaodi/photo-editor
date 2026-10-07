@@ -96,3 +96,43 @@
   font-size: var(--fs-sm);
   color: var(--c-text-faint);
 }
+
+.regionBar {
+  position: relative;
+  height: 20px;
+  margin-top: var(--s-1);
+  background: linear-gradient(to right, #111 0%, #888 50%, #eee 100%);
+  border-radius: var(--radius);
+  overflow: visible;
+  touch-action: none;
+}
+
+.regionLabel {
+  position: absolute;
+  top: 2px;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.regionHandle {
+  position: absolute;
+  top: -3px;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 26px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 2px;
+  cursor: ew-resize;
+  padding: 0;
+  z-index: 1;
+}
+
+.regionHandle:hover {
+  background: var(--c-accent-dim);
+  border-color: var(--c-accent);
+}
