@@ -315,14 +315,19 @@
 
 .chevron {
   display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
   transition: transform 0.15s ease;
-  font-size: 14px;
-  line-height: 1;
-  transform: rotate(-90deg);
+  flex-shrink: 0;
+  margin-bottom: 2px;
 }
 
 .chevronOpen {
-  transform: rotate(0deg);
+  transform: rotate(135deg);
+  margin-bottom: -2px;
 }
 
 .panelNote {
@@ -1305,7 +1310,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--c-canvas);
+  background: transparent;
   min-width: 0;
   min-height: 0;
   padding: var(--s-4);

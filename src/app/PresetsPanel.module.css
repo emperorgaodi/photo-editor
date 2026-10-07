@@ -5,6 +5,18 @@
   overflow: hidden;
 }
 
+.listWrap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(to top, transparent, var(--c-canvas));
+}
+
 .listWrap::after {
   content: '';
   position: absolute;
@@ -13,7 +25,7 @@
   right: 0;
   height: 32px;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--c-bg));
+  background: linear-gradient(to bottom, transparent, var(--c-canvas));
 }
 
 .list {
@@ -77,12 +89,25 @@
 
 .folderChevron {
   display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(135deg);
   transition: transform 0.15s;
-  font-style: normal;
+  flex-shrink: 0;
+  margin-bottom: -1px;
 }
 
 .folderChevronClosed {
-  transform: rotate(-90deg);
+  transform: rotate(45deg);
+  margin-bottom: 1px;
+}
+
+.emptyGroup {
+  padding: var(--s-1) var(--s-2);
+  font-size: var(--fs-xs, 0.7rem);
+  color: var(--c-text-faint);
 }
 
 .folderItems {

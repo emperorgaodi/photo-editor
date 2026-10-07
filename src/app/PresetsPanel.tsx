@@ -17,37 +17,18 @@ import { createDefaultEdits } from '@/edits/ranges';
 import { useEditStore } from '@/store/editStore';
 import { usePresetStore } from '@/store/presetStore';
 
-/** Derive a folder label from preset metadata or naming convention. */
-function presetFolder(preset: Preset): string | undefined {
-  if (preset.folder) return preset.folder;
-  const slash = preset.name.indexOf('/');
-  if (slash > 0) return preset.name.slice(0, slash);
-  // Built-ins follow "x FolderWord ..." naming
-  const match = preset.name.match(/^x\s+(\S+)/i);
-  return match ? match[1] : undefined;
+const GROUPS_KEY = 'lumina_preset_groups';
+
+function loadGroups(): string[] {
+  try {
+    const raw = localStorage.getItem(GROUPS_KEY);
+    if (raw) return JSON.parse(raw) as string[];
+  } catch { /* noop */ }
+  return [];
 }
 
-/** Display name: strip "x Word " prefix from built-ins, or part after "/" */
-function presetDisplayName(preset: Preset): string {
-  const slash = preset.name.indexOf('/');
-  if (slash > 0) return preset.name.slice(slash + 1).trim();
-  return preset.name;
-}
-
-/** Group presets: returns [{folder, presets}] — undefined folder = top-level. */
-function groupPresets(presets: readonly Preset[]): { folder: string | undefined; items: Preset[] }[] {
-  const map = new Map<string | undefined, Preset[]>();
-  for (const p of presets) {
-    const f = presetFolder(p);
-    if (!map.has(f)) map.set(f, []);
-    map.get(f)!.push(p);
-  }
-  // Top-level first, then alphabetical folders
-  const result: { folder: string | undefined; items: Preset[] }[] = [];
-  if (map.has(undefined)) result.push({ folder: undefined, items: map.get(undefined)! });
-  const folders = [...map.keys()].filter((f) => f !== undefined).sort() as string[];
-  for (const f of folders) result.push({ folder: f, items: map.get(f)! });
-  return result;
+function persistGroups(groups: string[]): void {
+  try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); } catch { /* noop */ }
 }
 
 export function PresetsPanel() {
@@ -59,6 +40,7 @@ export function PresetsPanel() {
   const importInput = useRef<HTMLInputElement>(null);
   const previewSnapshot = useRef<EditParams | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [groups, setGroups] = useState<string[]>(loadGroups);
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const files = event.target.files ? Array.from(event.target.files) : [];
@@ -74,7 +56,7 @@ export function PresetsPanel() {
   }
 
   function apply(preset: Preset): void {
-    previewSnapshot.current = null; // commit absorbs preview, no need to restore
+    previewSnapshot.current = null;
     setParams(preset.params);
     commit(`Preset: ${preset.name}`);
   }
@@ -95,24 +77,78 @@ export function PresetsPanel() {
 
   function handleSave(): void {
     const name = window.prompt('Preset name')?.trim();
-    if (name) savePreset(name, useEditStore.getState().params);
+    if (!name) return;
+    savePreset(name, useEditStore.getState().params);
+  }
+
+  function handleAddGroup(): void {
+    const name = window.prompt('New group name')?.trim();
+    if (!name || groups.includes(name)) return;
+    const next = [...groups, name].sort();
+    setGroups(next);
+    persistGroups(next);
+  }
+
+  function toggleCollapsed(folder: string): void {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(folder)) next.delete(folder);
+      else next.add(folder);
+      return next;
+    });
+  }
+
+  const allPresets = [...BUILT_IN_PRESETS, ...userPresets];
+  const ungrouped = allPresets.filter((p) => !p.folder);
+  const grouped = groups.map((g) => ({
+    name: g,
+    items: allPresets.filter((p) => p.folder === g),
+  }));
+
+  function renderPresetItem(preset: Preset) {
+    return (
+      <li key={preset.id} className={preset.builtIn ? undefined : styles.userRow}>
+        <button
+          type="button"
+          className={styles.preset}
+          onClick={() => apply(preset)}
+          onMouseEnter={() => previewEnter(preset)}
+          onMouseLeave={previewLeave}
+        >
+          {preset.name}
+        </button>
+        {!preset.builtIn && (
+          <button
+            type="button"
+            className={styles.delete}
+            aria-label={`Delete ${preset.name}`}
+            onClick={() => deletePreset(preset.id)}
+          >
+            ×
+          </button>
+        )}
+      </li>
+    );
   }
 
   return (
     <section className={appStyles.panelSection} aria-labelledby="presets-heading">
-      <h2 id="presets-heading" className={appStyles.panelHeading}>
-        Presets
-      </h2>
-      <button type="button" className={appStyles.textButton} onClick={handleSave}>
-        Save current…
-      </button>
-      <button
-        type="button"
-        className={appStyles.textButton}
-        onClick={() => importInput.current?.click()}
-      >
-        Import Lightroom…
-      </button>
+      <div className={appStyles.panelHeadingRow}>
+        <h2 id="presets-heading" className={appStyles.panelHeading}>
+          Presets
+        </h2>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button type="button" className={appStyles.textButton} onClick={handleSave} title="Save current settings as a preset">
+            Save
+          </button>
+          <button type="button" className={appStyles.textButton} onClick={() => importInput.current?.click()} title="Import Lightroom preset">
+            Import
+          </button>
+          <button type="button" className={appStyles.textButton} onClick={handleAddGroup} title="Create a new preset group">
+            +
+          </button>
+        </div>
+      </div>
       <input
         ref={importInput}
         type="file"
@@ -125,57 +161,21 @@ export function PresetsPanel() {
       />
       <div className={styles.listWrap}>
         <ul className={styles.list}>
-          {groupPresets([...BUILT_IN_PRESETS, ...userPresets]).map(({ folder, items }) => {
-            const isCollapsed = folder !== undefined && collapsed.has(folder);
-            return (
-              <li key={folder ?? '__top__'}>
-                {folder && (
-                  <button
-                    type="button"
-                    className={styles.folderRow}
-                    onClick={() =>
-                      setCollapsed((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(folder)) next.delete(folder);
-                        else next.add(folder);
-                        return next;
-                      })
-                    }
-                  >
-                    <span className={`${styles.folderChevron} ${isCollapsed ? styles.folderChevronClosed : ''}`}>⌄</span>
-                    {folder}
-                  </button>
-                )}
-                {!isCollapsed && (
-                  <ul className={styles.folderItems}>
-                    {items.map((preset) => (
-                      <li key={preset.id} className={preset.builtIn ? undefined : styles.userRow}>
-                        <button
-                          type="button"
-                          className={styles.preset}
-                          onClick={() => apply(preset)}
-                          onMouseEnter={() => previewEnter(preset)}
-                          onMouseLeave={previewLeave}
-                        >
-                          {presetDisplayName(preset)}
-                        </button>
-                        {!preset.builtIn && (
-                          <button
-                            type="button"
-                            className={styles.delete}
-                            aria-label={`Delete ${preset.name}`}
-                            onClick={() => deletePreset(preset.id)}
-                          >
-                            ×
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
+          {ungrouped.map(renderPresetItem)}
+          {grouped.map(({ name, items }) => (
+            <li key={name}>
+              <button type="button" className={styles.folderRow} onClick={() => toggleCollapsed(name)}>
+                <span className={`${styles.folderChevron} ${collapsed.has(name) ? styles.folderChevronClosed : ''}`} aria-hidden="true" />
+                {name}
+              </button>
+              {!collapsed.has(name) && (
+                <ul className={styles.folderItems}>
+                  {items.map(renderPresetItem)}
+                  {items.length === 0 && <li className={styles.emptyGroup}>No presets in this group</li>}
+                </ul>
+              )}
+            </li>
+          ))}
         </ul>
       </div>
     </section>

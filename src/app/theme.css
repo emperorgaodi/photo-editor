@@ -16,9 +16,9 @@
    */
 
   /* Canvas — the photo-viewer / grid background */
-  --c-canvas: #1c1b22;
-  /* App shell background — fractionally warmer than canvas */
-  --c-bg: #201f27;
+  --c-canvas: #262433;
+  /* App shell background — same as canvas for unified look */
+  --c-bg: #262433;
 
   /* Glass surfaces */
   --c-surface: rgba(38, 36, 48, 0.78);
@@ -57,9 +57,9 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Slightly darker pastel — enough contrast to show glass blur/shadow */
-  --c-canvas: #dddbe8;
-  --c-bg: #e5e3f0;
+  /* Neutral gray — less purple, more muted */
+  --c-canvas: #cccbd3;
+  --c-bg: #cccbd3;
   --c-surface: rgba(248, 247, 255, 0.80);
   --c-surface-raised: rgba(255, 255, 255, 0.90);
   --c-glass-blur: 18px;

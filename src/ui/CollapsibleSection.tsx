@@ -35,7 +35,7 @@ export function CollapsibleSection({ id, label, children, defaultOpen = true }: 
         onClick={toggle}
       >
         <span className={styles.collapsibleLabel}>{label}</span>
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>⌄</span>
+        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
       </button>
       {open && children}
     </div>

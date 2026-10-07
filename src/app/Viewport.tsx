@@ -124,7 +124,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         geometry: editState.geometry,
         cameraMatrix: usePhotoStore.getState().dcpMatrix ?? undefined,
         split: state.isSplitting ? state.splitX : undefined,
-        quality: state.isDraggingSlider ? 'proxy' : 'full',
+        quality: 'full',
       });
     };
     function scheduleDraw(): void {
