@@ -46,6 +46,9 @@ export interface ExportPrefs {
   longEdge: number | null;
   outputSharpening?: number;
   filenameTemplate?: string;
+  watermarkText?: string;
+  watermarkOpacity?: number;
+  watermarkPosition?: 'bottomRight' | 'bottomLeft' | 'topRight' | 'topLeft' | 'center';
 }
 
 export function loadExportPrefs(): ExportPrefs | null {
@@ -71,6 +74,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(savedPrefs?.longEdge != null);
   const [outputSharpening, setOutputSharpening] = useState<number>(savedPrefs?.outputSharpening ?? 0);
   const [filenameTemplate, setFilenameTemplate] = useState<string>(savedPrefs?.filenameTemplate ?? '');
+  const [watermarkText, setWatermarkText] = useState<string>(savedPrefs?.watermarkText ?? '');
+  const [watermarkOpacity, setWatermarkOpacity] = useState<number>(savedPrefs?.watermarkOpacity ?? 0.5);
+  const [watermarkPosition, setWatermarkPosition] = useState<ExportPrefs['watermarkPosition']>(savedPrefs?.watermarkPosition ?? 'bottomRight');
   const canP3 = renderer.capabilities?.isP3 ?? false;
   // The displayed size already reflects crop/rotate, so it is the true export size.
   const displayedSize = useViewStore((state) => state.image);
@@ -100,8 +106,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         editState.retouch,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
-      const blob = await encodeImage(sized, { format, quality, colorSpace, outputSharpening });
-      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null, outputSharpening, filenameTemplate });
+      const watermark = watermarkText ? { text: watermarkText, opacity: watermarkOpacity, position: watermarkPosition! } : undefined;
+      const blob = await encodeImage(sized, { format, quality, colorSpace, outputSharpening, watermark });
+      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null, outputSharpening, filenameTemplate, watermarkText, watermarkOpacity, watermarkPosition });
       downloadBlob(blob, exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined));
       onClose();
     } catch (caught) {
@@ -281,6 +288,35 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className={styles.field}>
+          <legend className={styles.legend}>Watermark</legend>
+          <input
+            type="text"
+            className={styles.textInput}
+            placeholder="Leave blank for no watermark"
+            value={watermarkText}
+            onChange={(e) => setWatermarkText(e.target.value)}
+            aria-label="Watermark text"
+          />
+          {watermarkText && (
+            <>
+              <div className={styles.formatRow} style={{ marginTop: 6 }}>
+                {(['bottomRight', 'bottomLeft', 'topRight', 'topLeft', 'center'] as const).map((pos) => (
+                  <label key={pos} className={styles.radio}>
+                    <input type="radio" name="watermark-pos" checked={watermarkPosition === pos} onChange={() => setWatermarkPosition(pos)} />
+                    {pos === 'bottomRight' ? 'BR' : pos === 'bottomLeft' ? 'BL' : pos === 'topRight' ? 'TR' : pos === 'topLeft' ? 'TL' : 'Ctr'}
+                  </label>
+                ))}
+              </div>
+              <label className={styles.barControl} style={{ marginTop: 6 }}>
+                Opacity
+                <input type="range" min={0.1} max={1} step={0.05} value={watermarkOpacity} onChange={(e) => setWatermarkOpacity(Number(e.target.value))} style={{ marginLeft: 8, width: 100 }} />
+                {Math.round(watermarkOpacity * 100)}%
+              </label>
+            </>
+          )}
         </fieldset>
 
         {error && (

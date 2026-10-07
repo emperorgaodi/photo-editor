@@ -21,6 +21,13 @@ export interface ExportOptions {
   colorSpace?: 'srgb' | 'display-p3';
   /** Output sharpening applied after resize: 0 = none, 0.5 = standard, 1 = high. */
   outputSharpening?: number;
+  /** Text watermark stamped onto the exported image. */
+  watermark?: {
+    text: string;
+    /** 0..1 opacity. */
+    opacity: number;
+    position: 'bottomRight' | 'bottomLeft' | 'topRight' | 'topLeft' | 'center';
+  };
 }
 
 export const DEFAULT_EXPORT_OPTIONS: ExportOptions = { format: 'jpeg', quality: 0.92 };
@@ -108,6 +115,30 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
     ? new ImageData(sharpened.data, sharpened.width, sharpened.height, { colorSpace: 'display-p3' })
     : sharpened;
   context.putImageData(sourceData, 0, 0);
+
+  if (options.watermark?.text) {
+    const { text, opacity, position } = options.watermark;
+    const fontSize = Math.max(14, Math.round(sharpened.width * 0.025));
+    context.save();
+    context.globalAlpha = Math.max(0, Math.min(1, opacity));
+    context.font = `bold ${fontSize}px sans-serif`;
+    context.fillStyle = '#ffffff';
+    context.strokeStyle = 'rgba(0,0,0,0.5)';
+    context.lineWidth = fontSize * 0.1;
+    const pad = fontSize * 0.8;
+    const measured = context.measureText(text).width;
+    const x =
+      position === 'bottomLeft' || position === 'topLeft' ? pad :
+      position === 'center' ? (sharpened.width - measured) / 2 :
+      sharpened.width - measured - pad;
+    const y =
+      position === 'topLeft' || position === 'topRight' ? fontSize + pad :
+      position === 'center' ? sharpened.height / 2 :
+      sharpened.height - pad;
+    context.strokeText(text, x, y);
+    context.fillText(text, x, y);
+    context.restore();
+  }
 
   const type = MIME_TYPES[options.format];
   const quality = Math.min(1, Math.max(0, options.quality));
