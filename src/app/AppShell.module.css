@@ -1870,6 +1870,7 @@
 /* In develop mode, panels overlay the photo viewer so the viewer fills the row */
 .shell[data-module='develop'] {
   grid-template-columns: 0 minmax(0, 1fr) 0;
+  background: var(--c-viewer);
 }
 
 .shell[data-module='develop'] .leftPanel {
@@ -1879,7 +1880,7 @@
   left: 0;
   width: var(--left-panel-w, 220px);
   z-index: 10;
-  background: var(--c-bg);
+  background: transparent;
 }
 
 .shell[data-module='develop'] .rightPanel {
@@ -1889,11 +1890,13 @@
   right: 0;
   width: var(--right-panel-w, 260px);
   z-index: 10;
-  background: var(--c-bg);
+  background: transparent;
 }
 
 .shell[data-module='develop'] .center {
   background: var(--c-viewer);
+  /* Push photo into the gap between panels, with a small inset so edges show */
+  padding: var(--s-4) calc(var(--right-panel-w, 260px) + var(--s-4)) var(--s-4) calc(var(--left-panel-w, 220px) + var(--s-4));
 }
 
 .shell[data-module='develop'] .filmstrip {
