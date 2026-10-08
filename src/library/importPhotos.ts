@@ -52,6 +52,7 @@ function defaultEdits() {
 export async function importFiles(
   files: readonly File[],
   onProgress?: ImportProgress,
+  folder?: string,
 ): Promise<ImportResult> {
   let imported = 0;
   let skipped = 0;
@@ -73,6 +74,7 @@ export async function importFiles(
     await putPhotoRecord({
       id,
       name: file.name,
+      folder,
       size: file.size,
       lastModified: file.lastModified,
       edits: defaultEdits(),

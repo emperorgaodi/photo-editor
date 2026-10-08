@@ -28,6 +28,7 @@ import { hasClosedEyes, keeperScore, type FaceSummary } from '@/edits/faceAnalys
 export interface LibraryPhoto {
   id: string;
   name: string;
+  folder?: string;
   updatedAt: number;
   rating?: number;
   flag?: 'pick' | 'reject';
@@ -200,7 +201,10 @@ interface LibraryState {
   /** Re-reads the catalogue from IndexedDB. */
   refresh: () => Promise<void>;
   /** Imports files (dedup + persist), tracking progress, then refreshes the list. */
-  importFiles: (files: readonly File[]) => Promise<ImportResult>;
+  importFiles: (files: readonly File[], folder?: string) => Promise<ImportResult>;
+  /** Folder shown in grid + filmstrip: null = all, '' = loose files. */
+  activeFolder: string | null;
+  setActiveFolder: (folder: string | null) => void;
   /** Sets rating/flag/label on a photo (persisted + reflected locally). */
   setAttributes: (id: string, patch: PhotoAttributes) => void;
   setSort: (sort: LibrarySort) => void;
@@ -235,7 +239,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     const [records, deleted] = await Promise.all([getAllPhotos(), getDeletedPhotos()]);
     const toGrid = (r: Awaited<ReturnType<typeof getAllPhotos>>[number]) => ({
       id: r.id, name: r.name, updatedAt: r.updatedAt, rating: r.rating, flag: r.flag,
-      label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
+      folder: r.folder, label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
     });
     set({ photos: records.map(toGrid), deletedPhotos: deleted.map(toGrid) });
   },
@@ -281,7 +285,9 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
       jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Face analysis failed.');
     }
   },
-  importFiles: async (files) => {
+  activeFolder: null,
+  setActiveFolder: (activeFolder) => set({ activeFolder }),
+  importFiles: async (files, folder) => {
     set({ progress: { done: 0, total: files.length } });
     const jobs = useJobStore.getState();
     const jobId = jobs.start({ kind: 'import', label: `Importing ${files.length} photos` });
@@ -289,7 +295,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
       const result = await runImport(files, (done, total) => {
         set({ progress: { done, total } });
         jobs.update(jobId, { progress: total > 0 ? done / total : 0 });
-      });
+      }, folder);
       await get().refresh();
       jobs.finish(jobId, 'done');
       return result;

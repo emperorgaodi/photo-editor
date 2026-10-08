@@ -4,7 +4,7 @@
  * the same catalogue and cached thumbnails as the grid; clicking one opens it.
  * Draft copy pending owner taste sign-off.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { PointerEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
@@ -48,7 +48,12 @@ function FilmstripItem({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => v
 }
 
 export function Filmstrip({ loader }: Props) {
-  const photos = useLibraryStore((state) => state.photos);
+  const allPhotos = useLibraryStore((state) => state.photos);
+  const activeFolder = useLibraryStore((state) => state.activeFolder);
+  const photos = useMemo(
+    () => (activeFolder === null ? allPhotos : allPhotos.filter((p) => (p.folder ?? '') === activeFolder)),
+    [allPhotos, activeFolder],
+  );
   const refresh = useLibraryStore((state) => state.refresh);
   const filmstripHeight = useUiStore((state) => state.filmstripHeight);
   const setFilmstripHeight = useUiStore((state) => state.setFilmstripHeight);

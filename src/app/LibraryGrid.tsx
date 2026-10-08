@@ -71,8 +71,8 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
 
   const onFolder = () => {
     setOpen(false);
-    void pickFolderFiles().then((files) => {
-      if (files && files.length > 0) void importFiles(files);
+    void pickFolderFiles().then((picked) => {
+      if (picked && picked.files.length > 0) void importFiles(picked.files, picked.name);
     });
   };
 
@@ -84,7 +84,7 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
       const entry = await addWatchedFolder(handle);
       onWatchAdded?.(entry);
       const files = await collectDirFiles(handle);
-      if (files.length > 0) void importFiles(files);
+      if (files.length > 0) void importFiles(files, handle.name);
     }).catch(() => { /* user cancelled */ });
   };
 
@@ -328,7 +328,7 @@ export function LibraryGrid({ loader }: Props) {
             .requestPermission({ mode: 'read' });
           if (perm !== 'granted') continue;
           const files = await collectDirFiles(f.handle);
-          if (files.length > 0) await importFiles(files);
+          if (files.length > 0) await importFiles(files, f.handle.name);
         } catch { /* handle no longer accessible */ }
       }
     };
@@ -443,20 +443,16 @@ export function LibraryGrid({ loader }: Props) {
     });
   }) : collectionFiltered;
 
-  // Derive unique folder prefixes from any photo names that include a '/'.
   const folders = useMemo(() => {
     const seen = new Set<string>();
-    for (const p of photos) {
-      const slash = p.name.lastIndexOf('/');
-      if (slash > 0) seen.add(p.name.slice(0, slash));
-    }
+    for (const p of photos) if (p.folder) seen.add(p.folder);
     return Array.from(seen).sort();
   }, [photos]);
-  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const activeFolder = useLibraryStore((state) => state.activeFolder);
+  const setActiveFolder = useLibraryStore((state) => state.setActiveFolder);
   const folderFiltered = useMemo(() => {
     if (activeFolder === null) return shown;
-    if (activeFolder === '') return shown.filter((p) => !p.name.includes('/'));
-    return shown.filter((p) => p.name.startsWith(activeFolder + '/') || p.name === activeFolder);
+    return shown.filter((p) => (p.folder ?? '') === activeFolder);
   }, [shown, activeFolder]);
 
   const displayedPhotos = folderFiltered;
@@ -542,7 +538,7 @@ export function LibraryGrid({ loader }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [loupeIndex, surveyIds, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
 
-  const hasUnsorted = photos.some((p) => !p.name.includes('/'));
+  const hasUnsorted = folders.length > 0 && photos.some((p) => !p.folder);
 
   if (photos.length === 0 && !progress) {
     return (
@@ -851,18 +847,16 @@ export function LibraryGrid({ loader }: Props) {
             </button>
           )}
           {folders.map((folder) => {
-            const depth = (folder.match(/\//g) ?? []).length;
-            const label = folder.split('/').pop() ?? folder;
             return (
               <button
                 key={folder}
                 type="button"
                 className={`${styles.folderItem} ${activeFolder === folder ? styles.folderItemActive : ''}`}
-                style={{ paddingInlineStart: `calc(var(--s-3) + ${depth * 12}px)` }}
+                style={{ paddingInlineStart: 'calc(var(--s-3) + 12px)' }}
                 onClick={() => setActiveFolder(folder)}
                 title={folder}
               >
-                📂 {label}
+                📂 {folder}
               </button>
             );
           })}

@@ -40,7 +40,7 @@ async function collectFiles(dir: FileSystemDirectoryHandle): Promise<File[]> {
  * Opens the directory picker and returns every file in the chosen folder tree,
  * or `null` if the user cancelled. Throws only on an unexpected failure.
  */
-export async function pickFolderFiles(): Promise<File[] | null> {
+export async function pickFolderFiles(): Promise<{ name: string; files: File[] } | null> {
   const picker = (
     window as unknown as {
       showDirectoryPicker: () => Promise<FileSystemDirectoryHandle>;
@@ -54,5 +54,5 @@ export async function pickFolderFiles(): Promise<File[] | null> {
     if (error instanceof DOMException && error.name === 'AbortError') return null;
     throw error;
   }
-  return collectFiles(handle);
+  return { name: handle.name, files: await collectFiles(handle) };
 }
