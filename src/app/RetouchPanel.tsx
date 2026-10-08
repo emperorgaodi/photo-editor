@@ -1,6 +1,6 @@
 /**
- * The Retouch panel (M5): turn on retouch mode, pick heal vs clone and a spot
- * size, then press-drag on the canvas to place spots. Lists the spots with a
+ * Spot removal options, shown under the Spot button while it is active: heal vs
+ * clone, size and feather for new spots, then press-drag on the canvas to place spots. Lists the spots with a
  * per-spot feather/opacity and delete. Draft UI/copy pending owner taste sign-off.
  */
 import { useState } from 'react';
@@ -17,34 +17,18 @@ export function RetouchPanel() {
   const commit = useEditStore((state) => state.commit);
 
   const isRetouching = useToolStore((state) => state.isRetouching);
-  const startRetouch = useToolStore((state) => state.startRetouch);
-  const stopRetouch = useToolStore((state) => state.stopRetouch);
   const kind = useToolStore((state) => state.retouchKind);
   const setKind = useToolStore((state) => state.setRetouchKind);
   const radius = useToolStore((state) => state.retouchRadius);
   const setRadius = useToolStore((state) => state.setRetouchRadius);
+  const feather = useToolStore((state) => state.retouchFeather);
+  const setFeather = useToolStore((state) => state.setRetouchFeather);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = retouch.find((spot) => spot.id === selectedId) ?? null;
 
   return (
-    <section className={styles.panelSection} aria-labelledby="retouch-heading">
-      <h2 id="retouch-heading" className={styles.panelHeading}>
-        Retouch
-      </h2>
-
-      <div className={styles.geoRow} role="group" aria-label="Retouch mode">
-        <button
-          type="button"
-          className={styles.geoButton}
-          aria-pressed={isRetouching}
-          onClick={() => (isRetouching ? stopRetouch() : startRetouch())}
-          style={{ flex: 1 }}
-        >
-          {isRetouching ? 'Retouching… (H)' : 'Retouch (H)'}
-        </button>
-      </div>
-
+    <section className={styles.panelSection} aria-label="Spot removal">
       <div className={styles.geoRow} role="group" aria-label="Spot type">
         <button
           type="button"
@@ -76,9 +60,19 @@ export function RetouchPanel() {
         onChange={(v) => setRadius(v / 100)}
         format={(v) => `${v}`}
       />
+      <Slider
+        label="Feather"
+        value={Math.round(feather * 100)}
+        min={0}
+        max={100}
+        step={1}
+        defaultValue={50}
+        onChange={(v) => setFeather(v / 100)}
+        format={(v) => `${v}`}
+      />
 
       {isRetouching && (
-        <p className={styles.panelNote}>Press on a spot, drag to a clean area to sample from.</p>
+        <p className={styles.panelNote}>Press on a spot, drag to a clean area to sample from. Scroll to resize the brush.</p>
       )}
       {retouch.length === 0 && <p className={styles.panelNote}>No retouch spots yet.</p>}
 

@@ -105,7 +105,7 @@ interface EditState {
   /** Flips a local's inside/outside coverage, as one undo step. */
   toggleLocalInvert: (id: string) => void;
   /** Adds a retouch spot from a destination disc and source point, as one undo step. */
-  addRetouch: (kind: 'heal' | 'clone', dst: RetouchDisc, src: RetouchPoint) => void;
+  addRetouch: (kind: 'heal' | 'clone', dst: RetouchDisc, src: RetouchPoint, feather?: number) => void;
   /** Patches a retouch spot's fields (drag dst/src, feather/opacity). Live; commit on release. */
   updateRetouch: (id: string, patch: Partial<Omit<RetouchSpot, 'id'>>) => void;
   /** Removes a retouch spot by id, as one undo step. */
@@ -246,9 +246,9 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
-  addRetouch: (kind, dst, src) =>
+  addRetouch: (kind, dst, src, feather) =>
     set((state) => {
-      const retouch = [...state.retouch, makeRetouchSpot(kind, dst, src)];
+      const retouch = [...state.retouch, makeRetouchSpot(kind, dst, src, feather)];
       return {
         retouch,
         history: pushHistory(

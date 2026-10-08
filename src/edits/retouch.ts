@@ -41,13 +41,14 @@ export function makeRetouchSpot(
   kind: 'heal' | 'clone',
   dst: RetouchDisc,
   src: RetouchPoint,
+  feather = 0.5,
 ): RetouchSpot {
   return {
     id: `retouch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     kind,
     dst,
     src,
-    feather: 0.5,
+    feather,
     opacity: 1,
   };
 }

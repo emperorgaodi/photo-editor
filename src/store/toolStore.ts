@@ -42,6 +42,9 @@ interface ToolState {
   stopRetouch: () => void;
   setRetouchKind: (kind: 'heal' | 'clone') => void;
   setRetouchRadius: (radius: number) => void;
+  /** Edge softness (0..1) given to new retouch spots. */
+  retouchFeather: number;
+  setRetouchFeather: (feather: number) => void;
   /** True while canvas clicks place red-eye correction spots. */
   isRedEyeing: boolean;
   /** Red-eye spot radius in normalised image units. */
@@ -133,6 +136,8 @@ export const useToolStore = create<ToolState>()((set) => ({
   stopRetouch: () => set({ isRetouching: false }),
   setRetouchKind: (retouchKind) => set({ retouchKind }),
   setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
+  retouchFeather: 0.5,
+  setRetouchFeather: (retouchFeather) => set({ retouchFeather }),
   isRedEyeing: false,
   redEyeRadius: DEFAULT_BRUSH_RADIUS,
   startRedEye: () =>

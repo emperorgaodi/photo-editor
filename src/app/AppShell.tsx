@@ -12,6 +12,7 @@ import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropPanel } from '@/app/CropPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
+import { SpotOverlay } from '@/app/SpotOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
 import { MasksPanel } from '@/app/MasksPanel';
 import { MetadataPanel } from '@/app/MetadataPanel';
@@ -540,6 +541,7 @@ export function AppShell() {
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
             <PhotoOpener loader={photoLoader} />
             {isCropping && hasImage && <CropTool />}
+            {isRetouching && hasImage && <SpotOverlay />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
               <MaskOverlay />
             )}
@@ -597,6 +599,7 @@ export function AppShell() {
                 </button>
               </div>
               {isCropping && hasImage && <CropPanel />}
+              {isRetouching && hasImage && <RetouchPanel />}
             </BubbleSection>
 
             <BubbleSection id="basic" label="Basic">
@@ -678,7 +681,6 @@ export function AppShell() {
 
             <BubbleSection id="masks" label="Masking" defaultOpen={false}>
               <MasksPanel />
-              <RetouchPanel />
               <RedEyePanel />
               <FillPanel />
             </BubbleSection>

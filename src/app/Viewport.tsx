@@ -375,9 +375,9 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       if (event.button !== 0) return;
       const uv = uvAt(event);
       if (!uv) return;
-      const { retouchKind, retouchRadius } = useToolStore.getState();
+      const { retouchKind, retouchRadius, retouchFeather } = useToolStore.getState();
       const dst = { x: uv.x, y: uv.y, r: retouchRadius };
-      useEditStore.getState().addRetouch(retouchKind, dst, defaultSourceFor(dst));
+      useEditStore.getState().addRetouch(retouchKind, dst, defaultSourceFor(dst), retouchFeather);
       activeId = useEditStore.getState().retouch.at(-1)?.id ?? null;
       moved = false;
       canvas.setPointerCapture?.(event.pointerId);
@@ -394,13 +394,22 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       activeId = null;
     };
 
+    // The plain wheel (free since zoom moved to Ctrl+=/-) resizes the spot brush.
+    const handleWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      const tools = useToolStore.getState();
+      tools.setRetouchRadius(tools.retouchRadius * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
+    };
+
     canvas.addEventListener('pointerdown', handleDown);
     canvas.addEventListener('pointermove', handleMove);
     canvas.addEventListener('pointerup', handleUp);
+    canvas.addEventListener('wheel', handleWheel);
     return () => {
       canvas.removeEventListener('pointerdown', handleDown);
       canvas.removeEventListener('pointermove', handleMove);
       canvas.removeEventListener('pointerup', handleUp);
+      canvas.removeEventListener('wheel', handleWheel);
     };
   }, [isRetouching]);
 
