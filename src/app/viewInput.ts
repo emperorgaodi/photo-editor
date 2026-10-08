@@ -84,11 +84,21 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
 
   const handleWheel = (event: WheelEvent) => {
     event.preventDefault();
+    // Plain wheel is reserved for tools (e.g. brush size); trackpad pinch arrives as ctrl+wheel.
+    if (!event.ctrlKey) return;
     const factor = wheelZoomFactor(event.deltaY, event.deltaMode, event.ctrlKey, canvas.height);
     actions.zoomAt(factor, toDevicePoint(canvas, event));
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    const isZoomKey = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (isZoomKey && ['=', '+', '-', '_'].includes(event.key)) {
+      event.preventDefault();
+      const zoomIn = event.key === '=' || event.key === '+';
+      const anchor = hoverPoint ?? { x: canvas.width / 2, y: canvas.height / 2 };
+      actions.zoomAt(zoomIn ? 1.25 : 0.8, anchor);
+      return;
+    }
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
     if (event.key.toLowerCase() !== TOGGLE_ZOOM_KEY || hasModifier || event.repeat) return;
     if (isEditableTarget(event.target)) return;

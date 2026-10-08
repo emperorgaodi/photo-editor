@@ -92,12 +92,13 @@ describe('attachViewInput', () => {
     expect(actions.panBy).not.toHaveBeenCalled();
   });
 
-  test('the wheel zooms about the cursor and stops the page scrolling', () => {
+  test('a pinch (ctrl+wheel) zooms about the cursor and stops the page scrolling', () => {
     const { canvas, actions } = setup();
     const wheel = new WheelEvent('wheel', {
       deltaY: -100,
       clientX: 30,
       clientY: 20,
+      ctrlKey: true,
       cancelable: true,
     });
 
@@ -107,6 +108,20 @@ describe('attachViewInput', () => {
     const [factor, anchor] = actions.zoomAt.mock.calls[0] ?? [];
     expect(factor).toBeGreaterThan(1);
     expect(anchor).toEqual({ x: 60, y: 40 });
+  });
+
+  test('a plain wheel does not zoom', () => {
+    const { canvas, actions } = setup();
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+    expect(actions.zoomAt).not.toHaveBeenCalled();
+  });
+
+  test('ctrl+= and ctrl+- zoom in and out', () => {
+    const { actions } = setup();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '=', ctrlKey: true, cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true, cancelable: true }));
+    expect(actions.zoomAt.mock.calls[0]?.[0]).toBeGreaterThan(1);
+    expect(actions.zoomAt.mock.calls[1]?.[0]).toBeLessThan(1);
   });
 
   test('Z toggles fit/100% about the last hovered point', () => {
