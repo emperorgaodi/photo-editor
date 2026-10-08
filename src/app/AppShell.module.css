@@ -1429,7 +1429,7 @@
   display: block;
   height: 100%;
   aspect-ratio: 3 / 2;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--c-canvas);
 }
 
