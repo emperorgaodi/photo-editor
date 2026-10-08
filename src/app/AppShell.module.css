@@ -1840,3 +1840,22 @@
 .panelSection .panelSection:not(:first-child) {
   margin-top: var(--s-2);
 }
+
+.cropPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.cropRatios {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-1);
+}
+
+.aiButton[aria-pressed='true'] {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}

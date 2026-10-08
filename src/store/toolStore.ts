@@ -4,6 +4,9 @@
  */
 import { create } from 'zustand';
 
+export type CropOverlay = 'thirds' | 'golden' | 'diagonal' | 'none';
+const CROP_OVERLAYS: readonly CropOverlay[] = ['thirds', 'golden', 'diagonal', 'none'];
+
 interface ToolState {
   /** True while the next canvas click should sample a neutral white balance. */
   isPickingWhiteBalance: boolean;
@@ -11,6 +14,11 @@ interface ToolState {
   stopWhiteBalancePick: () => void;
   /** True while the crop overlay is active. */
   isCropping: boolean;
+  /** Crop aspect: 0 = free, -1 = original, else pixel width/height. */
+  cropRatio: number;
+  setCropRatio: (ratio: number) => void;
+  cropOverlay: CropOverlay;
+  cycleCropOverlay: () => void;
   startCrop: () => void;
   stopCrop: () => void;
   /** True while the next canvas click should sample a colour-range mask's target colour. */
@@ -71,6 +79,11 @@ export const useToolStore = create<ToolState>()((set) => ({
     }),
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
   isCropping: false,
+  cropRatio: -1,
+  setCropRatio: (cropRatio) => set({ cropRatio }),
+  cropOverlay: 'thirds',
+  cycleCropOverlay: () =>
+    set((s) => ({ cropOverlay: CROP_OVERLAYS[(CROP_OVERLAYS.indexOf(s.cropOverlay) + 1) % CROP_OVERLAYS.length]! })),
   // Cropping and the eyedroppers are mutually exclusive canvas tools.
   startCrop: () =>
     set({

@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'vitest';
 import { FULL_CROP } from '@/edits/geometry';
-import { applyAspectRatio, clampCrop, dragCorner, MIN_CROP_SIZE, moveCrop } from '@/edits/cropMath';
+import { applyAspectRatio, clampCrop, dragCorner, dragCornerLocked, MIN_CROP_SIZE, moveCrop } from '@/edits/cropMath';
 
 /** Pixel aspect of a crop given the source image's aspect. */
 const pixelAspect = (crop: { width: number; height: number }, imageAspect: number): number =>
@@ -95,5 +95,23 @@ describe('clampCrop', () => {
     expect(result.x).toBe(0);
     expect(result.width).toBe(1);
     expect(result.y + result.height).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('dragCornerLocked', () => {
+  test('keeps the ratio and the opposite corner while dragging', () => {
+    const crop = { x: 0.2, y: 0.2, width: 0.4, height: 0.4 };
+    const next = dragCornerLocked(crop, 'se', 0.2, 0, 1);
+    expect(next.x).toBeCloseTo(0.2);
+    expect(next.y).toBeCloseTo(0.2);
+    expect(next.width).toBeCloseTo(next.height);
+    expect(next.width).toBeCloseTo(0.6);
+  });
+
+  test('shrinks to stay inside the frame', () => {
+    const next = dragCornerLocked({ x: 0.5, y: 0.5, width: 0.2, height: 0.2 }, 'se', 0.5, 0, 1);
+    expect(next.x + next.width).toBeLessThanOrEqual(1 + 1e-9);
+    expect(next.y + next.height).toBeLessThanOrEqual(1 + 1e-9);
+    expect(next.width).toBeCloseTo(next.height);
   });
 });

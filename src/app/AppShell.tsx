@@ -9,6 +9,7 @@ import styles from '@/app/AppShell.module.css';
 import { AiPanel, BasicPanel, DcpProfilePicker, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
 import { BubbleSection } from '@/ui/BubbleSection';
 import { SnapshotsPanel } from '@/app/SnapshotsPanel';
+import { CropPanel } from '@/app/CropPanel';
 import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
@@ -595,6 +596,7 @@ export function AppShell() {
                   ◎ Mask
                 </button>
               </div>
+              {isCropping && hasImage && <CropPanel />}
             </BubbleSection>
 
             <BubbleSection id="basic" label="Basic">

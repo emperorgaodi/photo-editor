@@ -85,3 +85,30 @@ export function moveCrop(crop: CropRect, dx: number, dy: number): CropRect {
     y: clamp(crop.y + dy, 0, 1 - crop.height),
   };
 }
+
+/**
+ * Like `dragCorner`, but keeps normalised width / height at `targetWH`, growing
+ * from the fixed opposite corner and shrinking to stay inside 0..1.
+ */
+export function dragCornerLocked(
+  crop: CropRect,
+  corner: CropCorner,
+  dx: number,
+  dy: number,
+  targetWH: number,
+): CropRect {
+  const free = dragCorner(crop, corner, dx, dy);
+  const isWest = corner === 'nw' || corner === 'sw';
+  const isNorth = corner === 'nw' || corner === 'ne';
+  const anchorX = isWest ? crop.x + crop.width : crop.x;
+  const anchorY = isNorth ? crop.y + crop.height : crop.y;
+  const maxWidth = isWest ? anchorX : 1 - anchorX;
+  const maxHeight = isNorth ? anchorY : 1 - anchorY;
+  let width = Math.min(Math.max(free.width, free.height * targetWH), maxWidth);
+  let height = width / targetWH;
+  if (height > maxHeight) {
+    height = maxHeight;
+    width = height * targetWH;
+  }
+  return { x: isWest ? anchorX - width : anchorX, y: isNorth ? anchorY - height : anchorY, width, height };
+}
