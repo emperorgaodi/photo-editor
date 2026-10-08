@@ -18,6 +18,7 @@ import {
   type HistogramBins,
 } from '@/ui/histogramMath';
 import type { Renderer } from '@/engine/renderer';
+import { useMetadataStore } from '@/store/metadataStore';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
 import { usePhotoStore } from '@/store/photoStore';
@@ -59,8 +60,13 @@ export interface HistogramProps {
   renderer: Renderer | null;
 }
 
+/** Share of pixels that must sit at 0/255 before the clip arrow lights (ignores stray pixels). */
+const CLIP_FRACTION = 0.0005;
+
 function hasClipping(bins: HistogramBins, edge: 0 | 255): boolean {
-  return (bins.r[edge] as number) > 0 || (bins.g[edge] as number) > 0 || (bins.b[edge] as number) > 0;
+  const total = bins.r.reduce((sum, n) => sum + n, 0);
+  const limit = total * CLIP_FRACTION;
+  return (bins.r[edge] as number) > limit || (bins.g[edge] as number) > limit || (bins.b[edge] as number) > limit;
 }
 
 export function Histogram({ renderer }: HistogramProps) {
@@ -77,6 +83,10 @@ export function Histogram({ renderer }: HistogramProps) {
   const lut = useLutStore((state) => state.cube);
   const locals = useEditStore((state) => state.locals);
   const retouch = useEditStore((state) => state.retouch);
+  const metadata = useMetadataStore((state) => state.metadata);
+  const settings = metadata
+    ? [metadata.iso, metadata.focalLength, metadata.aperture, metadata.shutter].filter((v): v is string => v !== null)
+    : [];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -116,9 +126,20 @@ export function Histogram({ renderer }: HistogramProps) {
           role="img"
           aria-label="RGB histogram of the current photo"
         />
-        {clipLeft && <span className={`${styles.clipArrow} ${styles.clipArrowLeft}`} title="Underexposed pixels clipped" aria-label="Shadow clipping" />}
-        {clipRight && <span className={`${styles.clipArrow} ${styles.clipArrowRight}`} title="Overexposed pixels clipped" aria-label="Highlight clipping" />}
+        <span
+          className={`${styles.clipArrow} ${styles.clipArrowLeft} ${clipLeft ? styles.clipArrowLeftOn : ''}`}
+          title={clipLeft ? 'Blacks are clipped' : 'No black clipping'}
+          role="img"
+          aria-label={clipLeft ? 'Shadow clipping' : 'No shadow clipping'}
+        />
+        <span
+          className={`${styles.clipArrow} ${styles.clipArrowRight} ${clipRight ? styles.clipArrowRightOn : ''}`}
+          title={clipRight ? 'Whites are clipped' : 'No white clipping'}
+          role="img"
+          aria-label={clipRight ? 'Highlight clipping' : 'No highlight clipping'}
+        />
       </div>
+      {settings.length > 0 && <p className={styles.cameraLine}>{settings.map((s) => <span key={s}>{s}</span>)}</p>}
     </section>
   );
 }
