@@ -25,9 +25,7 @@ import {
 import { mergeHdr } from '@/io/hdrMerge';
 import { stitchPanorama } from '@/io/panorama';
 import { encodeImage } from '@/io/export';
-import { groupDuplicates } from '@/library/imageAnalysis';
 import {
-  DUPLICATE_MAX_DISTANCE,
   PHOTO_LABELS,
   useLibraryStore,
   visiblePhotos,
@@ -164,18 +162,10 @@ function LibraryTile({
   photo,
   onOpen,
   onLoupe,
-  onStackClick,
-  stackSize,
-  stackExpanded,
-  onExpandStack,
 }: {
   photo: LibraryPhoto;
   onOpen: () => void;
   onLoupe: () => void;
-  onStackClick?: () => void;
-  stackSize?: number;
-  stackExpanded?: boolean;
-  onExpandStack?: () => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
@@ -211,49 +201,6 @@ function LibraryTile({
         ) : (
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}
-        {stackSize && stackSize > 1 ? (
-          <span className={styles.stackBadge}>
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label={stackExpanded ? 'Collapse stack' : `Expand ${stackSize} similar photos`}
-              aria-expanded={stackExpanded}
-              title={stackExpanded ? 'Collapse stack' : `Expand ${stackSize} similar photos`}
-              onClick={(event) => {
-                event.stopPropagation();
-                onExpandStack?.();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.stopPropagation();
-                  event.preventDefault();
-                  onExpandStack?.();
-                }
-              }}
-            >
-              {stackExpanded ? '▾' : '▸'} {stackSize}
-            </span>
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label="Compare similar photos"
-              title="Compare similar photos"
-              onClick={(event) => {
-                event.stopPropagation();
-                onStackClick?.();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.stopPropagation();
-                  event.preventDefault();
-                  onStackClick?.();
-                }
-              }}
-            >
-              ⧉
-            </span>
-          </span>
-        ) : null}
         {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
       </button>
       <button
@@ -444,7 +391,6 @@ export function LibraryGrid({ loader }: Props) {
   const [showRecentlyDeleted, setShowRecentlyDeleted] = useState(false);
   const [spray, setSpray] = useState<string>('off');
   const [surveyIds, setSurveyIds] = useState<readonly string[] | null>(null);
-  const [expandedStacks, setExpandedStacks] = useState<Set<string>>(new Set());
   const [tileWidth, setTileWidth] = useState<number>(220);
   const [isBarExpanded, setIsBarExpanded] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -513,31 +459,7 @@ export function LibraryGrid({ loader }: Props) {
     return shown.filter((p) => p.name.startsWith(activeFolder + '/') || p.name === activeFolder);
   }, [shown, activeFolder]);
 
-  // Stack near-duplicates: badge the lead tile with count; non-leads hidden when collapsed.
-  const stacks = useMemo(() => {
-    const groups = groupDuplicates(folderFiltered, DUPLICATE_MAX_DISTANCE);
-    const order = new Map(folderFiltered.map((p, i) => [p.id, i]));
-    const byLead = new Map<string, string[]>();
-    for (const group of groups) {
-      const lead = group.reduce((a, b) => ((order.get(a) ?? 0) <= (order.get(b) ?? 0) ? a : b));
-      byLead.set(lead, group);
-    }
-    return byLead;
-  }, [folderFiltered]);
-
-  // Photos to actually display: collapse stacks by hiding non-lead members.
-  const displayedPhotos = useMemo(() => {
-    if (stacks.size === 0) return folderFiltered;
-    const hidden = new Set<string>();
-    for (const [lead, members] of stacks) {
-      if (!expandedStacks.has(lead)) {
-        for (const id of members) {
-          if (id !== lead) hidden.add(id);
-        }
-      }
-    }
-    return hidden.size === 0 ? folderFiltered : folderFiltered.filter((p) => !hidden.has(p.id));
-  }, [folderFiltered, stacks, expandedStacks]);
+  const displayedPhotos = folderFiltered;
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
 
   // Ctrl+scroll to resize thumbnail grid.
@@ -1008,17 +930,6 @@ export function LibraryGrid({ loader }: Props) {
                     photo={photo}
                     onOpen={() => handleTileClick(photo.id)}
                     onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
-                    onStackClick={() => setSurveyIds(stacks.get(photo.id) ?? null)}
-                    stackSize={stacks.get(photo.id)?.length}
-                    stackExpanded={expandedStacks.has(photo.id)}
-                    onExpandStack={() => {
-                      setExpandedStacks((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(photo.id)) next.delete(photo.id);
-                        else next.add(photo.id);
-                        return next;
-                      });
-                    }}
                   />
                 </li>
               ))}
