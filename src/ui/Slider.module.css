@@ -54,7 +54,7 @@
 /* The track area: painted divs below, a transparent native range on top. */
 .trackArea {
   position: relative;
-  height: 20px;
+  height: 22px;
   display: flex;
   align-items: center;
   touch-action: none;
@@ -62,34 +62,47 @@
   min-width: 0;
 }
 
+/* Inset groove — carved into the metal surface */
 .track {
   position: absolute;
   inset-inline: 0;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--c-border-strong);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--well-bg);
+  box-shadow: var(--well-shadow);
+  border: 1px solid var(--c-border-strong);
 }
 
 .fill {
   position: absolute;
   height: 100%;
-  border-radius: 2px;
-  background: var(--c-accent-dim);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--c-accent) 0%, color-mix(in srgb, var(--c-accent) 70%, transparent) 100%);
+  box-shadow: 0 0 4px rgba(200, 148, 48, 0.40);
 }
 
+/* Round metal knob — radial gradient for 3D sphere feel */
 .thumb {
   position: absolute;
-  width: 11px;
-  height: 11px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--c-text);
-  border: 1px solid var(--c-canvas);
+  background: radial-gradient(circle at 38% 35%, #7a746e 0%, #48443f 55%, #28261e 100%);
+  border: 1px solid var(--c-border-strong);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25) inset,
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.45);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .root[data-dragging='true'] .thumb {
-  background: var(--c-accent);
+  background: radial-gradient(circle at 38% 35%, #d4a850 0%, #a87830 55%, #7a5418 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 230, 140, 0.35) inset,
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 0 6px rgba(200, 148, 48, 0.50);
 }
 
 /*

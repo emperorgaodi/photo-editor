@@ -1,89 +1,150 @@
 /**
- * Global theme tokens and resets.
- *
- * Dark (default) uses liquid-glass morphism: blurred translucent surfaces over
- * the dark canvas. Light theme flips to a clean near-white palette.
+ * Skeuomorphic theme — tactile, realistic, object-mimicking UI.
+ * Dark = gunmetal / brushed steel. Light = warm ivory / Bakelite.
  */
 
+/* ── Dark (default) — brushed gunmetal ───────────────────────────────────── */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /*
-   * Palette: warm slate — lifted off pure black so the canvas doesn't
-   * overpower the UI. Panels sit slightly above the canvas on the z-axis
-   * of lightness, keeping contrast readable without harshness.
-   */
+  /* Canvas — deep charcoal photo viewer background */
+  --c-canvas: #1a1918;
+  /* App shell background — warm dark charcoal */
+  --c-bg: #272421;
 
-  /* Canvas — the photo-viewer / grid background */
-  --c-canvas: #262433;
-  /* App shell background — same as canvas for unified look */
-  --c-bg: #262433;
+  /* Surfaces — opaque metal plates (no blur in skeuomorphism) */
+  --c-surface: #363330;
+  --c-surface-raised: #444140;
+  --c-glass-blur: 0px;
 
-  /* Glass surfaces */
-  --c-surface: rgba(38, 36, 48, 0.78);
-  --c-surface-raised: rgba(50, 48, 62, 0.85);
-  --c-glass-blur: 20px;
-
-  /*
-   * Digest-style borders: a fine inner-highlight line at the top/left
-   * (handled via box-shadow inset) + a thin dim outer border.
-   */
-  --c-glass-border: rgba(255, 255, 255, 0.09);
+  /* Borders — hard metallic edges */
+  --c-glass-border: #141210;
   --c-glass-shadow:
-    0 2px 0 0 rgba(255, 255, 255, 0.06) inset,   /* top highlight */
-    0 12px 40px rgba(0, 0, 0, 0.45),              /* drop shadow */
-    0 1px 3px rgba(0, 0, 0, 0.30);               /* tight shadow */
+    0 1px 0 rgba(255, 255, 255, 0.11) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.45) inset,
+    0 4px 14px rgba(0, 0, 0, 0.70),
+    0 1px 4px rgba(0, 0, 0, 0.50);
 
-  /* Borders — digest uses a single-pixel rule, barely visible */
-  --c-border: rgba(255, 255, 255, 0.07);
-  --c-border-strong: rgba(255, 255, 255, 0.13);
+  --c-border: #181614;
+  --c-border-strong: #0e0d0b;
 
-  /* Text */
-  --c-text: #e8e6f0;
-  --c-text-muted: #8a8699;
-  --c-text-faint: #504d5e;
+  /* Text — warm parchment / cream, not clinical white */
+  --c-text: #e2d6be;
+  --c-text-muted: #8a7e6c;
+  --c-text-faint: #564e40;
 
-  /* Accent */
-  --c-accent: #7b8cff;
-  --c-accent-dim: rgba(123, 140, 255, 0.20);
-  --c-danger: #ff6b6b;
-  --c-success: #52d68a;
+  /* Accent — warm amber / tarnished gold */
+  --c-accent: #c89430;
+  --c-accent-dim: rgba(200, 148, 48, 0.22);
+  --c-danger: #c44a2a;
+  --c-success: #58883a;
 
-  /* Topbar — fully opaque so content below never bleeds through */
-  --c-topbar-bg: rgb(24, 23, 30);
-  --c-topbar-bg-solid: rgb(24, 23, 30);
+  /* Topbar — near-black brushed metal plate */
+  --c-topbar-bg: #161412;
+  --c-topbar-bg-solid: #161412;
+
+  /* ── Skeuomorphic button system ─────────────────────────────────────── */
+  /* Raised buttons: lighter top, darker bottom (top-lit) */
+  --btn-face:        linear-gradient(180deg, #5a5652 0%, #3e3b37 55%, #363330 100%);
+  --btn-face-hover:  linear-gradient(180deg, #686360 0%, #4c4946 55%, #44413e 100%);
+  --btn-face-active: linear-gradient(180deg, #28261e 0%, #34312c 55%, #3c3934 100%);
+  --btn-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.45) inset,
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  --btn-border: #111009;
+  --btn-radius: 8px;
+
+  /* Accent (CTA) button — amber metal */
+  --btn-accent-face:       linear-gradient(180deg, #d4a040 0%, #a87420 55%, #906018 100%);
+  --btn-accent-face-hover: linear-gradient(180deg, #dea848 0%, #b87c28 55%, #9c6820 100%);
+  --btn-accent-shadow:
+    0 1px 0 rgba(255, 230, 140, 0.35) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.40) inset,
+    0 2px 6px rgba(0, 0, 0, 0.55);
+
+  /* ── Panel & well ─────────────────────────────────────────────────── */
+  /* Recessed wells (slider tracks, input fields) */
+  --well-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.80) inset,
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  --well-bg: #1c1a16;
+
+  /* Brushed-metal texture overlay (pure CSS, horizontal scan-lines) */
+  --metal-texture:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 255, 255, 0.012) 2px,
+      rgba(255, 255, 255, 0.012) 3px
+    );
 }
 
+/* ── Light — warm ivory / Bakelite ───────────────────────────────────────── */
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Neutral gray — less purple, more muted */
-  --c-canvas: #cccbd3;
-  --c-bg: #cccbd3;
-  --c-surface: rgba(248, 247, 255, 0.80);
-  --c-surface-raised: rgba(255, 255, 255, 0.90);
-  --c-glass-blur: 18px;
-  --c-glass-border: rgba(0, 0, 0, 0.055);
+  --c-canvas: #c8bfa8;
+  --c-bg: #d8cfb8;
+  --c-surface: #e2d9c4;
+  --c-surface-raised: #ece4d0;
+  --c-glass-blur: 0px;
+  --c-glass-border: #a09070;
   --c-glass-shadow:
-    0 2px 0 0 rgba(255, 255, 255, 0.85) inset,
-    0 8px 28px rgba(80, 70, 120, 0.10),
-    0 1px 3px rgba(80, 70, 120, 0.07);
+    0 1px 0 rgba(255, 255, 255, 0.60) inset,
+    0 -1px 0 rgba(100, 80, 40, 0.25) inset,
+    0 4px 12px rgba(60, 40, 10, 0.30),
+    0 1px 3px rgba(60, 40, 10, 0.18);
 
-  --c-border: rgba(0, 0, 0, 0.07);
-  --c-border-strong: rgba(0, 0, 0, 0.13);
+  --c-border: #b0a888;
+  --c-border-strong: #907860;
 
-  --c-text: #1e1c28;
-  --c-text-muted: #6b6880;
-  --c-text-faint: #b0adc0;
+  --c-text: #2a1e0e;
+  --c-text-muted: #7a6848;
+  --c-text-faint: #b0a080;
 
-  --c-accent: #5060e8;
-  --c-accent-dim: rgba(80, 96, 232, 0.14);
-  --c-danger: #d63a3a;
-  --c-success: #2a8c52;
+  --c-accent: #8b5218;
+  --c-accent-dim: rgba(139, 82, 24, 0.18);
+  --c-danger: #a83020;
+  --c-success: #3a7028;
 
-  --c-topbar-bg: rgb(242, 241, 247);
-  --c-topbar-bg-solid: rgb(242, 241, 247);
+  --c-topbar-bg: #c0b090;
+  --c-topbar-bg-solid: #c0b090;
+
+  --btn-face:        linear-gradient(180deg, #f0e6cc 0%, #d8ccb0 55%, #ccc0a0 100%);
+  --btn-face-hover:  linear-gradient(180deg, #f8eed8 0%, #e0d4b8 55%, #d4c8a8 100%);
+  --btn-face-active: linear-gradient(180deg, #b8b098 0%, #c8bca0 55%, #ccc0a4 100%);
+  --btn-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.70) inset,
+    0 -1px 0 rgba(60, 40, 10, 0.30) inset,
+    0 2px 5px rgba(60, 40, 10, 0.40),
+    0 1px 2px rgba(60, 40, 10, 0.25);
+  --btn-border: #907860;
+  --btn-radius: 8px;
+
+  --btn-accent-face:       linear-gradient(180deg, #c07030 0%, #8b4c18 55%, #7a3e10 100%);
+  --btn-accent-face-hover: linear-gradient(180deg, #cc7838 0%, #965420 55%, #844818 100%);
+  --btn-accent-shadow:
+    0 1px 0 rgba(255, 210, 140, 0.40) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.30) inset,
+    0 2px 6px rgba(60, 40, 10, 0.45);
+
+  --well-shadow:
+    0 2px 4px rgba(60, 40, 10, 0.35) inset,
+    0 1px 0 rgba(255, 255, 255, 0.50);
+  --well-bg: #c4b89c;
+
+  --metal-texture:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 255, 255, 0.04) 2px,
+      rgba(255, 255, 255, 0.04) 3px
+    );
 }
 
 /* ── Spacing / typography / layout tokens (theme-independent) ───────────── */
@@ -95,26 +156,29 @@
   --s-5: 24px;
   --s-6: 32px;
 
-  --radius: 6px;
+  /* Slightly more generous radii for a physical, tactile feel */
+  --radius: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
 
+  /* Serif body font gives a vintage instrument feel */
   --font-ui:
-    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Georgia', 'Times New Roman', ui-serif, serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
+  --fs-xs: 10px;
   --fs-sm: 11px;
-  --fs-base: 12px;
-  --fs-lg: 14px;
+  --fs-base: 13px;
+  --fs-lg: 15px;
 
-  --topbar-h: 44px;
-  --filmstrip-h: 96px;
+  --topbar-h: 46px;
+  --filmstrip-h: 100px;
   --left-panel-w: 220px;
 }
 
 @media (pointer: coarse) {
-  :root { --topbar-h: 52px; }
+  :root { --topbar-h: 54px; }
 }
 
 *,
@@ -144,12 +208,22 @@ body {
   height: 100%;
 }
 
-/* ── Invisible scrollbars ────────────────────────────────────────────────── */
+/* Scrollbars to match metal aesthetic */
 * {
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-raised) var(--c-canvas);
 }
 *::-webkit-scrollbar {
-  display: none;
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--c-canvas);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--c-surface-raised);
+  border-radius: 3px;
+  border: 1px solid var(--c-border);
 }
 
 button {
@@ -162,7 +236,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.40;
 }
 
 :focus-visible {
@@ -183,7 +257,6 @@ button:disabled {
   border: 0;
 }
 
-/* Suppresses transitions for 2 frames when toggling dark/light mode. */
 .no-transition *,
 .no-transition *::before,
 .no-transition *::after {
