@@ -60,13 +60,14 @@ export interface ViewportProps {
   onFillAt?: (nx: number, ny: number) => void;
 }
 
-/** Used if the `--c-canvas` theme token is missing or not a `#rrggbb` colour. */
+/** Used if the `--c-viewer` theme token is missing or not a `#rrggbb` colour. */
 const FALLBACK_BACKGROUND: Rgb = [0, 0, 0];
+const THEME_FADE_MS = 400;
 const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 
 /** Reads the canvas background from the theme so the GPU and CSS always agree. */
 function readThemeBackground(element: Element): Rgb {
-  const match = HEX_COLOR.exec(getComputedStyle(element).getPropertyValue('--c-canvas').trim());
+  const match = HEX_COLOR.exec(getComputedStyle(element).getPropertyValue('--c-viewer').trim());
   if (!match) return FALLBACK_BACKGROUND;
   const channel = (hex: string | undefined) => parseInt(hex ?? '0', 16) / 255;
   return [channel(match[1]), channel(match[2]), channel(match[3])];
@@ -119,7 +120,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     if (!canvas) return;
 
     let frame = 0;
-    const background = readThemeBackground(canvas);
+    let background = readThemeBackground(canvas);
     let renderer: Renderer;
     try {
       renderer = new Renderer(canvas, {
@@ -190,7 +191,23 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     const unsubscribeView = useViewStore.subscribe(scheduleDraw);
     const unsubscribeEdit = useEditStore.subscribe(scheduleDraw);
     const unsubscribeLut = useLutStore.subscribe(scheduleDraw);
-    const unsubscribeUi = useUiStore.subscribe(scheduleDraw);
+    let fadeFrame = 0;
+    const unsubscribeUi = useUiStore.subscribe((next, prev) => {
+      if (next.theme === prev.theme) return scheduleDraw();
+      cancelAnimationFrame(fadeFrame);
+      // Wait a frame so the new data-theme is committed before reading the token.
+      fadeFrame = requestAnimationFrame((start) => {
+        const from = background;
+        const to = readThemeBackground(canvas);
+        const step = (now: number) => {
+          const k = Math.min(1, (now - start) / THEME_FADE_MS);
+          background = [0, 1, 2].map((i) => from[i]! + (to[i]! - from[i]!) * k) as unknown as Rgb;
+          draw();
+          if (k < 1) fadeFrame = requestAnimationFrame(step);
+        };
+        step(start);
+      });
+    });
     const store = useViewStore.getState();
     const detachInput = attachViewInput(canvas, {
       zoomAt: store.zoomAt,
@@ -205,6 +222,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(fadeFrame);
       unsubscribeView();
       unsubscribeEdit();
       unsubscribeLut();

@@ -508,9 +508,9 @@ export function AppShell() {
           className={styles.textButton}
           onClick={() => {
             const el = document.documentElement;
-            el.classList.add('no-transition');
+            el.classList.add('theme-fade');
             toggleTheme();
-            requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('no-transition')));
+            window.setTimeout(() => el.classList.remove('theme-fade'), 450);
           }}
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}

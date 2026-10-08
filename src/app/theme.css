@@ -17,6 +17,7 @@
 
   /* Canvas — the photo-viewer / grid background */
   --c-canvas: #262433;
+  --c-viewer: #141319;
   /* App shell background — same as canvas for unified look */
   --c-bg: #262433;
 
@@ -60,6 +61,7 @@
 
   /* Neutral gray — less purple, more muted */
   --c-canvas: #cccbd3;
+  --c-viewer: #e2e1e8;
   --c-bg: #cccbd3;
   --c-surface: rgba(248, 247, 255, 0.80);
   --c-surface-raised: rgba(255, 255, 255, 0.90);
@@ -183,11 +185,12 @@ button:disabled {
   border: 0;
 }
 
-/* Suppresses transitions for 2 frames when toggling dark/light mode. */
-.no-transition *,
-.no-transition *::before,
-.no-transition *::after {
-  transition: none !important;
+/* Cross-fades colours while toggling dark/light mode; duration matches THEME_FADE_MS in Viewport. */
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease,
+    box-shadow 400ms ease, fill 400ms ease, stroke 400ms ease !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
