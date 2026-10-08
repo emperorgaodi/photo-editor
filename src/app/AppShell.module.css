@@ -972,43 +972,9 @@
 }
 
 /* Floating copy/paste button in develop */
-.copyPasteFloat {
-  position: absolute;
-  bottom: var(--s-4);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: var(--s-1);
-  background: var(--c-surface);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--radius-lg);
-  padding: var(--s-1);
-  box-shadow: 0 4px 16px rgba(0,0,0,.2);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
-  z-index: 10;
-  pointer-events: all;
-}
 
-.copyPasteBtn {
-  background: transparent;
-  border: none;
-  padding: 4px var(--s-2);
-  border-radius: var(--radius);
-  font-size: var(--fs-xs);
-  color: var(--c-text-muted);
-  cursor: pointer;
-}
 
-.copyPasteBtn:hover:not(:disabled) {
-  background: var(--c-surface-raised);
-  color: var(--c-text);
-}
 
-.copyPasteBtn:disabled {
-  color: var(--c-text-faint);
-  cursor: default;
-}
 
 .collectionEmptyHint {
   font-size: var(--fs-xs);
@@ -1862,4 +1828,11 @@
   min-width: 0;
   height: 26px;
   margin-bottom: 0;
+}
+
+.editActions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+  margin-top: var(--s-2);
 }

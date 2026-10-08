@@ -110,23 +110,25 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
           )}
         </section>
       ))}
-      <section className={styles.panelSection}>
-        <button type="button" className={styles.textButton} onClick={resetAll}>
-          Reset all
-        </button>
-        <button type="button" className={styles.textButton} onClick={copySettings} title="Copy settings (⌘⇧C)">
-          Copy settings
-        </button>
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={() => void pasteSettingsToSelection()}
-          disabled={!clipboard}
-          title="Paste settings (⌘⇧V)"
-        >
-          Paste settings
-        </button>
-      </section>
+      {include?.includes('presence') && (
+        <div className={styles.editActions}>
+          <button type="button" className={styles.aiButton} onClick={copySettings} title="Copy settings (Ctrl+Shift+C)">
+            Copy
+          </button>
+          <button
+            type="button"
+            className={styles.aiButton}
+            onClick={() => void pasteSettingsToSelection()}
+            disabled={!clipboard}
+            title="Paste settings onto this photo and any selected filmstrip photos (Ctrl+Shift+V)"
+          >
+            Paste
+          </button>
+          <button type="button" className={styles.aiButton} onClick={resetAll} title="Reset every adjustment on this photo">
+            Reset all
+          </button>
+        </div>
+      )}
     </>
   );
 }

@@ -113,24 +113,6 @@ function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousP
   );
 }
 
-/** Floating copy/paste button shown in the develop view. */
-function CopyPasteFloat() {
-  const clipboard = useEditStore((state) => state.clipboard);
-  const copySettings = useEditStore((state) => state.copySettings);
-  const hasImage = useViewStore((state) => state.image !== null);
-  if (!hasImage) return null;
-  return (
-    <div className={styles.copyPasteFloat}>
-      <button type="button" className={styles.copyPasteBtn} onClick={copySettings} title="Copy settings (⌘⇧C)">
-        Copy
-      </button>
-      <button type="button" className={styles.copyPasteBtn} onClick={() => void pasteSettingsToSelection()} disabled={!clipboard} title="Paste settings (⌘⇧V)">
-        Paste
-      </button>
-    </div>
-  );
-}
-
 /** Upright preset buttons: zero out vertical/horizontal perspective corrections. */
 function UprightPresets() {
   const setParam = useEditStore((state) => state.setParam);
@@ -556,7 +538,6 @@ export function AppShell() {
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
             <PhotoOpener loader={photoLoader} />
-            <CopyPasteFloat />
             {isCropping && hasImage && <CropTool />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
               <MaskOverlay />
