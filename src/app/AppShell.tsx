@@ -552,7 +552,7 @@ export function AppShell() {
         </>
       )}
 
-      <main id="main-content" className={styles.center} aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}>
+      <main id="main-content" className={`${styles.center} ${module !== 'develop' ? styles.centerFill : ''}`} aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}>
         {module === 'develop' ? (
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
