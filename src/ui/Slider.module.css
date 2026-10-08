@@ -62,47 +62,40 @@
   min-width: 0;
 }
 
-/* Inset groove — carved into the metal surface */
+/* Inset groove — neumorphic well */
 .track {
   position: absolute;
   inset-inline: 0;
   height: 6px;
   border-radius: 3px;
-  background: var(--well-bg);
-  box-shadow: var(--well-shadow);
-  border: 1px solid var(--c-border-strong);
+  background: var(--c-bg);
+  box-shadow: var(--neu-inset);
+  border: none;
 }
 
 .fill {
   position: absolute;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--c-accent) 0%, color-mix(in srgb, var(--c-accent) 70%, transparent) 100%);
-  box-shadow: 0 0 4px rgba(200, 148, 48, 0.40);
+  background: var(--c-accent);
+  opacity: 0.65;
 }
 
-/* Round metal knob — radial gradient for 3D sphere feel */
+/* Soft raised circle thumb */
 .thumb {
   position: absolute;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #7a746e 0%, #48443f 55%, #28261e 100%);
-  border: 1px solid var(--c-border-strong);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.25) inset,
-    0 2px 5px rgba(0, 0, 0, 0.65),
-    0 1px 2px rgba(0, 0, 0, 0.45);
+  background: var(--c-bg);
+  border: none;
+  box-shadow: var(--neu-raised-sm);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .root[data-dragging='true'] .thumb {
-  background: radial-gradient(circle at 38% 35%, #d4a850 0%, #a87830 55%, #7a5418 100%);
-  box-shadow:
-    0 1px 0 rgba(255, 230, 140, 0.35) inset,
-    0 2px 5px rgba(0, 0, 0, 0.65),
-    0 0 6px rgba(200, 148, 48, 0.50);
+  box-shadow: var(--neu-raised-sm), 0 0 0 2px var(--c-accent);
 }
 
 /*

@@ -36,11 +36,8 @@
   gap: 0;
   padding-inline: var(--s-3);
   background: var(--c-topbar-bg);
-  background-image: var(--metal-texture);
-  border-bottom: 1px solid var(--c-border-strong);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 2px 8px rgba(0, 0, 0, 0.60);
+  border-bottom: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
   min-width: 0;
   z-index: 5;
 }
@@ -69,10 +66,10 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: var(--well-bg);
-  border: 1px solid var(--c-border-strong);
+  background: var(--c-bg);
+  border: none;
   border-radius: var(--radius);
-  box-shadow: var(--well-shadow);
+  box-shadow: var(--neu-inset);
 }
 
 .moduleButton {
@@ -90,9 +87,9 @@
 }
 
 .moduleButton[aria-pressed='true'] {
-  background: var(--btn-face);
-  box-shadow: var(--btn-shadow);
-  border: 1px solid var(--btn-border);
+  background: var(--c-bg);
+  box-shadow: var(--neu-raised-sm);
+  border: none;
   color: var(--c-text);
 }
 
@@ -163,16 +160,10 @@
 
 .panelSection {
   padding: var(--s-3);
-  background: var(--c-surface);
-  background-image: var(--metal-texture);
-  border: 1px solid var(--c-border-strong);
-  border-top-color: rgba(255, 255, 255, 0.08);
+  background: var(--c-bg);
+  border: none;
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.07) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.30) inset,
-    0 3px 10px rgba(0, 0, 0, 0.50),
-    0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--neu-raised);
 }
 
 /* Panel group: collapsible category wrapper in the right panel */
@@ -816,10 +807,9 @@
   flex: 0 0 auto;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--c-border-strong);
-  background: var(--c-surface);
-  background-image: var(--metal-texture);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 2px 6px rgba(0,0,0,0.30);
+  border-bottom: none;
+  background: var(--c-bg);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 
 .libraryFilterBar {
@@ -829,9 +819,8 @@
   flex: 0 0 auto;
   gap: var(--s-1);
   padding: var(--s-1) var(--s-2);
-  border-bottom: 1px solid var(--c-border-strong);
-  background: var(--c-surface);
-  background-image: var(--metal-texture);
+  border-bottom: none;
+  background: var(--c-bg);
   overflow-x: auto;
 }
 
@@ -1042,16 +1031,16 @@
 
 .importDropdownBtn {
   width: 100%;
-  background: var(--btn-accent-face);
+  background: var(--c-accent);
   color: #fff;
-  border: 1px solid var(--btn-border);
+  border: none;
   border-radius: var(--btn-radius);
   padding: 6px var(--s-2);
   font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  box-shadow: var(--btn-accent-shadow);
+  box-shadow: var(--neu-raised-sm);
   letter-spacing: 0.02em;
 }
 
@@ -1243,9 +1232,8 @@
   flex: 0 0 auto;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3) var(--s-3);
-  border-bottom: 1px solid var(--c-border-strong);
-  background: var(--c-surface);
-  background-image: var(--metal-texture);
+  border-bottom: none;
+  background: var(--c-bg);
 }
 
 .libraryBody {
@@ -1392,6 +1380,13 @@
   text-align: center;
 }
 
+/* Used by Library and Cull modules — remove develop-mode centering/padding so children fill the area. */
+.centerFill {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
 .centerHint {
   /* Sits above the canvas without intercepting drags on it. */
   position: relative;
@@ -1411,12 +1406,9 @@
   align-items: center;
   gap: var(--s-2);
   padding-inline: var(--s-3);
-  background: var(--c-surface);
-  background-image: var(--metal-texture);
-  border-top: 1px solid var(--c-border-strong);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.07) inset,
-    0 -3px 8px rgba(0, 0, 0, 0.45) inset;
+  background: var(--c-bg);
+  border-top: none;
+  box-shadow: var(--neu-inset);
   overflow-x: auto;
   color: var(--c-text-faint);
 }
@@ -1595,9 +1587,8 @@
 }
 
 .geoButton:active:not(:disabled) {
-  background: var(--btn-face-active);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.40) inset;
-  transform: translateY(1px);
+  background: var(--c-bg);
+  box-shadow: var(--btn-shadow-active);
 }
 
 .geoButton[aria-pressed='true'] {
@@ -1620,20 +1611,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .dialog {
-  background: var(--c-surface-raised);
-  background-image: var(--metal-texture);
-  border: 1px solid var(--c-border-strong);
-  border-top-color: rgba(255, 255, 255, 0.10);
+  background: var(--c-bg);
+  border: none;
   border-radius: var(--radius-xl);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.10) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.40) inset,
-    0 20px 60px rgba(0, 0, 0, 0.80),
-    0 4px 16px rgba(0, 0, 0, 0.60);
+    var(--neu-raised),
+    0 20px 50px rgba(0, 0, 0, 0.40);
   padding: var(--s-5);
   max-width: 380px;
   width: calc(100% - var(--s-6));

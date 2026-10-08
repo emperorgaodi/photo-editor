@@ -1,153 +1,136 @@
 /**
- * Skeuomorphic theme — tactile, realistic, object-mimicking UI.
- * Dark = gunmetal / brushed steel. Light = warm ivory / Bakelite.
+ * Neumorphic theme — elements extruded from the background via dual soft
+ * shadows. Low contrast, clean, minimalist. No gradients, no borders.
+ * Dark = deep blue-gray slate. Light = warm off-white.
  */
 
-/* ── Dark (default) — brushed gunmetal ───────────────────────────────────── */
+/* ── Dark (default) — soft dark slate ───────────────────────────────────── */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Canvas — deep charcoal photo viewer background */
-  --c-canvas: #1a1918;
-  /* App shell background — warm dark charcoal */
-  --c-bg: #272421;
-
-  /* Surfaces — opaque metal plates (no blur in skeuomorphism) */
-  --c-surface: #363330;
-  --c-surface-raised: #444140;
+  /* Every surface is the same base color; depth comes from shadow only */
+  --c-canvas: #1a1b22;
+  --c-bg: #232430;
+  --c-surface: #232430;
+  --c-surface-raised: #2a2b38;
   --c-glass-blur: 0px;
 
-  /* Borders — hard metallic edges */
-  --c-glass-border: #141210;
-  --c-glass-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.11) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.45) inset,
-    0 4px 14px rgba(0, 0, 0, 0.70),
-    0 1px 4px rgba(0, 0, 0, 0.50);
+  /* Neumorphic shadow system: light from top-left */
+  --neu-light: rgba(255, 255, 255, 0.055);
+  --neu-dark:  rgba(0, 0, 0, 0.55);
+  --neu-raised:
+    -5px -5px 10px var(--neu-light),
+     5px  5px 10px var(--neu-dark);
+  --neu-raised-sm:
+    -3px -3px 6px var(--neu-light),
+     3px  3px 6px var(--neu-dark);
+  --neu-inset:
+    inset  3px  3px 7px var(--neu-dark),
+    inset -2px -2px 5px var(--neu-light);
 
-  --c-border: #181614;
-  --c-border-strong: #0e0d0b;
+  /* Re-map glass tokens to neumorphic equivalents */
+  --c-glass-border: transparent;
+  --c-glass-shadow: var(--neu-raised);
 
-  /* Text — warm parchment / cream, not clinical white */
-  --c-text: #e2d6be;
-  --c-text-muted: #8a7e6c;
-  --c-text-faint: #564e40;
+  --c-border: rgba(255, 255, 255, 0.06);
+  --c-border-strong: rgba(255, 255, 255, 0.10);
 
-  /* Accent — warm amber / tarnished gold */
-  --c-accent: #c89430;
-  --c-accent-dim: rgba(200, 148, 48, 0.22);
-  --c-danger: #c44a2a;
-  --c-success: #58883a;
+  /* Text */
+  --c-text: #c8ccdc;
+  --c-text-muted: #7c82a0;
+  --c-text-faint: #4c5068;
 
-  /* Topbar — near-black brushed metal plate */
-  --c-topbar-bg: #161412;
-  --c-topbar-bg-solid: #161412;
+  /* Accent — soft indigo-blue */
+  --c-accent: #5e8ef0;
+  --c-accent-dim: rgba(94, 142, 240, 0.20);
+  --c-danger: #e05050;
+  --c-success: #4aaa70;
 
-  /* ── Skeuomorphic button system ─────────────────────────────────────── */
-  /* Raised buttons: lighter top, darker bottom (top-lit) */
-  --btn-face:        linear-gradient(180deg, #5a5652 0%, #3e3b37 55%, #363330 100%);
-  --btn-face-hover:  linear-gradient(180deg, #686360 0%, #4c4946 55%, #44413e 100%);
-  --btn-face-active: linear-gradient(180deg, #28261e 0%, #34312c 55%, #3c3934 100%);
-  --btn-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.14) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.45) inset,
-    0 2px 5px rgba(0, 0, 0, 0.65),
-    0 1px 2px rgba(0, 0, 0, 0.45);
-  --btn-border: #111009;
-  --btn-radius: 8px;
+  /* Topbar — same base, slightly darker */
+  --c-topbar-bg: #1e1f2a;
+  --c-topbar-bg-solid: #1e1f2a;
 
-  /* Accent (CTA) button — amber metal */
-  --btn-accent-face:       linear-gradient(180deg, #d4a040 0%, #a87420 55%, #906018 100%);
-  --btn-accent-face-hover: linear-gradient(180deg, #dea848 0%, #b87c28 55%, #9c6820 100%);
-  --btn-accent-shadow:
-    0 1px 0 rgba(255, 230, 140, 0.35) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.40) inset,
-    0 2px 6px rgba(0, 0, 0, 0.55);
+  /* ── Button system (flat bg + shadow only) ──────────────────────────── */
+  --btn-face:        var(--c-bg);
+  --btn-face-hover:  var(--c-bg);
+  --btn-face-active: var(--c-bg);
+  --btn-shadow:      var(--neu-raised-sm);
+  --btn-shadow-active: var(--neu-inset);
+  --btn-border:      transparent;
+  --btn-radius:      10px;
 
-  /* ── Panel & well ─────────────────────────────────────────────────── */
-  /* Recessed wells (slider tracks, input fields) */
-  --well-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.80) inset,
-    0 1px 0 rgba(255, 255, 255, 0.05);
-  --well-bg: #1c1a16;
+  /* Accent CTA button */
+  --btn-accent-face:       var(--c-accent);
+  --btn-accent-face-hover: #6e9ef8;
+  --btn-accent-shadow:     var(--neu-raised-sm);
 
-  /* Brushed-metal texture overlay (pure CSS, horizontal scan-lines) */
-  --metal-texture:
-    repeating-linear-gradient(
-      90deg,
-      transparent,
-      transparent 2px,
-      rgba(255, 255, 255, 0.012) 2px,
-      rgba(255, 255, 255, 0.012) 3px
-    );
+  /* ── Well (inset areas: slider tracks, inputs) ──────────────────────── */
+  --well-shadow: var(--neu-inset);
+  --well-bg: var(--c-bg);
+
+  --metal-texture: none;
 }
 
-/* ── Light — warm ivory / Bakelite ───────────────────────────────────────── */
+/* ── Light — warm off-white ──────────────────────────────────────────────── */
 [data-theme='light'] {
   color-scheme: light;
 
-  --c-canvas: #c8bfa8;
-  --c-bg: #d8cfb8;
-  --c-surface: #e2d9c4;
-  --c-surface-raised: #ece4d0;
+  --c-canvas: #d8dae8;
+  --c-bg: #e4e6f0;
+  --c-surface: #e4e6f0;
+  --c-surface-raised: #eceef6;
   --c-glass-blur: 0px;
-  --c-glass-border: #a09070;
-  --c-glass-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.60) inset,
-    0 -1px 0 rgba(100, 80, 40, 0.25) inset,
-    0 4px 12px rgba(60, 40, 10, 0.30),
-    0 1px 3px rgba(60, 40, 10, 0.18);
 
-  --c-border: #b0a888;
-  --c-border-strong: #907860;
+  --neu-light: #ffffff;
+  --neu-dark:  #b8bacе;
+  --neu-raised:
+    -5px -5px 10px #ffffff,
+     5px  5px 10px #b8bace;
+  --neu-raised-sm:
+    -3px -3px 6px #ffffff,
+     3px  3px 6px #b8bace;
+  --neu-inset:
+    inset  3px  3px 7px #b8bace,
+    inset -2px -2px 5px #ffffff;
 
-  --c-text: #2a1e0e;
-  --c-text-muted: #7a6848;
-  --c-text-faint: #b0a080;
+  --c-glass-border: transparent;
+  --c-glass-shadow: var(--neu-raised);
 
-  --c-accent: #8b5218;
-  --c-accent-dim: rgba(139, 82, 24, 0.18);
-  --c-danger: #a83020;
-  --c-success: #3a7028;
+  --c-border: rgba(0, 0, 0, 0.07);
+  --c-border-strong: rgba(0, 0, 0, 0.12);
 
-  --c-topbar-bg: #c0b090;
-  --c-topbar-bg-solid: #c0b090;
+  --c-text: #2e3048;
+  --c-text-muted: #6870a0;
+  --c-text-faint: #a8aac8;
 
-  --btn-face:        linear-gradient(180deg, #f0e6cc 0%, #d8ccb0 55%, #ccc0a0 100%);
-  --btn-face-hover:  linear-gradient(180deg, #f8eed8 0%, #e0d4b8 55%, #d4c8a8 100%);
-  --btn-face-active: linear-gradient(180deg, #b8b098 0%, #c8bca0 55%, #ccc0a4 100%);
-  --btn-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.70) inset,
-    0 -1px 0 rgba(60, 40, 10, 0.30) inset,
-    0 2px 5px rgba(60, 40, 10, 0.40),
-    0 1px 2px rgba(60, 40, 10, 0.25);
-  --btn-border: #907860;
-  --btn-radius: 8px;
+  --c-accent: #4a7ae8;
+  --c-accent-dim: rgba(74, 122, 232, 0.18);
+  --c-danger: #cc3030;
+  --c-success: #2a8850;
 
-  --btn-accent-face:       linear-gradient(180deg, #c07030 0%, #8b4c18 55%, #7a3e10 100%);
-  --btn-accent-face-hover: linear-gradient(180deg, #cc7838 0%, #965420 55%, #844818 100%);
-  --btn-accent-shadow:
-    0 1px 0 rgba(255, 210, 140, 0.40) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.30) inset,
-    0 2px 6px rgba(60, 40, 10, 0.45);
+  --c-topbar-bg: #dcdee8;
+  --c-topbar-bg-solid: #dcdee8;
 
-  --well-shadow:
-    0 2px 4px rgba(60, 40, 10, 0.35) inset,
-    0 1px 0 rgba(255, 255, 255, 0.50);
-  --well-bg: #c4b89c;
+  --btn-face:        var(--c-bg);
+  --btn-face-hover:  var(--c-bg);
+  --btn-face-active: var(--c-bg);
+  --btn-shadow:      var(--neu-raised-sm);
+  --btn-shadow-active: var(--neu-inset);
+  --btn-border:      transparent;
+  --btn-radius:      10px;
 
-  --metal-texture:
-    repeating-linear-gradient(
-      90deg,
-      transparent,
-      transparent 2px,
-      rgba(255, 255, 255, 0.04) 2px,
-      rgba(255, 255, 255, 0.04) 3px
-    );
+  --btn-accent-face:       var(--c-accent);
+  --btn-accent-face-hover: #5a8af0;
+  --btn-accent-shadow:     var(--neu-raised-sm);
+
+  --well-shadow: var(--neu-inset);
+  --well-bg: var(--c-bg);
+
+  --metal-texture: none;
 }
 
-/* ── Spacing / typography / layout tokens (theme-independent) ───────────── */
+/* ── Spacing / typography / layout tokens ───────────────────────────────── */
 :root {
   --s-1: 4px;
   --s-2: 8px;
@@ -156,10 +139,9 @@
   --s-5: 24px;
   --s-6: 32px;
 
-  /* Slightly more generous radii for a physical, tactile feel */
-  --radius: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 
   --font-ui:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -208,22 +190,15 @@ body {
   height: 100%;
 }
 
-/* Scrollbars to match metal aesthetic */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--c-surface-raised) var(--c-canvas);
 }
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-*::-webkit-scrollbar-track {
-  background: var(--c-canvas);
-}
+*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar-track { background: var(--c-canvas); }
 *::-webkit-scrollbar-thumb {
   background: var(--c-surface-raised);
   border-radius: 3px;
-  border: 1px solid var(--c-border);
 }
 
 button {
@@ -236,7 +211,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.40;
+  opacity: 0.38;
 }
 
 :focus-visible {
