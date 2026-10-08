@@ -40,7 +40,7 @@
   -webkit-backdrop-filter: blur(var(--c-glass-blur));
   border-bottom: 1px solid var(--c-border);
   min-width: 0;
-  z-index: 5;
+  z-index: 100;
 }
 
 .topbarLeft {
@@ -711,7 +711,7 @@
 
 .libraryThumb[data-portrait='true'] {
   object-fit: contain;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--c-canvas);
 }
 
 .libraryMeta {
@@ -1396,7 +1396,7 @@
   height: 100%;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  background: var(--c-canvas);
+  background: var(--c-viewer);
 }
 
 /* ---------- Compact layout ---------- */
@@ -1750,7 +1750,6 @@
   border-top: 1px solid var(--c-border);
 }
 
-.leftPanel,
 .rightPanel,
 .libraryScroll,
 .gridViewport,
@@ -1758,6 +1757,14 @@
 .folderTree {
   --fade: 24px;
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
+/* Hide scrollbars globally while keeping scroll behaviour */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
 }
 
 .filmstripItem[aria-pressed='true'] {
@@ -1858,4 +1865,46 @@
   background: var(--c-accent);
   border-color: var(--c-accent);
   color: #fff;
+}
+
+/* In develop mode, panels overlay the photo viewer so the viewer fills the row */
+.shell[data-module='develop'] {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+
+.shell[data-module='develop'] .leftPanel {
+  position: fixed;
+  top: var(--topbar-h);
+  bottom: var(--filmstrip-h);
+  left: 0;
+  width: var(--left-panel-w, 220px);
+  z-index: 10;
+  background: var(--c-bg);
+}
+
+.shell[data-module='develop'] .rightPanel {
+  position: fixed;
+  top: var(--topbar-h);
+  bottom: var(--filmstrip-h);
+  right: 0;
+  width: var(--right-panel-w, 260px);
+  z-index: 10;
+  background: var(--c-bg);
+}
+
+.shell[data-module='develop'] .center {
+  background: var(--c-viewer);
+}
+
+.shell[data-module='develop'] .filmstrip {
+  background: var(--c-viewer);
+  border-top: none;
+}
+
+/* centerFill: library/cull take full height with no centering padding */
+.centerFill {
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  padding: 0 !important;
+  text-align: left !important;
 }

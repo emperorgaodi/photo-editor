@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { EDIT_RANGES } from '@/edits/ranges';
 import styles from '@/ui/Histogram.module.css';
+import { useHistStore } from '@/store/histStore';
 import {
   computeHistogram,
   HISTOGRAM_BINS,
@@ -109,15 +110,20 @@ export function Histogram({ renderer }: HistogramProps) {
       return;
     }
     const range = EDIT_RANGES[active.key];
-    // Dragging the full histogram width sweeps half the slider range.
-    const delta = ((event.clientX - active.startX) / event.currentTarget.clientWidth) * ((range.max - range.min) / 2);
-    const stepped = Math.round((active.startValue + delta) / range.step) * range.step;
-    useEditStore.getState().setParam(active.key, Math.min(range.max, Math.max(range.min, stepped)));
+    // Dragging full width sweeps 1/4 of the slider range for precise control.
+    // No step-snapping during drag — raw float for smooth feel; snap happens on commit.
+    const delta = ((event.clientX - active.startX) / event.currentTarget.clientWidth) * ((range.max - range.min) / 4);
+    useEditStore.getState().setParam(active.key, Math.min(range.max, Math.max(range.min, active.startValue + delta)));
   }
   function handlePointerUp(): void {
     const active = drag.current;
     if (!active) return;
     drag.current = null;
+    // Snap to step on release so the stored value is clean.
+    const range = EDIT_RANGES[active.key];
+    const raw = useEditStore.getState().params[active.key];
+    const snapped = Math.round(raw / range.step) * range.step;
+    useEditStore.getState().setParam(active.key, Math.min(range.max, Math.max(range.min, snapped)));
     useEditStore.getState().commit(`${active.label} (histogram)`, active.key);
   }
 
@@ -133,6 +139,7 @@ export function Histogram({ renderer }: HistogramProps) {
       canvas.getContext('2d')?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       setClipLeft(false);
       setClipRight(false);
+      useHistStore.getState().setBins(null);
       return;
     }
 
@@ -144,6 +151,7 @@ export function Histogram({ renderer }: HistogramProps) {
         drawHistogram(canvas, bins);
         setClipLeft(hasClipping(bins, 0));
         setClipRight(hasClipping(bins, 255));
+        useHistStore.getState().setBins(bins);
       }
     });
     return () => cancelAnimationFrame(frame);
