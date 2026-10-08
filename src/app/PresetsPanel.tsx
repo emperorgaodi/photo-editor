@@ -132,7 +132,7 @@ export function PresetsPanel() {
   }
 
   return (
-    <section className={appStyles.panelSection} aria-labelledby="presets-heading">
+    <section className={`${appStyles.panelSection} ${styles.fill}`} aria-labelledby="presets-heading">
       <div className={appStyles.panelHeadingRow}>
         <h2 id="presets-heading" className={appStyles.panelHeading}>
           Presets
