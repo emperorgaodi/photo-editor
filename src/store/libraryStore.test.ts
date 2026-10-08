@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  moveId,
   isReviewed,
   nextUnreviewedIndex,
   proposeCull,
@@ -120,5 +121,12 @@ describe('cull review helpers', () => {
     expect(nextUnreviewedIndex(photos, -1)).toBe(1);
     expect(nextUnreviewedIndex(photos, 1)).toBe(3);
     expect(nextUnreviewedIndex(photos, 3)).toBe(-1);
+  });
+});
+
+describe('moveId', () => {
+  it('drops a photo into the target slot from either direction', () => {
+    expect(moveId(['a', 'b', 'c', 'd'], 'a', 'c')).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveId(['a', 'b', 'c', 'd'], 'd', 'b')).toEqual(['a', 'd', 'b', 'c']);
   });
 });

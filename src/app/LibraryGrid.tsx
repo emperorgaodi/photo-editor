@@ -27,6 +27,7 @@ import { mergeHdr } from '@/io/hdrMerge';
 import { stitchPanorama } from '@/io/panorama';
 import { encodeImage } from '@/io/export';
 import {
+  PHOTO_DRAG_TYPE,
   PHOTO_LABELS,
   useLibraryStore,
   visiblePhotos,
@@ -403,6 +404,7 @@ export function LibraryGrid({ loader }: Props) {
 
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
   const selectedIds = useLibraryStore((state) => state.selectedIds);
+  const reorder = useLibraryStore((state) => state.reorder);
   const setSelectedIds = useLibraryStore((state) => state.setSelectedIds);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [showRecentlyDeleted, setShowRecentlyDeleted] = useState(false);
@@ -670,6 +672,7 @@ export function LibraryGrid({ loader }: Props) {
               onChange={(event) => setSort(event.target.value as LibrarySort)}
               className={styles.barSelect}
             >
+              <option value="custom">Custom order</option>
               <option value="newest">Newest edited</option>
               <option value="name">Name</option>
               <option value="rating">Rating</option>
@@ -930,6 +933,13 @@ export function LibraryGrid({ loader }: Props) {
               {windowed.map((photo, localIndex) => (
                 <li
                   key={photo.id}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    const dragged = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+                    if (dragged) reorder(dragged, photo.id, displayedPhotos.map((p) => p.id));
+                  }}
                   style={selectedIds.has(photo.id) ? { outline: '2px solid var(--c-accent)', borderRadius: 'var(--radius)', outlineOffset: 2 } : undefined}
                 >
                   <LibraryTile

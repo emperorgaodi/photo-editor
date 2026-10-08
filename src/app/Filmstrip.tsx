@@ -11,7 +11,7 @@ import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import { isEditableTarget } from '@/app/viewInput';
 import type { PhotoLoader } from '@/app/photoLoader';
-import { useLibraryStore, type LibraryPhoto } from '@/store/libraryStore';
+import { PHOTO_DRAG_TYPE, useLibraryStore, visiblePhotos, type LibraryPhoto } from '@/store/libraryStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import {
   FILMSTRIP_MIN_HEIGHT,
@@ -29,11 +29,13 @@ function FilmstripItem({
   isSelected,
   onSelect,
   onActivate,
+  onDropPhoto,
 }: {
   photo: LibraryPhoto;
   isSelected: boolean;
   onSelect: (isToggle: boolean) => void;
   onActivate: () => void;
+  onDropPhoto: (draggedId: string) => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
@@ -48,6 +50,13 @@ function FilmstripItem({
       className={styles.filmstripItem}
       onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
       onDoubleClick={onActivate}
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id)}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        const dragged = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+        if (dragged) onDropPhoto(dragged);
+      }}
       aria-pressed={isSelected}
       title={photo.name}
     >
@@ -63,10 +72,13 @@ function FilmstripItem({
 export function Filmstrip({ loader }: Props) {
   const allPhotos = useLibraryStore((state) => state.photos);
   const activeFolder = useLibraryStore((state) => state.activeFolder);
-  const photos = useMemo(
-    () => (activeFolder === null ? allPhotos : allPhotos.filter((p) => (p.folder ?? '') === activeFolder)),
-    [allPhotos, activeFolder],
-  );
+  const filter = useLibraryStore((state) => state.filter);
+  const sort = useLibraryStore((state) => state.sort);
+  const reorder = useLibraryStore((state) => state.reorder);
+  const photos = useMemo(() => {
+    const inFolder = activeFolder === null ? allPhotos : allPhotos.filter((p) => (p.folder ?? '') === activeFolder);
+    return visiblePhotos(inFolder, filter, sort);
+  }, [allPhotos, activeFolder, filter, sort]);
   const refresh = useLibraryStore((state) => state.refresh);
   const filmstripHeight = useUiStore((state) => state.filmstripHeight);
   const setFilmstripHeight = useUiStore((state) => state.setFilmstripHeight);
@@ -153,6 +165,7 @@ export function Filmstrip({ loader }: Props) {
           isSelected={selectedIds.has(photo.id)}
           onSelect={(isToggle) => selectPhoto(photo.id, isToggle)}
           onActivate={() => activatePhoto(photo.id)}
+          onDropPhoto={(dragged) => reorder(dragged, photo.id, photos.map((p) => p.id))}
         />
       ));
 

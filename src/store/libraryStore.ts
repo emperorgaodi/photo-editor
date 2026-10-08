@@ -17,6 +17,7 @@ import {
   setPhotoAttributes,
   setPhotoFaces,
   type PhotoAttributes,
+  setPhotoOrder,
 } from '@/library/db';
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
 import { useJobStore } from '@/store/jobStore';
@@ -29,6 +30,7 @@ export interface LibraryPhoto {
   id: string;
   name: string;
   folder?: string;
+  order?: number;
   updatedAt: number;
   rating?: number;
   flag?: 'pick' | 'reject';
@@ -62,7 +64,7 @@ export const PHOTO_LABELS: ReadonlyArray<{ name: string; color: string }> = [
 ];
 
 /** How the grid is ordered. */
-export type LibrarySort = 'newest' | 'name' | 'rating' | 'sharpness';
+export type LibrarySort = 'custom' | 'newest' | 'name' | 'rating' | 'sharpness';
 
 /** Which photos the grid shows. */
 export interface LibraryFilter {
@@ -178,8 +180,21 @@ export function visiblePhotos(
   if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
   else if (sort === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   else if (sort === 'sharpness') sorted.sort((a, b) => (b.blurScore ?? 0) - (a.blurScore ?? 0));
+  else if (sort === 'custom')
+    sorted.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name));
   else sorted.sort((a, b) => b.updatedAt - a.updatedAt); // newest
   return sorted;
+}
+
+/** Returns `ids` with `dragged` moved into `target`'s slot (drop-on-tile semantics). */
+/** dataTransfer type used when dragging a photo to reorder it. */
+export const PHOTO_DRAG_TYPE = 'application/x-lumina-photo';
+
+export function moveId(ids: readonly string[], dragged: string, target: string): string[] {
+  const rest = ids.filter((id) => id !== dragged);
+  const after = ids.indexOf(dragged) < ids.indexOf(target) ? 1 : 0;
+  rest.splice(rest.indexOf(target) + after, 0, dragged);
+  return rest;
 }
 
 /** Applies an attribute patch to a grid entry, clearing keys set to undefined. */
@@ -211,6 +226,8 @@ interface LibraryState {
   /** Sets rating/flag/label on a photo (persisted + reflected locally). */
   setAttributes: (id: string, patch: PhotoAttributes) => void;
   setSort: (sort: LibrarySort) => void;
+  /** Moves `draggedId` to `targetId`'s slot within `visibleIds` and switches to custom sort. */
+  reorder: (draggedId: string, targetId: string, visibleIds: readonly string[]) => void;
   setFilter: (patch: Partial<LibraryFilter>) => void;
   /** Runs the heuristic first-pass cull and applies the flags. Returns the count. */
   applyCull: () => number;
@@ -242,7 +259,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     const [records, deleted] = await Promise.all([getAllPhotos(), getDeletedPhotos()]);
     const toGrid = (r: Awaited<ReturnType<typeof getAllPhotos>>[number]) => ({
       id: r.id, name: r.name, updatedAt: r.updatedAt, rating: r.rating, flag: r.flag,
-      folder: r.folder, label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
+      folder: r.folder, order: r.order, label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
     });
     set({ photos: records.map(toGrid), deletedPhotos: deleted.map(toGrid) });
   },
@@ -253,6 +270,16 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     void setPhotoAttributes(id, patch);
   },
   setSort: (sort) => set({ sort }),
+  reorder: (draggedId, targetId, visibleIds) => {
+    if (draggedId === targetId) return;
+    const ids = moveId(visibleIds, draggedId, targetId);
+    const order = new Map(ids.map((id, i) => [id, i]));
+    set((state) => ({
+      sort: 'custom',
+      photos: state.photos.map((p) => (order.has(p.id) ? { ...p, order: order.get(p.id) } : p)),
+    }));
+    void setPhotoOrder(ids);
+  },
   setFilter: (patch) => set((state) => ({ filter: { ...state.filter, ...patch } })),
   applyCull: () => {
     const { photos, filter } = get();
