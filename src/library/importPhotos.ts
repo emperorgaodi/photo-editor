@@ -25,7 +25,7 @@ export interface ImportResult {
 export type ImportProgress = (done: number, total: number) => void;
 
 /** True for a file we will try to catalogue (an image by MIME type or extension). */
-function looksLikeImage(file: File): boolean {
+export function looksLikeImage(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
   return /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif|jxl|psd)$/i.test(file.name);
 }

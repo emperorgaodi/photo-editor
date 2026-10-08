@@ -13,6 +13,7 @@ import { Loupe } from '@/app/Loupe';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { isEditableTarget } from '@/app/viewInput';
 import { computeGridWindow } from '@/library/gridWindow';
+import { ImportPickerDialog } from '@/app/ImportPickerDialog';
 import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import {
@@ -60,6 +61,7 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
   const importFiles = useLibraryStore((state) => state.importFiles);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<{ name: string; files: File[] } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const onInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -72,7 +74,7 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
   const onFolder = () => {
     setOpen(false);
     void pickFolderFiles().then((picked) => {
-      if (picked && picked.files.length > 0) void importFiles(picked.files, picked.name);
+      if (picked && picked.files.length > 0) setPicked(picked);
     });
   };
 
@@ -84,7 +86,7 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
       const entry = await addWatchedFolder(handle);
       onWatchAdded?.(entry);
       const files = await collectDirFiles(handle);
-      if (files.length > 0) void importFiles(files, handle.name);
+      if (files.length > 0) setPicked({ name: handle.name, files });
     }).catch(() => { /* user cancelled */ });
   };
 
@@ -129,6 +131,17 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
             <button type="button" onClick={onWatchFolder}>Watch Folder</button>
           )}
         </div>
+      )}
+      {picked && (
+        <ImportPickerDialog
+          folder={picked.name}
+          files={picked.files}
+          onCancel={() => setPicked(null)}
+          onImport={(files) => {
+            void importFiles(files, picked.name);
+            setPicked(null);
+          }}
+        />
       )}
     </div>
   );
