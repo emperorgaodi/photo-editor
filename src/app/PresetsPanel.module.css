@@ -5,29 +5,6 @@
   overflow: hidden;
 }
 
-.listWrap::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 24px;
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(to top, transparent, var(--c-canvas));
-}
-
-.listWrap::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 32px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--c-canvas));
-}
-
 .list {
   list-style: none;
   margin: var(--s-2) 0 0;
