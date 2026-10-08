@@ -1783,3 +1783,13 @@
   padding: var(--s-2);
   border-top: 1px solid var(--c-border);
 }
+
+.leftPanel,
+.rightPanel,
+.libraryScroll,
+.gridViewport,
+.surveyGrid,
+.folderTree {
+  --fade: 24px;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
