@@ -54,7 +54,7 @@
 /* The track area: painted divs below, a transparent native range on top. */
 .trackArea {
   position: relative;
-  height: 22px;
+  height: 20px;
   display: flex;
   align-items: center;
   touch-action: none;
@@ -65,35 +65,31 @@
 .track {
   position: absolute;
   inset-inline: 0;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--well-bg);
-  box-shadow: var(--well-shadow);
-  border: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-border-strong);
 }
 
 .fill {
   position: absolute;
   height: 100%;
-  border-radius: 3px;
-  background: var(--c-accent);
-  opacity: 0.65;
+  border-radius: 2px;
+  background: var(--c-accent-dim);
 }
 
 .thumb {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  background: var(--btn-face);
-  border: 1px solid var(--btn-border);
-  box-shadow: var(--btn-shadow);
+  background: var(--c-text);
+  border: 1px solid var(--c-canvas);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .root[data-dragging='true'] .thumb {
-  box-shadow: var(--btn-shadow), 0 0 0 2px var(--c-accent);
+  background: var(--c-accent);
 }
 
 /*

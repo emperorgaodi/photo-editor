@@ -1,129 +1,92 @@
 /**
- * Glassmorphism theme — frosted glass surfaces with backdrop blur, soft white
- * borders, and depth from layered transparency. Dark = deep purple gradient.
- * Light = soft lavender gradient.
+ * Global theme tokens and resets.
+ *
+ * Dark (default) uses liquid-glass morphism: blurred translucent surfaces over
+ * the dark canvas. Light theme flips to a clean near-white palette.
  */
 
-/* ── Dark (default) — deep purple-indigo gradient ────────────────────────── */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Gradient canvas so glass surfaces have color to blur through */
-  --c-canvas: #0a0a18;
-  --c-bg: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
-  --c-bg-solid: #1a1630;            /* fallback / opaque version */
+  /*
+   * Palette: warm slate — lifted off pure black so the canvas doesn't
+   * overpower the UI. Panels sit slightly above the canvas on the z-axis
+   * of lightness, keeping contrast readable without harshness.
+   */
 
-  /* Glass surfaces: semi-transparent with blur */
-  --c-surface:       rgba(255, 255, 255, 0.07);
-  --c-surface-raised: rgba(255, 255, 255, 0.13);
-  --c-glass-blur: 18px;
+  /* Canvas — the photo-viewer / grid background */
+  --c-canvas: #262433;
+  /* App shell background — same as canvas for unified look */
+  --c-bg: #262433;
 
-  --c-glass-border: rgba(255, 255, 255, 0.18);
+  /* Glass surfaces */
+  --c-surface: rgba(38, 36, 48, 0.78);
+  --c-surface-raised: rgba(50, 48, 62, 0.85);
+  --c-glass-blur: 20px;
+
+  /*
+   * Digest-style borders: a fine inner-highlight line at the top/left
+   * (handled via box-shadow inset) + a thin dim outer border.
+   */
+  --c-glass-border: rgba(255, 255, 255, 0.09);
   --c-glass-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    0 2px 0 0 rgba(255, 255, 255, 0.06) inset,   /* top highlight */
+    0 12px 40px rgba(0, 0, 0, 0.45),              /* drop shadow */
+    0 1px 3px rgba(0, 0, 0, 0.30);               /* tight shadow */
 
-  --c-border: rgba(255, 255, 255, 0.12);
-  --c-border-strong: rgba(255, 255, 255, 0.22);
+  /* Borders — digest uses a single-pixel rule, barely visible */
+  --c-border: rgba(255, 255, 255, 0.07);
+  --c-border-strong: rgba(255, 255, 255, 0.13);
 
   /* Text */
-  --c-text: rgba(255, 255, 255, 0.92);
-  --c-text-muted: rgba(255, 255, 255, 0.52);
-  --c-text-faint: rgba(255, 255, 255, 0.26);
+  --c-text: #e8e6f0;
+  --c-text-muted: #8a8699;
+  --c-text-faint: #504d5e;
 
-  /* Soft violet accent */
-  --c-accent: #a78bfa;
-  --c-accent-dim: rgba(167, 139, 250, 0.22);
-  --c-danger: #f87171;
-  --c-success: #4ade80;
+  /* Accent */
+  --c-accent: #7b8cff;
+  --c-accent-dim: rgba(123, 140, 255, 0.20);
+  --c-danger: #ff6b6b;
+  --c-success: #52d68a;
 
-  /* Topbar: dark glass */
-  --c-topbar-bg: rgba(10, 8, 30, 0.70);
-  --c-topbar-bg-solid: #0f0c29;
-
-  /* ── Button system — glass buttons ─────────────────────────────────── */
-  --btn-face:        rgba(255, 255, 255, 0.08);
-  --btn-face-hover:  rgba(255, 255, 255, 0.15);
-  --btn-face-active: rgba(255, 255, 255, 0.04);
-  --btn-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.20);
-  --btn-shadow-active:
-    inset 0 2px 8px rgba(0, 0, 0, 0.30);
-  --btn-border: rgba(255, 255, 255, 0.20);
-  --btn-radius: 10px;
-
-  /* Accent CTA button */
-  --btn-accent-face:       rgba(167, 139, 250, 0.85);
-  --btn-accent-face-hover: rgba(167, 139, 250, 1);
-  --btn-accent-shadow:
-    0 4px 16px rgba(167, 139, 250, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30);
-
-  /* Well (inset): slider tracks, text inputs */
-  --well-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.40);
-  --well-bg: rgba(0, 0, 0, 0.25);
-
-  --metal-texture: none;
+  /* Topbar — fully opaque so content below never bleeds through */
+  --c-topbar-bg: rgb(24, 23, 30);
+  --c-topbar-bg-solid: rgb(24, 23, 30);
 }
 
-/* ── Light — soft lavender-blue gradient ─────────────────────────────────── */
 [data-theme='light'] {
   color-scheme: light;
 
-  --c-canvas: #c7d2fe;
-  --c-bg: linear-gradient(135deg, #e0e7ff 0%, #ddd6fe 50%, #ede9fe 100%);
-  --c-bg-solid: #e8e4f8;
-
-  --c-surface:       rgba(255, 255, 255, 0.50);
-  --c-surface-raised: rgba(255, 255, 255, 0.70);
+  /* Neutral gray — less purple, more muted */
+  --c-canvas: #cccbd3;
+  --c-bg: #cccbd3;
+  --c-surface: rgba(248, 247, 255, 0.80);
+  --c-surface-raised: rgba(255, 255, 255, 0.90);
   --c-glass-blur: 18px;
-
-  --c-glass-border: rgba(255, 255, 255, 0.75);
+  --c-glass-border: rgba(0, 0, 0, 0.055);
   --c-glass-shadow:
-    0 8px 32px rgba(100, 80, 180, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+    0 2px 0 0 rgba(255, 255, 255, 0.85) inset,
+    0 8px 28px rgba(80, 70, 120, 0.10),
+    0 1px 3px rgba(80, 70, 120, 0.07);
 
-  --c-border: rgba(100, 80, 200, 0.12);
-  --c-border-strong: rgba(100, 80, 200, 0.22);
+  --c-border: rgba(0, 0, 0, 0.07);
+  --c-border-strong: rgba(0, 0, 0, 0.13);
 
-  --c-text: #1e1b4b;
-  --c-text-muted: #5b52a0;
-  --c-text-faint: #a09cc8;
+  --c-text: #1e1c28;
+  --c-text-muted: #6b6880;
+  --c-text-faint: #b0adc0;
 
-  --c-accent: #7c3aed;
-  --c-accent-dim: rgba(124, 58, 237, 0.15);
-  --c-danger: #dc2626;
-  --c-success: #16a34a;
+  --c-accent: #5060e8;
+  --c-accent-dim: rgba(80, 96, 232, 0.14);
+  --c-danger: #d63a3a;
+  --c-success: #2a8c52;
 
-  --c-topbar-bg: rgba(224, 231, 255, 0.70);
-  --c-topbar-bg-solid: #e0e7ff;
-
-  --btn-face:        rgba(255, 255, 255, 0.45);
-  --btn-face-hover:  rgba(255, 255, 255, 0.65);
-  --btn-face-active: rgba(255, 255, 255, 0.25);
-  --btn-shadow:
-    0 4px 16px rgba(100, 80, 200, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  --btn-shadow-active:
-    inset 0 2px 8px rgba(100, 80, 200, 0.20);
-  --btn-border: rgba(255, 255, 255, 0.70);
-  --btn-radius: 10px;
-
-  --btn-accent-face:       rgba(124, 58, 237, 0.85);
-  --btn-accent-face-hover: rgba(124, 58, 237, 1);
-  --btn-accent-shadow:
-    0 4px 16px rgba(124, 58, 237, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.40);
-
-  --well-shadow: inset 0 2px 8px rgba(100, 80, 200, 0.18);
-  --well-bg: rgba(100, 80, 200, 0.08);
-
-  --metal-texture: none;
+  --c-topbar-bg: rgb(242, 241, 247);
+  --c-topbar-bg-solid: rgb(242, 241, 247);
 }
 
-/* ── Layout & typography tokens (theme-independent) ─────────────────────── */
+/* ── Spacing / typography / layout tokens (theme-independent) ───────────── */
 :root {
   --s-1: 4px;
   --s-2: 8px;
@@ -132,28 +95,26 @@
   --s-5: 24px;
   --s-6: 32px;
 
-  --radius: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   --font-ui:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', sans-serif,
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
-  --fs-xs: 10px;
   --fs-sm: 11px;
-  --fs-base: 13px;
-  --fs-lg: 15px;
+  --fs-base: 12px;
+  --fs-lg: 14px;
 
-  --topbar-h: 46px;
-  --filmstrip-h: 100px;
+  --topbar-h: 44px;
+  --filmstrip-h: 96px;
   --left-panel-w: 220px;
 }
 
 @media (pointer: coarse) {
-  :root { --topbar-h: 54px; }
+  :root { --topbar-h: 52px; }
 }
 
 *,
@@ -170,10 +131,7 @@ body {
 }
 
 body {
-  /* Gradient background: glass surfaces blur this through them */
   background: var(--c-bg);
-  /* Solid fallback for any browser that can't handle gradient custom property */
-  background-color: var(--c-bg-solid);
   color: var(--c-text);
   font-family: var(--font-ui);
   font-size: var(--fs-base);
@@ -184,19 +142,14 @@ body {
 
 #root {
   height: 100%;
-  /* Root must be transparent so body gradient shows through all glass layers */
-  background: transparent;
 }
 
+/* ── Invisible scrollbars ────────────────────────────────────────────────── */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-width: none;
 }
-*::-webkit-scrollbar { width: 5px; height: 5px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 3px;
+*::-webkit-scrollbar {
+  display: none;
 }
 
 button {
@@ -209,7 +162,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.38;
+  opacity: 0.45;
 }
 
 :focus-visible {
@@ -230,6 +183,7 @@ button:disabled {
   border: 0;
 }
 
+/* Suppresses transitions for 2 frames when toggling dark/light mode. */
 .no-transition *,
 .no-transition *::before,
 .no-transition *::after {

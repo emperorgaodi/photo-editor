@@ -7,7 +7,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto;
   height: 100%;
-  background: transparent;
+  background: var(--c-bg);
 }
 
 /* Skip link — visible only on focus for keyboard users. */
@@ -38,8 +38,7 @@
   background: var(--c-topbar-bg);
   backdrop-filter: blur(var(--c-glass-blur));
   -webkit-backdrop-filter: blur(var(--c-glass-blur));
-  border-bottom: 1px solid var(--c-glass-border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid var(--c-border);
   min-width: 0;
   z-index: 5;
 }
@@ -67,32 +66,24 @@
 .moduleSwitch {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  background: rgba(0, 0, 0, 0.20);
-  border: 1px solid var(--c-glass-border);
+  padding: 2px;
+  background: var(--c-canvas);
   border-radius: var(--radius);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .moduleButton {
   padding: 4px var(--s-3);
-  border-radius: 5px;
+  border-radius: 3px;
   color: var(--c-text-muted);
   min-height: 28px;
-  font-size: var(--fs-sm);
-  letter-spacing: 0.03em;
 }
 
 .moduleButton:hover {
   color: var(--c-text);
-  background: rgba(255, 255, 255, 0.06);
 }
 
 .moduleButton[aria-pressed='true'] {
   background: var(--c-surface-raised);
-  box-shadow: var(--btn-shadow);
-  border: 1px solid var(--c-glass-border);
   color: var(--c-text);
 }
 
@@ -812,10 +803,7 @@
   flex: 0 0 auto;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--c-glass-border);
-  background: var(--c-surface);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
+  border-bottom: 1px solid var(--c-border);
 }
 
 .libraryFilterBar {
@@ -825,10 +813,8 @@
   flex: 0 0 auto;
   gap: var(--s-1);
   padding: var(--s-1) var(--s-2);
-  border-bottom: 1px solid var(--c-glass-border);
+  border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
   overflow-x: auto;
 }
 
@@ -1042,18 +1028,16 @@
   background: var(--c-accent);
   color: #fff;
   border: none;
-  border-radius: var(--btn-radius);
-  padding: 6px var(--s-2);
+  border-radius: var(--radius);
+  padding: 5px var(--s-2);
   font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  box-shadow: var(--btn-accent-shadow);
-  letter-spacing: 0.02em;
 }
 
 .importDropdownBtn:hover {
-  background: var(--btn-accent-face-hover);
+  filter: brightness(1.1);
 }
 
 .importDropdownMenu {
@@ -1198,12 +1182,11 @@
 .treatmentBtn {
   flex: 1;
   height: 26px;
-  border: 1px solid var(--btn-border);
-  background: var(--btn-face);
+  border: 1px solid var(--c-border);
+  background: transparent;
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
   cursor: pointer;
-  box-shadow: var(--btn-shadow);
   transition: background 0.1s, color 0.1s;
 }
 
@@ -1216,13 +1199,10 @@
   border-left: none;
 }
 
-.treatmentBtn:hover { background: var(--btn-face-hover); color: var(--c-text); }
-
 .treatmentBtnOn {
-  background: var(--btn-accent-face);
-  color: #fff;
-  border-color: var(--btn-border);
-  box-shadow: var(--btn-accent-shadow);
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
 }
 
 .filterSep {
@@ -1240,10 +1220,8 @@
   flex: 0 0 auto;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3) var(--s-3);
-  border-bottom: 1px solid var(--c-glass-border);
+  border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
 }
 
 .libraryBody {
@@ -1390,15 +1368,6 @@
   text-align: center;
 }
 
-/* Used by Library and Cull modules — fill the area instead of centering like develop mode does. */
-.centerFill {
-  padding: 0;
-  display: grid;
-  grid-template: 1fr / 1fr;
-  align-items: unset;
-  justify-content: unset;
-}
-
 .centerHint {
   /* Sits above the canvas without intercepting drags on it. */
   position: relative;
@@ -1419,9 +1388,7 @@
   gap: var(--s-2);
   padding-inline: var(--s-3);
   background: var(--c-surface);
-  backdrop-filter: blur(var(--c-glass-blur));
-  -webkit-backdrop-filter: blur(var(--c-glass-blur));
-  border-top: 1px solid var(--c-glass-border);
+  border-top: 1px solid var(--c-border);
   overflow-x: auto;
   color: var(--c-text-faint);
 }
@@ -1581,34 +1548,35 @@
   flex: 1;
   min-width: 64px;
   padding: 7px var(--s-3);
-  border: 1px solid var(--btn-border);
-  border-radius: var(--btn-radius);
-  background: var(--btn-face);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  background: var(--c-surface);
   color: var(--c-text-muted);
   font-size: var(--fs-base);
   font-family: var(--font-ui);
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: var(--btn-shadow);
-  transition: background 0.10s, color 0.10s;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .geoButton:hover:not(:disabled) {
-  background: var(--btn-face-hover);
+  background: var(--c-surface-raised);
+  border-color: var(--c-border-strong);
   color: var(--c-text);
 }
 
 .geoButton:active:not(:disabled) {
-  background: var(--c-bg);
-  box-shadow: var(--btn-shadow-active);
+  background: var(--c-surface);
+  transform: translateY(1px);
 }
 
 .geoButton[aria-pressed='true'] {
-  background: var(--btn-accent-face);
-  border-color: var(--btn-border);
-  color: #fff;
-  box-shadow: var(--btn-accent-shadow);
+  background: color-mix(in srgb, var(--c-accent) 15%, var(--c-surface));
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px color-mix(in srgb, var(--c-accent) 30%, transparent);
 }
 
 .geoButton:disabled {
@@ -1624,9 +1592,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.50);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .dialog {
@@ -1635,9 +1602,7 @@
   -webkit-backdrop-filter: blur(var(--c-glass-blur));
   border: 1px solid var(--c-glass-border);
   border-radius: var(--radius-xl);
-  box-shadow:
-    var(--c-glass-shadow),
-    0 24px 64px rgba(0, 0, 0, 0.50);
+  box-shadow: var(--c-glass-shadow);
   padding: var(--s-5);
   max-width: 380px;
   width: calc(100% - var(--s-6));
@@ -1674,21 +1639,19 @@
   flex: 1;
   padding: 3px 0;
   font-size: var(--fs-sm);
-  background: var(--btn-face);
-  border: 1px solid var(--btn-border);
-  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
   color: var(--c-text-muted);
   cursor: pointer;
-  box-shadow: var(--btn-shadow);
 }
 
-.tabBtn:hover { background: var(--btn-face-hover); color: var(--c-text); }
+.tabBtn:hover { background: var(--c-surface-3); }
 
 .tabBtnActive {
-  background: var(--btn-accent-face);
-  color: #fff;
-  border-color: var(--btn-border);
-  box-shadow: var(--btn-accent-shadow);
+  background: var(--c-accent);
+  color: var(--c-on-accent, #fff);
+  border-color: var(--c-accent);
 }
 
 /* Quick-access tool toolbar inside Histogram bubble */
@@ -1703,28 +1666,27 @@
 .quickToolBtn {
   flex: 1;
   padding: 5px var(--s-2);
-  border: 1px solid var(--btn-border);
-  border-radius: var(--btn-radius);
-  background: var(--btn-face);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--c-text-muted);
   font-size: var(--fs-xs);
   cursor: pointer;
-  box-shadow: var(--btn-shadow);
-  transition: background 0.1s, color 0.1s;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
 }
 
 .quickToolBtn:hover:not(:disabled) {
-  background: var(--btn-face-hover);
+  background: var(--c-surface-raised);
   color: var(--c-text);
+  border-color: var(--c-border-strong);
 }
 
 .quickToolBtn:disabled { opacity: 0.35; cursor: default; }
 
 .quickToolBtnActive {
-  background: var(--btn-accent-face);
-  color: #fff;
-  border-color: var(--btn-border);
-  box-shadow: var(--btn-accent-shadow);
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
 }
 
 /* Colour circles row for HSL Color mode */
