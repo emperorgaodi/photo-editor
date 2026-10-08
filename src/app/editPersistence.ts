@@ -23,6 +23,7 @@ import {
   putPhotoRecord,
 } from '@/library/db';
 import { useEditStore } from '@/store/editStore';
+import { useLibraryStore } from '@/store/libraryStore';
 import { useMetadataStore } from '@/store/metadataStore';
 import { useVersionStore } from '@/store/versionStore';
 
@@ -211,4 +212,21 @@ export async function openStoredPhoto(open: OpenFile, id: string): Promise<strin
   const file = new File([blob], record.name, { lastModified: record.lastModified });
   await openPhotoWithPersistence(open, file);
   return record.name;
+}
+
+/**
+ * Pastes the copied settings onto the open photo (undoable) and every other
+ * photo selected in the library/filmstrip (written straight to their records).
+ */
+export async function pasteSettingsToSelection(): Promise<void> {
+  const { clipboard, pasteSettings } = useEditStore.getState();
+  if (!clipboard) return;
+  pasteSettings();
+  const { params, geometry, curve, locals, retouch, patches, redEye } = clipboard;
+  const edits = toEditState(params, geometry, curve, locals, retouch, patches, redEye);
+  for (const id of useLibraryStore.getState().selectedIds) {
+    if (id === currentPhotoId) continue;
+    const record = await getPhotoRecord(id);
+    if (record) await putPhotoRecord({ ...record, edits, updatedAt: Date.now() });
+  }
 }

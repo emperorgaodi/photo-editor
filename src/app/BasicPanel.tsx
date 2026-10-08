@@ -5,6 +5,7 @@
  * `editStore`. Adding a field is a row in `edits/ranges.ts`, never a new
  * component here (ARCHITECTURE §6).
  */
+import { pasteSettingsToSelection } from '@/app/editPersistence';
 import type { EditKey } from '@/edits/types';
 import { useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
@@ -35,7 +36,6 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
   const resetGroup = useEditStore((state) => state.resetGroup);
   const clipboard = useEditStore((state) => state.clipboard);
   const copySettings = useEditStore((state) => state.copySettings);
-  const pasteSettings = useEditStore((state) => state.pasteSettings);
 
   function autoTone(): void {
     if (!renderer) return;
@@ -138,7 +138,7 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
         <button
           type="button"
           className={styles.textButton}
-          onClick={pasteSettings}
+          onClick={() => void pasteSettingsToSelection()}
           disabled={!clipboard}
           title="Paste settings (⌘⇧V)"
         >

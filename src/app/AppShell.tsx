@@ -26,7 +26,7 @@ import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
-import { restoreLastPhoto, startEditAutosave } from '@/app/editPersistence';
+import { restoreLastPhoto, startEditAutosave, pasteSettingsToSelection } from '@/app/editPersistence';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PresetsPanel } from '@/app/PresetsPanel';
 import { PhotoOpener } from '@/app/PhotoOpener';
@@ -117,7 +117,6 @@ function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousP
 function CopyPasteFloat() {
   const clipboard = useEditStore((state) => state.clipboard);
   const copySettings = useEditStore((state) => state.copySettings);
-  const pasteSettings = useEditStore((state) => state.pasteSettings);
   const hasImage = useViewStore((state) => state.image !== null);
   if (!hasImage) return null;
   return (
@@ -125,7 +124,7 @@ function CopyPasteFloat() {
       <button type="button" className={styles.copyPasteBtn} onClick={copySettings} title="Copy settings (⌘⇧C)">
         Copy
       </button>
-      <button type="button" className={styles.copyPasteBtn} onClick={pasteSettings} disabled={!clipboard} title="Paste settings (⌘⇧V)">
+      <button type="button" className={styles.copyPasteBtn} onClick={() => void pasteSettingsToSelection()} disabled={!clipboard} title="Paste settings (⌘⇧V)">
         Paste
       </button>
     </div>
@@ -335,7 +334,7 @@ export function AppShell() {
       }
       if (isModKey(event) && event.shiftKey && key === 'v') {
         event.preventDefault();
-        if (useViewStore.getState().image !== null) useEditStore.getState().pasteSettings();
+        if (useViewStore.getState().image !== null) void pasteSettingsToSelection();
         return;
       }
       if (isModKey(event) && event.shiftKey && key === 'e') {

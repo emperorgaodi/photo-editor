@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pasteSettingsToSelection } from '@/app/editPersistence';
 import styles from '@/app/MenuBar.module.css';
 import { useUiStore } from '@/store/uiStore';
 import { useEditStore } from '@/store/editStore';
@@ -117,7 +118,7 @@ export function MenuBar() {
     softProofing, toggleSoftProofing,
   } = useUiStore();
 
-  const { undo, redo, copySettings, pasteSettings, reset, clipboard, rotateBy, toggleFlipH } = useEditStore();
+  const { undo, redo, copySettings, reset, clipboard, rotateBy, toggleFlipH } = useEditStore();
   const { fit, zoomAt } = useViewStore();
   const fileName = usePhotoStore((s) => s.fileName);
 
@@ -185,7 +186,7 @@ export function MenuBar() {
           label: 'Paste Settings',
           shortcut: '⌘V',
           disabled: !hasImage || !hasPaste,
-          action: () => pasteSettings(),
+          action: () => void pasteSettingsToSelection(),
         },
         { kind: 'separator' },
         {

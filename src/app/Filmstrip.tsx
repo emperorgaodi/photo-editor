@@ -9,6 +9,7 @@ import type { PointerEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
+import { isEditableTarget } from '@/app/viewInput';
 import type { PhotoLoader } from '@/app/photoLoader';
 import { useLibraryStore, type LibraryPhoto } from '@/store/libraryStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
@@ -31,7 +32,7 @@ function FilmstripItem({
 }: {
   photo: LibraryPhoto;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (isToggle: boolean) => void;
   onActivate: () => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
@@ -45,7 +46,7 @@ function FilmstripItem({
     <button
       type="button"
       className={styles.filmstripItem}
-      onClick={onSelect}
+      onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
       onDoubleClick={onActivate}
       aria-pressed={isSelected}
       title={photo.name}
@@ -81,10 +82,39 @@ export function Filmstrip({ loader }: Props) {
   const openPhoto = (id: string) => {
     void openStoredPhoto((file) => loader.open(file), id);
   };
-  const selectPhoto = (id: string) => {
+  const cursor = useRef<string | null>(null);
+  const selectPhoto = (id: string, isToggle: boolean) => {
+    cursor.current = id;
+    if (isToggle) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+      });
+      return;
+    }
     setSelectedIds(new Set([id]));
     if (module === 'develop') openPhoto(id);
   };
+
+  // Shift+Left/Right grows the selection one neighbour at a time from the last clicked photo.
+  // ponytail: extend-only; shrinking back past the anchor (Lightroom-style range) can come later.
+  useEffect(() => {
+    if (module !== 'develop') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.shiftKey || isEditableTarget(event.target)) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const ids = photos.map((p) => p.id);
+      const start = ids.indexOf(cursor.current ?? [...useLibraryStore.getState().selectedIds][0] ?? '');
+      if (start < 0) return;
+      event.preventDefault();
+      const nextId = ids[Math.min(ids.length - 1, Math.max(0, start + (event.key === 'ArrowRight' ? 1 : -1)))]!;
+      cursor.current = nextId;
+      setSelectedIds((prev) => new Set(prev).add(nextId));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [module, photos, setSelectedIds]);
   const activatePhoto = (id: string) => {
     setSelectedIds(new Set([id]));
     openPhoto(id);
@@ -121,7 +151,7 @@ export function Filmstrip({ loader }: Props) {
           key={photo.id}
           photo={photo}
           isSelected={selectedIds.has(photo.id)}
-          onSelect={() => selectPhoto(photo.id)}
+          onSelect={(isToggle) => selectPhoto(photo.id, isToggle)}
           onActivate={() => activatePhoto(photo.id)}
         />
       ));
