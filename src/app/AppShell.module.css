@@ -1867,40 +1867,26 @@
   color: #fff;
 }
 
-/* In develop mode, panels overlay the photo viewer so the viewer fills the row */
+/* Develop mode: one seamless viewer background; panels are in grid flow (not fixed) */
 .shell[data-module='develop'] {
-  grid-template-columns: 0 minmax(0, 1fr) 0;
   background: var(--c-viewer);
+  /* Keep both panels the same width by deriving right from left */
+  --right-panel-w: var(--left-panel-w);
 }
 
-.shell[data-module='develop'] .leftPanel {
-  position: fixed;
-  top: var(--topbar-h);
-  bottom: var(--filmstrip-h);
-  left: 0;
-  width: var(--left-panel-w, 220px);
-  z-index: 10;
-  background: transparent;
-}
-
+.shell[data-module='develop'] .leftPanel,
 .shell[data-module='develop'] .rightPanel {
-  position: fixed;
-  top: var(--topbar-h);
-  bottom: var(--filmstrip-h);
-  right: 0;
-  width: var(--right-panel-w, 260px);
-  z-index: 10;
   background: transparent;
 }
 
 .shell[data-module='develop'] .center {
-  background: var(--c-viewer);
-  /* Push photo into the gap between panels, with a small inset so edges show */
-  padding: var(--s-4) calc(var(--right-panel-w, 260px) + var(--s-4)) var(--s-4) calc(var(--left-panel-w, 220px) + var(--s-4));
+  background: transparent;
+  /* Fade photo edges where they meet the panel columns */
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
 }
 
 .shell[data-module='develop'] .filmstrip {
-  background: var(--c-viewer);
+  background: transparent;
   border-top: none;
 }
 
