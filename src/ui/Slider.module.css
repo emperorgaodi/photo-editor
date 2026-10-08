@@ -62,14 +62,13 @@
   min-width: 0;
 }
 
-/* Inset groove — neumorphic well */
 .track {
   position: absolute;
   inset-inline: 0;
   height: 6px;
   border-radius: 3px;
-  background: var(--c-bg);
-  box-shadow: var(--neu-inset);
+  background: var(--well-bg);
+  box-shadow: var(--well-shadow);
   border: none;
 }
 
@@ -81,21 +80,20 @@
   opacity: 0.65;
 }
 
-/* Soft raised circle thumb */
 .thumb {
   position: absolute;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--c-bg);
-  border: none;
-  box-shadow: var(--neu-raised-sm);
+  background: var(--btn-face);
+  border: 1px solid var(--btn-border);
+  box-shadow: var(--btn-shadow);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .root[data-dragging='true'] .thumb {
-  box-shadow: var(--neu-raised-sm), 0 0 0 2px var(--c-accent);
+  box-shadow: var(--btn-shadow), 0 0 0 2px var(--c-accent);
 }
 
 /*

@@ -1,136 +1,129 @@
 /**
- * Neumorphic theme — elements extruded from the background via dual soft
- * shadows. Low contrast, clean, minimalist. No gradients, no borders.
- * Dark = deep blue-gray slate. Light = warm off-white.
+ * Glassmorphism theme — frosted glass surfaces with backdrop blur, soft white
+ * borders, and depth from layered transparency. Dark = deep purple gradient.
+ * Light = soft lavender gradient.
  */
 
-/* ── Dark (default) — soft dark slate ───────────────────────────────────── */
+/* ── Dark (default) — deep purple-indigo gradient ────────────────────────── */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Every surface is the same base color; depth comes from shadow only */
-  --c-canvas: #1a1b22;
-  --c-bg: #232430;
-  --c-surface: #232430;
-  --c-surface-raised: #2a2b38;
-  --c-glass-blur: 0px;
+  /* Gradient canvas so glass surfaces have color to blur through */
+  --c-canvas: #0a0a18;
+  --c-bg: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+  --c-bg-solid: #1a1630;            /* fallback / opaque version */
 
-  /* Neumorphic shadow system: light from top-left */
-  --neu-light: rgba(255, 255, 255, 0.055);
-  --neu-dark:  rgba(0, 0, 0, 0.55);
-  --neu-raised:
-    -5px -5px 10px var(--neu-light),
-     5px  5px 10px var(--neu-dark);
-  --neu-raised-sm:
-    -3px -3px 6px var(--neu-light),
-     3px  3px 6px var(--neu-dark);
-  --neu-inset:
-    inset  3px  3px 7px var(--neu-dark),
-    inset -2px -2px 5px var(--neu-light);
+  /* Glass surfaces: semi-transparent with blur */
+  --c-surface:       rgba(255, 255, 255, 0.07);
+  --c-surface-raised: rgba(255, 255, 255, 0.13);
+  --c-glass-blur: 18px;
 
-  /* Re-map glass tokens to neumorphic equivalents */
-  --c-glass-border: transparent;
-  --c-glass-shadow: var(--neu-raised);
+  --c-glass-border: rgba(255, 255, 255, 0.18);
+  --c-glass-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.20);
 
-  --c-border: rgba(255, 255, 255, 0.06);
-  --c-border-strong: rgba(255, 255, 255, 0.10);
+  --c-border: rgba(255, 255, 255, 0.12);
+  --c-border-strong: rgba(255, 255, 255, 0.22);
 
   /* Text */
-  --c-text: #c8ccdc;
-  --c-text-muted: #7c82a0;
-  --c-text-faint: #4c5068;
+  --c-text: rgba(255, 255, 255, 0.92);
+  --c-text-muted: rgba(255, 255, 255, 0.52);
+  --c-text-faint: rgba(255, 255, 255, 0.26);
 
-  /* Accent — soft indigo-blue */
-  --c-accent: #5e8ef0;
-  --c-accent-dim: rgba(94, 142, 240, 0.20);
-  --c-danger: #e05050;
-  --c-success: #4aaa70;
+  /* Soft violet accent */
+  --c-accent: #a78bfa;
+  --c-accent-dim: rgba(167, 139, 250, 0.22);
+  --c-danger: #f87171;
+  --c-success: #4ade80;
 
-  /* Topbar — same base, slightly darker */
-  --c-topbar-bg: #1e1f2a;
-  --c-topbar-bg-solid: #1e1f2a;
+  /* Topbar: dark glass */
+  --c-topbar-bg: rgba(10, 8, 30, 0.70);
+  --c-topbar-bg-solid: #0f0c29;
 
-  /* ── Button system (flat bg + shadow only) ──────────────────────────── */
-  --btn-face:        var(--c-bg);
-  --btn-face-hover:  var(--c-bg);
-  --btn-face-active: var(--c-bg);
-  --btn-shadow:      var(--neu-raised-sm);
-  --btn-shadow-active: var(--neu-inset);
-  --btn-border:      transparent;
-  --btn-radius:      10px;
+  /* ── Button system — glass buttons ─────────────────────────────────── */
+  --btn-face:        rgba(255, 255, 255, 0.08);
+  --btn-face-hover:  rgba(255, 255, 255, 0.15);
+  --btn-face-active: rgba(255, 255, 255, 0.04);
+  --btn-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  --btn-shadow-active:
+    inset 0 2px 8px rgba(0, 0, 0, 0.30);
+  --btn-border: rgba(255, 255, 255, 0.20);
+  --btn-radius: 10px;
 
   /* Accent CTA button */
-  --btn-accent-face:       var(--c-accent);
-  --btn-accent-face-hover: #6e9ef8;
-  --btn-accent-shadow:     var(--neu-raised-sm);
+  --btn-accent-face:       rgba(167, 139, 250, 0.85);
+  --btn-accent-face-hover: rgba(167, 139, 250, 1);
+  --btn-accent-shadow:
+    0 4px 16px rgba(167, 139, 250, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30);
 
-  /* ── Well (inset areas: slider tracks, inputs) ──────────────────────── */
-  --well-shadow: var(--neu-inset);
-  --well-bg: var(--c-bg);
+  /* Well (inset): slider tracks, text inputs */
+  --well-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.40);
+  --well-bg: rgba(0, 0, 0, 0.25);
 
   --metal-texture: none;
 }
 
-/* ── Light — warm off-white ──────────────────────────────────────────────── */
+/* ── Light — soft lavender-blue gradient ─────────────────────────────────── */
 [data-theme='light'] {
   color-scheme: light;
 
-  --c-canvas: #d8dae8;
-  --c-bg: #e4e6f0;
-  --c-surface: #e4e6f0;
-  --c-surface-raised: #eceef6;
-  --c-glass-blur: 0px;
+  --c-canvas: #c7d2fe;
+  --c-bg: linear-gradient(135deg, #e0e7ff 0%, #ddd6fe 50%, #ede9fe 100%);
+  --c-bg-solid: #e8e4f8;
 
-  --neu-light: #ffffff;
-  --neu-dark:  #b8bacе;
-  --neu-raised:
-    -5px -5px 10px #ffffff,
-     5px  5px 10px #b8bace;
-  --neu-raised-sm:
-    -3px -3px 6px #ffffff,
-     3px  3px 6px #b8bace;
-  --neu-inset:
-    inset  3px  3px 7px #b8bace,
-    inset -2px -2px 5px #ffffff;
+  --c-surface:       rgba(255, 255, 255, 0.50);
+  --c-surface-raised: rgba(255, 255, 255, 0.70);
+  --c-glass-blur: 18px;
 
-  --c-glass-border: transparent;
-  --c-glass-shadow: var(--neu-raised);
+  --c-glass-border: rgba(255, 255, 255, 0.75);
+  --c-glass-shadow:
+    0 8px 32px rgba(100, 80, 180, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
 
-  --c-border: rgba(0, 0, 0, 0.07);
-  --c-border-strong: rgba(0, 0, 0, 0.12);
+  --c-border: rgba(100, 80, 200, 0.12);
+  --c-border-strong: rgba(100, 80, 200, 0.22);
 
-  --c-text: #2e3048;
-  --c-text-muted: #6870a0;
-  --c-text-faint: #a8aac8;
+  --c-text: #1e1b4b;
+  --c-text-muted: #5b52a0;
+  --c-text-faint: #a09cc8;
 
-  --c-accent: #4a7ae8;
-  --c-accent-dim: rgba(74, 122, 232, 0.18);
-  --c-danger: #cc3030;
-  --c-success: #2a8850;
+  --c-accent: #7c3aed;
+  --c-accent-dim: rgba(124, 58, 237, 0.15);
+  --c-danger: #dc2626;
+  --c-success: #16a34a;
 
-  --c-topbar-bg: #dcdee8;
-  --c-topbar-bg-solid: #dcdee8;
+  --c-topbar-bg: rgba(224, 231, 255, 0.70);
+  --c-topbar-bg-solid: #e0e7ff;
 
-  --btn-face:        var(--c-bg);
-  --btn-face-hover:  var(--c-bg);
-  --btn-face-active: var(--c-bg);
-  --btn-shadow:      var(--neu-raised-sm);
-  --btn-shadow-active: var(--neu-inset);
-  --btn-border:      transparent;
-  --btn-radius:      10px;
+  --btn-face:        rgba(255, 255, 255, 0.45);
+  --btn-face-hover:  rgba(255, 255, 255, 0.65);
+  --btn-face-active: rgba(255, 255, 255, 0.25);
+  --btn-shadow:
+    0 4px 16px rgba(100, 80, 200, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  --btn-shadow-active:
+    inset 0 2px 8px rgba(100, 80, 200, 0.20);
+  --btn-border: rgba(255, 255, 255, 0.70);
+  --btn-radius: 10px;
 
-  --btn-accent-face:       var(--c-accent);
-  --btn-accent-face-hover: #5a8af0;
-  --btn-accent-shadow:     var(--neu-raised-sm);
+  --btn-accent-face:       rgba(124, 58, 237, 0.85);
+  --btn-accent-face-hover: rgba(124, 58, 237, 1);
+  --btn-accent-shadow:
+    0 4px 16px rgba(124, 58, 237, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.40);
 
-  --well-shadow: var(--neu-inset);
-  --well-bg: var(--c-bg);
+  --well-shadow: inset 0 2px 8px rgba(100, 80, 200, 0.18);
+  --well-bg: rgba(100, 80, 200, 0.08);
 
   --metal-texture: none;
 }
 
-/* ── Spacing / typography / layout tokens ───────────────────────────────── */
+/* ── Layout & typography tokens (theme-independent) ─────────────────────── */
 :root {
   --s-1: 4px;
   --s-2: 8px;
@@ -141,7 +134,7 @@
 
   --radius: 10px;
   --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-xl: 20px;
 
   --font-ui:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -177,7 +170,10 @@ body {
 }
 
 body {
+  /* Gradient background: glass surfaces blur this through them */
   background: var(--c-bg);
+  /* Solid fallback for any browser that can't handle gradient custom property */
+  background-color: var(--c-bg-solid);
   color: var(--c-text);
   font-family: var(--font-ui);
   font-size: var(--fs-base);
@@ -188,16 +184,18 @@ body {
 
 #root {
   height: 100%;
+  /* Root must be transparent so body gradient shows through all glass layers */
+  background: transparent;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--c-surface-raised) var(--c-canvas);
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 *::-webkit-scrollbar { width: 5px; height: 5px; }
-*::-webkit-scrollbar-track { background: var(--c-canvas); }
+*::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb {
-  background: var(--c-surface-raised);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 3px;
 }
 
