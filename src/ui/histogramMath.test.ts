@@ -4,7 +4,7 @@
  * plain {data,width,height} stand-in to stay in Node.
  */
 import { describe, expect, test } from 'vitest';
-import { computeHistogram, HISTOGRAM_BINS, peakCount } from '@/ui/histogramMath';
+import { computeHistogram, HISTOGRAM_BINS, histogramRegion, peakCount } from '@/ui/histogramMath';
 
 /** A minimal ImageData stand-in from a flat RGBA array. */
 function image(rgba: number[]): ImageData {
@@ -50,5 +50,15 @@ describe('computeHistogram', () => {
     const bins = computeHistogram(image([...greyPixels(100, 3), 100, 200, 100, 255]));
     // level 100: R has 4; level 200: G has 1 → peak is 4.
     expect(peakCount(bins)).toBe(4);
+  });
+});
+
+describe('histogramRegion', () => {
+  test('maps horizontal position to the Lightroom tone regions', () => {
+    expect(histogramRegion(0).key).toBe('blacks');
+    expect(histogramRegion(0.2).key).toBe('shadows');
+    expect(histogramRegion(0.5).key).toBe('exposure');
+    expect(histogramRegion(0.8).key).toBe('highlights');
+    expect(histogramRegion(1).key).toBe('whites');
   });
 });

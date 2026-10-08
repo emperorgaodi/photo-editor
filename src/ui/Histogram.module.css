@@ -66,3 +66,26 @@
   color: var(--c-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+.canvasWrap {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.region {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  pointer-events: none;
+}
+
+.regionLabel {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}

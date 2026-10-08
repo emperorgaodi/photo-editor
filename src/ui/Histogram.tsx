@@ -10,12 +10,16 @@
  * most once per frame — cheap for a ≤256px readback, no explicit throttle needed.
  */
 import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
+import { EDIT_RANGES } from '@/edits/ranges';
 import styles from '@/ui/Histogram.module.css';
 import {
   computeHistogram,
   HISTOGRAM_BINS,
   peakCount,
   type HistogramBins,
+  histogramRegion,
+  type HistogramRegion,
 } from '@/ui/histogramMath';
 import type { Renderer } from '@/engine/renderer';
 import { useMetadataStore } from '@/store/metadataStore';
@@ -84,6 +88,39 @@ export function Histogram({ renderer }: HistogramProps) {
   const locals = useEditStore((state) => state.locals);
   const retouch = useEditStore((state) => state.retouch);
   const metadata = useMetadataStore((state) => state.metadata);
+  const [hover, setHover] = useState<ReturnType<typeof histogramRegion> | null>(null);
+  const drag = useRef<{ key: HistogramRegion; label: string; startX: number; startValue: number } | null>(null);
+
+  const regionAt = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return histogramRegion(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)));
+  };
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
+    if (!image) return;
+    const region = regionAt(event);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { key: region.key, label: region.label, startX: event.clientX, startValue: useEditStore.getState().params[region.key] };
+    setHover(region);
+  }
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>): void {
+    const active = drag.current;
+    if (!active) {
+      if (image) setHover(regionAt(event));
+      return;
+    }
+    const range = EDIT_RANGES[active.key];
+    // Dragging the full histogram width sweeps half the slider range.
+    const delta = ((event.clientX - active.startX) / event.currentTarget.clientWidth) * ((range.max - range.min) / 2);
+    const stepped = Math.round((active.startValue + delta) / range.step) * range.step;
+    useEditStore.getState().setParam(active.key, Math.min(range.max, Math.max(range.min, stepped)));
+  }
+  function handlePointerUp(): void {
+    const active = drag.current;
+    if (!active) return;
+    drag.current = null;
+    useEditStore.getState().commit(`${active.label} (histogram)`, active.key);
+  }
+
   const settings = metadata
     ? [metadata.iso, metadata.focalLength, metadata.aperture, metadata.shutter].filter((v): v is string => v !== null)
     : [];
@@ -117,7 +154,22 @@ export function Histogram({ renderer }: HistogramProps) {
       <h2 id="histogram-heading" className={styles.heading}>
         Histogram
       </h2>
-      <div className={styles.canvasWrap}>
+      <div
+        className={styles.canvasWrap}
+        onPointerMove={handlePointerMove}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={() => { if (!drag.current) setHover(null); }}
+      >
+        {hover && image && (
+          <span
+            className={styles.region}
+            style={{ left: `${hover.start * 100}%`, width: `${(hover.end - hover.start) * 100}%` }}
+          >
+            <span className={styles.regionLabel}>{hover.label}</span>
+          </span>
+        )}
         <canvas
           ref={canvasRef}
           className={styles.canvas}

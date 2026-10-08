@@ -47,3 +47,21 @@ export function peakCount({ r, g, b }: HistogramBins): number {
   }
   return peak;
 }
+
+/** Tone slider controlled by dragging at horizontal position `fx` (0–1) on the histogram. */
+export type HistogramRegion = 'blacks' | 'shadows' | 'exposure' | 'highlights' | 'whites';
+
+const REGIONS: ReadonlyArray<readonly [number, HistogramRegion, string]> = [
+  [0.125, 'blacks', 'Blacks'],
+  [0.375, 'shadows', 'Shadows'],
+  [0.625, 'exposure', 'Exposure'],
+  [0.875, 'highlights', 'Highlights'],
+  [1, 'whites', 'Whites'],
+];
+
+export function histogramRegion(fx: number): { key: HistogramRegion; label: string; start: number; end: number } {
+  const found = REGIONS.findIndex(([end]) => fx < end);
+  const index = found < 0 ? REGIONS.length - 1 : found;
+  const [end, key, label] = REGIONS[index]!;
+  return { key, label, start: index === 0 ? 0 : REGIONS[index - 1]![0], end };
+}
