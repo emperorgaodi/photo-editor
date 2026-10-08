@@ -950,13 +950,13 @@ export function LibraryGrid({ loader }: Props) {
 
       {/* ── Delete confirm dialog ── */}
       {pendingDelete && (
-        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Delete photos">
+        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Remove photos from library">
           <div className={styles.dialog}>
             <p className={styles.dialogTitle}>
-              Move {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'} to Recently Deleted?
+              Remove {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'} from library?
             </p>
             <p className={styles.dialogBody}>
-              You can restore them from Recently Deleted later.
+              Files on your device are not touched. You can restore them from Recently Deleted.
             </p>
             <div className={styles.dialogActions}>
               <button type="button" className={styles.geoButton} onClick={() => setPendingDelete(null)}>
@@ -972,7 +972,7 @@ export function LibraryGrid({ loader }: Props) {
                   setPendingDelete(null);
                 }}
               >
-                Move to Recently Deleted
+                Remove from library
               </button>
             </div>
           </div>
