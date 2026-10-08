@@ -161,9 +161,9 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  /* Serif body font gives a vintage instrument feel */
   --font-ui:
-    'Georgia', 'Times New Roman', ui-serif, serif,
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
