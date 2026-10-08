@@ -600,7 +600,6 @@ export function AppShell() {
             <BubbleSection id="basic" label="Basic">
               <TreatmentToggle />
               <BasicPanel renderer={renderer} include={['whiteBalance', 'tone', 'presence']} />
-              <DcpProfilePicker />
             </BubbleSection>
 
             <BubbleSection id="toneCurve" label="Tone Curve" defaultOpen={false}>
@@ -671,6 +670,7 @@ export function AppShell() {
             </BubbleSection>
 
             <BubbleSection id="calibration" label="Calibration" defaultOpen={false}>
+              <DcpProfilePicker />
               <BasicPanel renderer={renderer} include={['calibration']} />
             </BubbleSection>
 
