@@ -16,14 +16,14 @@
    */
 
   /* Canvas — the photo-viewer / grid background */
-  --c-canvas: #262433;
-  --c-viewer: #141319;
+  --c-canvas: #2a2d36;
+  --c-viewer: #1e2028;
   /* App shell background — same as canvas for unified look */
-  --c-bg: #262433;
+  --c-bg: #2a2d36;
 
   /* Glass surfaces */
-  --c-surface: rgba(38, 36, 48, 0.78);
-  --c-surface-raised: rgba(50, 48, 62, 0.85);
+  --c-surface: rgba(42, 45, 56, 0.80);
+  --c-surface-raised: rgba(56, 60, 74, 0.88);
   --c-glass-blur: 20px;
 
   /*
@@ -45,15 +45,15 @@
   --c-text-muted: #8a8699;
   --c-text-faint: #504d5e;
 
-  /* Accent */
-  --c-accent: #7b8cff;
-  --c-accent-dim: rgba(123, 140, 255, 0.20);
+  /* Accent — blue, no purple */
+  --c-accent: #4da6ff;
+  --c-accent-dim: rgba(77, 166, 255, 0.20);
   --c-danger: #ff6b6b;
   --c-success: #52d68a;
 
   /* Topbar — fully opaque so content below never bleeds through */
-  --c-topbar-bg: rgb(24, 23, 30);
-  --c-topbar-bg-solid: rgb(24, 23, 30);
+  --c-topbar-bg: rgb(26, 28, 36);
+  --c-topbar-bg-solid: rgb(26, 28, 36);
 }
 
 [data-theme='light'] {

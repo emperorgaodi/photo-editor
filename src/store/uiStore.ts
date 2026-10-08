@@ -20,7 +20,7 @@ export const RIGHT_PANEL_MIN_WIDTH = 320;
 export const RIGHT_PANEL_MAX_WIDTH = 520;
 export const RIGHT_PANEL_DEFAULT_WIDTH = 320;
 
-export const FILMSTRIP_MIN_HEIGHT = 64;
+export const FILMSTRIP_MIN_HEIGHT = 40;
 export const FILMSTRIP_MAX_HEIGHT = 200;
 export const FILMSTRIP_DEFAULT_HEIGHT = 96;
 

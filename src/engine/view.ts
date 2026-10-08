@@ -38,8 +38,8 @@ const DELTA_MODE_LINE = 1;
 const DELTA_MODE_PAGE = 2;
 /** Pixels per wheel "line", matching common browser behaviour. */
 const WHEEL_LINE_PX = 16;
-/** Zoom sensitivity for mouse wheels: one 100px notch zooms by about 18%. */
-const WHEEL_ZOOM_PER_PX = 0.002;
+/** Zoom sensitivity for mouse wheels: one 100px notch zooms by about 9%. */
+const WHEEL_ZOOM_PER_PX = 0.0004;
 /** Trackpad pinches arrive as ctrl+wheel with small deltas, so they need more gain. */
 const TRACKPAD_PINCH_ZOOM_PER_PX = 0.01;
 /** Zoom levels closer than this are treated as equal. */
