@@ -1836,3 +1836,7 @@
   gap: var(--s-2);
   margin-top: var(--s-2);
 }
+
+.panelSection .panelSection:not(:first-child) {
+  margin-top: var(--s-2);
+}
