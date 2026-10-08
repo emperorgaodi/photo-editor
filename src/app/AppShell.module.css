@@ -1060,6 +1060,135 @@
   outline-offset: 1px;
 }
 
+/* ── Filter bar Option C ── */
+.filterTitle {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.filterCount {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+  margin-left: var(--s-1);
+}
+
+.filterIconGroup {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.filterIconWrap {
+  position: relative;
+}
+
+.filterIconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  background: none;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+.filterIconBtn:hover {
+  color: var(--c-text);
+  background: var(--c-surface-raised);
+}
+
+.filterIconBtnOn {
+  color: var(--c-accent);
+}
+.filterIconBtnOn:hover {
+  color: var(--c-accent);
+}
+
+.filterPopover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 200;
+  min-width: 140px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--c-glass-shadow);
+  backdrop-filter: blur(var(--c-glass-blur));
+  -webkit-backdrop-filter: blur(var(--c-glass-blur));
+  padding: var(--s-1) 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filterPopoverItem {
+  display: flex;
+  align-items: center;
+  padding: 5px var(--s-2);
+  font-size: var(--fs-base);
+  color: var(--c-text);
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+}
+.filterPopoverItem:hover {
+  background: var(--c-surface);
+}
+
+.filterPopoverItemOn {
+  color: var(--c-accent);
+}
+
+.filterPopoverSearch {
+  min-width: 200px;
+  padding: var(--s-1);
+}
+
+/* ── Tile hover overlay (Option C) ── */
+.tileHoverOverlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 14px var(--s-2) 5px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+  color: #fff;
+  font-size: var(--fs-sm);
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+  overflow: hidden;
+}
+.libraryTile:hover .tileHoverOverlay {
+  opacity: 1;
+}
+
+.tileOverlaySep {
+  opacity: 0.6;
+}
+
+.tileOverlayName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .snapshotsPanel {
   display: flex;
   flex-direction: column;

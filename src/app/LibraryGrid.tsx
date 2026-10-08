@@ -148,29 +148,6 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
   );
 }
 
-const STARS = [1, 2, 3, 4, 5] as const;
-
-/** A 0–5 star control: clicking a star sets that rating; clicking the current one clears it. */
-function StarRating({ rating, onRate }: { rating: number; onRate: (value: number) => void }) {
-  return (
-    <span className={styles.stars} role="group" aria-label="Rating">
-      {STARS.map((star) => (
-        <button
-          key={star}
-          type="button"
-          className={styles.star}
-          data-on={star <= rating}
-          aria-label={`${star} star${star === 1 ? '' : 's'}`}
-          aria-pressed={star <= rating}
-          onClick={() => onRate(star === rating ? 0 : star)}
-        >
-          {star <= rating ? '★' : '☆'}
-        </button>
-      ))}
-    </span>
-  );
-}
-
 /** One grid tile: thumbnail (opens on click) plus name, rating and flag controls. */
 function LibraryTile({
   photo,
@@ -185,14 +162,10 @@ function LibraryTile({
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
-  const setAttributes = useLibraryStore((state) => state.setAttributes);
 
   useEffect(() => {
     request(photo.id);
   }, [photo.id, request]);
-
-  const toggleFlag = (flag: 'pick' | 'reject') =>
-    setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
 
   return (
     <div className={styles.libraryTile}>
@@ -219,6 +192,11 @@ function LibraryTile({
           <span className={styles.libraryThumb} aria-hidden="true" />
         )}
         {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
+        <div className={styles.tileHoverOverlay} aria-hidden="true">
+          {!!photo.rating && <span>{'★'.repeat(photo.rating)}</span>}
+          {!!photo.rating && <span className={styles.tileOverlaySep}>·</span>}
+          <span className={styles.tileOverlayName}>{photo.name.replace(/\.[^.]+$/, '')}</span>
+        </div>
       </button>
       <button
         type="button"
@@ -229,66 +207,14 @@ function LibraryTile({
       >
         ⛶
       </button>
-      <div className={styles.libraryMeta}>
-        <span className={styles.libraryName}>{photo.name}</span>
-        <div className={styles.libraryControls}>
-          <StarRating
-            rating={photo.rating ?? 0}
-            onRate={(value) => setAttributes(photo.id, { rating: value || undefined })}
-          />
-          <span className={styles.flagGroup}>
-            <button
-              type="button"
-              className={styles.flagButton}
-              data-on={photo.flag === 'pick'}
-              aria-pressed={photo.flag === 'pick'}
-              aria-label="Pick"
-              title="Pick"
-              onClick={() => toggleFlag('pick')}
-            >
-              ✓
-            </button>
-            <button
-              type="button"
-              className={styles.flagButton}
-              data-on={photo.flag === 'reject'}
-              aria-pressed={photo.flag === 'reject'}
-              aria-label="Reject"
-              title="Reject"
-              onClick={() => toggleFlag('reject')}
-            >
-              ✕
-            </button>
-          </span>
-        </div>
-        <span className={styles.labelGroup} role="group" aria-label="Colour label">
-          {PHOTO_LABELS.map((label) => (
-            <button
-              key={label.name}
-              type="button"
-              className={styles.labelSwatch}
-              data-on={photo.label === label.name}
-              style={{ background: label.color }}
-              aria-label={label.name}
-              aria-pressed={photo.label === label.name}
-              title={label.name}
-              onClick={() =>
-                setAttributes(photo.id, {
-                  label: photo.label === label.name ? undefined : label.name,
-                })
-              }
-            />
-          ))}
-        </span>
-      </div>
     </div>
   );
 }
 
 /** Tile widths the size slider offers (px column stride). */
 const TILE_WIDTHS = [140, 180, 220, 280, 340] as const;
-/** Fixed height reserved for a tile's name/rating/flag/label meta, px. */
-const META_HEIGHT = 100;
+/** No persistent footer — info shows as a hover overlay inside the image. */
+const META_HEIGHT = 0;
 
 /** Tracks a scroll element's scrollTop and client size (for virtualisation). */
 function useScrollMetrics(active: boolean) {
@@ -413,6 +339,8 @@ export function LibraryGrid({ loader }: Props) {
   const [tileWidth, setTileWidth] = useState<number>(220);
   const [isBarExpanded, setIsBarExpanded] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [openFilter, setOpenFilter] = useState<'rating' | 'flag' | 'label' | 'sort' | 'search' | null>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
   const handleTileClick = (id: string, isToggle: boolean) => {
@@ -429,6 +357,16 @@ export function LibraryGrid({ loader }: Props) {
       setAttributes(id, { rating: Number(spray) || undefined });
     }
   };
+
+  useEffect(() => {
+    if (!openFilter) return;
+    const handler = (e: MouseEvent) => {
+      if (filterBarRef.current && !filterBarRef.current.contains(e.target as Node))
+        setOpenFilter(null);
+    };
+    document.addEventListener('mousedown', handler, { capture: true });
+    return () => document.removeEventListener('mousedown', handler, { capture: true });
+  }, [openFilter]);
 
   const activeCollectionId = useCollectionsStore((state) => state.activeCollectionId);
   const activeCollection = useCollectionsStore((state) =>
@@ -611,55 +549,133 @@ export function LibraryGrid({ loader }: Props) {
 
   return (
     <div className={styles.libraryPane}>
-      {/* ── Filter bar ── */}
-      <div className={styles.libraryFilterBar}>
-        <span className={styles.filterSep} />
-        <input
-          type="search"
-          className={styles.filterSearch}
-          placeholder="Search…"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-          aria-label="Search photos"
-        />
-        <span className={styles.filterSep} />
-        {/* Flag buttons */}
-        <button type="button" className={`${styles.filterChip} ${filter.flag === 'pick' ? styles.filterChipOn : ''}`}
-          onClick={() => setFilter({ flag: filter.flag === 'pick' ? 'all' : 'pick' })} title="Picks only">✓</button>
-        <button type="button" className={`${styles.filterChip} ${filter.flag === 'reject' ? styles.filterChipOn : ''}`}
-          onClick={() => setFilter({ flag: filter.flag === 'reject' ? 'all' : 'reject' })} title="Rejects only">✕</button>
-        <span className={styles.filterSep} />
-        {/* Rating buttons */}
-        {[1,2,3,4,5].map((r) => (
-          <button key={r} type="button"
-            className={`${styles.filterChip} ${filter.minRating === r ? styles.filterChipOn : ''}`}
-            onClick={() => setFilter({ minRating: filter.minRating === r ? 0 : r })}
-            title={`${r}★ and above`}
-          >{'★'.repeat(r)}</button>
-        ))}
-        <span className={styles.filterSep} />
-        {/* Color labels */}
-        {PHOTO_LABELS.map((label) => (
-          <button key={label.name} type="button"
-            className={`${styles.filterDot} ${filter.label === label.name ? styles.filterDotOn : ''}`}
-            style={{ '--dot-color': label.color } as React.CSSProperties}
-            onClick={() => setFilter({ label: filter.label === label.name ? 'all' : label.name })}
-            title={label.name}
-          />
-        ))}
-        <span style={{ flex: 1 }} />
-        <span className={styles.barControl} style={{ opacity: 0.6, fontSize: 'var(--fs-xs)' }}>
+      {/* ── Filter bar (Option C: folder title + quiet icon buttons) ── */}
+      <div className={styles.libraryFilterBar} ref={filterBarRef}>
+        <span className={styles.filterTitle}>
+          {activeCollectionId
+            ? (activeCollection?.name ?? 'Collection')
+            : activeFolder !== null
+              ? (activeFolder || 'Unsorted')
+              : 'All Photos'}
+        </span>
+        <span className={styles.filterCount}>
           {displayedPhotos.length}{progress ? ` (${progress.done}/${progress.total})` : ''}
         </span>
-        <button
-          type="button"
-          className={styles.geoButton}
-          onClick={() => setIsBarExpanded((v) => !v)}
-          aria-expanded={isBarExpanded}
-          title={isBarExpanded ? 'Collapse options' : 'More options'}
-        >
-          {isBarExpanded ? '▴' : '⋯'}
-        </button>
+        <span style={{ flex: 1 }} />
+        <div className={styles.filterIconGroup}>
+          {/* Rating */}
+          <div className={styles.filterIconWrap}>
+            <button type="button"
+              className={`${styles.filterIconBtn} ${filter.minRating > 0 ? styles.filterIconBtnOn : ''}`}
+              onClick={() => setOpenFilter(openFilter === 'rating' ? null : 'rating')}
+              title="Filter by rating"
+            >★</button>
+            {openFilter === 'rating' && (
+              <div className={styles.filterPopover}>
+                {([0,1,2,3,4,5] as const).map((r) => (
+                  <button key={r} type="button"
+                    className={`${styles.filterPopoverItem} ${filter.minRating === r ? styles.filterPopoverItemOn : ''}`}
+                    onClick={() => { setFilter({ minRating: r }); setOpenFilter(null); }}
+                  >{r === 0 ? 'Any rating' : '★'.repeat(r) + '+'}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* Flag */}
+          <div className={styles.filterIconWrap}>
+            <button type="button"
+              className={`${styles.filterIconBtn} ${filter.flag !== 'all' ? styles.filterIconBtnOn : ''}`}
+              onClick={() => setOpenFilter(openFilter === 'flag' ? null : 'flag')}
+              title="Filter by flag"
+            >⚑</button>
+            {openFilter === 'flag' && (
+              <div className={styles.filterPopover}>
+                {(['all', 'pick', 'reject'] as const).map((f) => (
+                  <button key={f} type="button"
+                    className={`${styles.filterPopoverItem} ${filter.flag === f ? styles.filterPopoverItemOn : ''}`}
+                    onClick={() => { setFilter({ flag: f }); setOpenFilter(null); }}
+                  >{f === 'all' ? 'All' : f === 'pick' ? '✓ Picks' : '✕ Rejects'}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* Label */}
+          <div className={styles.filterIconWrap}>
+            <button type="button"
+              className={`${styles.filterIconBtn} ${filter.label !== 'all' ? styles.filterIconBtnOn : ''}`}
+              onClick={() => setOpenFilter(openFilter === 'label' ? null : 'label')}
+              title="Filter by label"
+            >◉</button>
+            {openFilter === 'label' && (
+              <div className={styles.filterPopover}>
+                <button type="button"
+                  className={`${styles.filterPopoverItem} ${filter.label === 'all' ? styles.filterPopoverItemOn : ''}`}
+                  onClick={() => { setFilter({ label: 'all' }); setOpenFilter(null); }}
+                >All</button>
+                <button type="button"
+                  className={`${styles.filterPopoverItem} ${filter.label === 'none' ? styles.filterPopoverItemOn : ''}`}
+                  onClick={() => { setFilter({ label: 'none' }); setOpenFilter(null); }}
+                >None</button>
+                {PHOTO_LABELS.map((lbl) => (
+                  <button key={lbl.name} type="button"
+                    className={`${styles.filterPopoverItem} ${filter.label === lbl.name ? styles.filterPopoverItemOn : ''}`}
+                    onClick={() => { setFilter({ label: lbl.name }); setOpenFilter(null); }}
+                  >
+                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: lbl.color, marginRight: 4 }} />
+                    {lbl.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* Sort */}
+          <div className={styles.filterIconWrap}>
+            <button type="button"
+              className={styles.filterIconBtn}
+              onClick={() => setOpenFilter(openFilter === 'sort' ? null : 'sort')}
+              title="Sort"
+            >⇅</button>
+            {openFilter === 'sort' && (
+              <div className={styles.filterPopover}>
+                {(['custom', 'newest', 'name', 'rating', 'sharpness'] as LibrarySort[]).map((s) => (
+                  <button key={s} type="button"
+                    className={`${styles.filterPopoverItem} ${sort === s ? styles.filterPopoverItemOn : ''}`}
+                    onClick={() => { setSort(s); setOpenFilter(null); }}
+                  >{s === 'custom' ? 'Custom order' : s === 'newest' ? 'Newest edited' : s === 'name' ? 'Name' : s === 'rating' ? 'Rating' : 'Sharpness'}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* Search */}
+          <div className={styles.filterIconWrap}>
+            <button type="button"
+              className={`${styles.filterIconBtn} ${searchText ? styles.filterIconBtnOn : ''}`}
+              onClick={() => setOpenFilter(openFilter === 'search' ? null : 'search')}
+              title="Search"
+            >⌕</button>
+            {openFilter === 'search' && (
+              <div className={`${styles.filterPopover} ${styles.filterPopoverSearch}`}>
+                <input
+                  type="search"
+                  className={styles.filterSearch}
+                  placeholder="Search…"
+                  value={searchText}
+                  autoFocus
+                  onChange={(e) => setSearchText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setOpenFilter(null); }}
+                  aria-label="Search photos"
+                />
+              </div>
+            )}
+          </div>
+          {/* More / expanded */}
+          <button type="button"
+            className={styles.filterIconBtn}
+            onClick={() => setIsBarExpanded((v) => !v)}
+            aria-expanded={isBarExpanded}
+            title={isBarExpanded ? 'Collapse options' : 'More options'}
+          >{isBarExpanded ? '▴' : '⋯'}</button>
+        </div>
       </div>
 
       {/* ── Expanded controls (hidden by default) ── */}
