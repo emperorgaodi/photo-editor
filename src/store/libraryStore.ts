@@ -205,6 +205,9 @@ interface LibraryState {
   /** Folder shown in grid + filmstrip: null = all, '' = loose files. */
   activeFolder: string | null;
   setActiveFolder: (folder: string | null) => void;
+  /** Selected photo ids, shared by the grid and the filmstrip. */
+  selectedIds: ReadonlySet<string>;
+  setSelectedIds: (next: ReadonlySet<string> | ((prev: ReadonlySet<string>) => ReadonlySet<string>)) => void;
   /** Sets rating/flag/label on a photo (persisted + reflected locally). */
   setAttributes: (id: string, patch: PhotoAttributes) => void;
   setSort: (sort: LibrarySort) => void;
@@ -287,6 +290,9 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   },
   activeFolder: null,
   setActiveFolder: (activeFolder) => set({ activeFolder }),
+  selectedIds: new Set(),
+  setSelectedIds: (next) =>
+    set((state) => ({ selectedIds: typeof next === 'function' ? next(state.selectedIds) : next })),
   importFiles: async (files, folder) => {
     set({ progress: { done: 0, total: files.length } });
     const jobs = useJobStore.getState();

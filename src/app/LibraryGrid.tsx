@@ -161,10 +161,12 @@ function StarRating({ rating, onRate }: { rating: number; onRate: (value: number
 function LibraryTile({
   photo,
   onOpen,
+  onActivate,
   onLoupe,
 }: {
   photo: LibraryPhoto;
-  onOpen: () => void;
+  onOpen: (event: { ctrlKey: boolean; metaKey: boolean }) => void;
+  onActivate: () => void;
   onLoupe: () => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
@@ -184,6 +186,7 @@ function LibraryTile({
         type="button"
         className={styles.libraryOpen}
         onClick={onOpen}
+        onDoubleClick={onActivate}
         aria-label={`Open ${photo.name}`}
         title={`Open ${photo.name}`}
       >
@@ -386,7 +389,8 @@ export function LibraryGrid({ loader }: Props) {
   };
 
   const [loupeIndex, setLoupeIndex] = useState<number | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const selectedIds = useLibraryStore((state) => state.selectedIds);
+  const setSelectedIds = useLibraryStore((state) => state.setSelectedIds);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [showRecentlyDeleted, setShowRecentlyDeleted] = useState(false);
   const [spray, setSpray] = useState<string>('off');
@@ -396,9 +400,14 @@ export function LibraryGrid({ loader }: Props) {
   const [searchText, setSearchText] = useState('');
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
-  const handleTileClick = (id: string) => {
+  const handleTileClick = (id: string, isToggle: boolean) => {
     if (spray === 'off') {
-      openPhoto(id);
+      setSelectedIds((prev) => {
+        if (!isToggle) return new Set([id]);
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+      });
     } else if (spray === 'pick' || spray === 'reject') {
       setAttributes(id, { flag: spray });
     } else {
@@ -909,20 +918,11 @@ export function LibraryGrid({ loader }: Props) {
                 <li
                   key={photo.id}
                   style={selectedIds.has(photo.id) ? { outline: '2px solid var(--c-accent)', borderRadius: 'var(--radius)', outlineOffset: 2 } : undefined}
-                  onClick={(e) => {
-                    if (e.ctrlKey || e.metaKey) {
-                      setSelectedIds((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(photo.id)) next.delete(photo.id); else next.add(photo.id);
-                        return next;
-                      });
-                      e.stopPropagation();
-                    }
-                  }}
                 >
                   <LibraryTile
                     photo={photo}
-                    onOpen={() => handleTileClick(photo.id)}
+                    onOpen={(e) => handleTileClick(photo.id, e.ctrlKey || e.metaKey)}
+                    onActivate={() => openPhoto(photo.id)}
                     onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
                   />
                 </li>

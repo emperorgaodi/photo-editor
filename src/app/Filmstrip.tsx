@@ -23,7 +23,17 @@ interface Props {
 }
 
 /** One filmstrip thumbnail; requests its cached thumbnail on mount. */
-function FilmstripItem({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => void }) {
+function FilmstripItem({
+  photo,
+  isSelected,
+  onSelect,
+  onActivate,
+}: {
+  photo: LibraryPhoto;
+  isSelected: boolean;
+  onSelect: () => void;
+  onActivate: () => void;
+}) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
 
@@ -35,8 +45,10 @@ function FilmstripItem({ photo, onOpen }: { photo: LibraryPhoto; onOpen: () => v
     <button
       type="button"
       className={styles.filmstripItem}
-      onClick={onOpen}
-      title={`Open ${photo.name}`}
+      onClick={onSelect}
+      onDoubleClick={onActivate}
+      aria-pressed={isSelected}
+      title={photo.name}
     >
       {url ? (
         <img className={styles.filmstripThumb} src={url} alt="" loading="lazy" />
@@ -62,8 +74,21 @@ export function Filmstrip({ loader }: Props) {
     void refresh();
   }, [refresh]);
 
+  const module = useUiStore((state) => state.module);
+  const setModule = useUiStore((state) => state.setModule);
+  const selectedIds = useLibraryStore((state) => state.selectedIds);
+  const setSelectedIds = useLibraryStore((state) => state.setSelectedIds);
   const openPhoto = (id: string) => {
     void openStoredPhoto((file) => loader.open(file), id);
+  };
+  const selectPhoto = (id: string) => {
+    setSelectedIds(new Set([id]));
+    if (module === 'develop') openPhoto(id);
+  };
+  const activatePhoto = (id: string) => {
+    setSelectedIds(new Set([id]));
+    openPhoto(id);
+    setModule('develop');
   };
 
   // Drag-from-top-edge to resize height.
@@ -92,7 +117,13 @@ export function Filmstrip({ loader }: Props) {
   const content = photos.length === 0
     ? <span className={styles.panelNote}>No photos in the library yet.</span>
     : photos.map((photo) => (
-        <FilmstripItem key={photo.id} photo={photo} onOpen={() => openPhoto(photo.id)} />
+        <FilmstripItem
+          key={photo.id}
+          photo={photo}
+          isSelected={selectedIds.has(photo.id)}
+          onSelect={() => selectPhoto(photo.id)}
+          onActivate={() => activatePhoto(photo.id)}
+        />
       ));
 
   return (
