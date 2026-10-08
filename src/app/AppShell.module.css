@@ -1821,3 +1821,45 @@
   color: var(--c-text);
   cursor: pointer;
 }
+
+.aiActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+
+.aiButton {
+  height: 26px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s, color 0.1s;
+}
+
+.aiButton:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+}
+
+.aiButton:disabled {
+  color: var(--c-text-faint);
+  cursor: default;
+}
+
+.aiPromptRow {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.aiPromptRow .nlInput {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  margin-bottom: 0;
+}

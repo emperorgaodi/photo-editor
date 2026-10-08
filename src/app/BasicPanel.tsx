@@ -12,6 +12,7 @@ import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
 import { autoGrade } from '@/ai/autoGrade';
 import { describeEdit, getApiKey, NlEditError, setApiKey } from '@/ai/nlEditAssistant';
+import { BubbleSection } from '@/ui/BubbleSection';
 import { suggestExposure } from '@/edits/autoTone';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { Renderer } from '@/engine/renderer';
@@ -30,21 +31,11 @@ export interface BasicPanelProps {
 export function BasicPanel({ renderer, include }: BasicPanelProps) {
   const params = useEditStore((state) => state.params);
   const setParam = useEditStore((state) => state.setParam);
-  const setParams = useEditStore((state) => state.setParams);
   const commit = useEditStore((state) => state.commit);
   const resetAll = useEditStore((state) => state.resetAll);
   const resetGroup = useEditStore((state) => state.resetGroup);
   const clipboard = useEditStore((state) => state.clipboard);
   const copySettings = useEditStore((state) => state.copySettings);
-
-  function autoTone(): void {
-    if (!renderer) return;
-    const sample = renderer.readHistogramSample();
-    if (!sample) return;
-    const exposure = suggestExposure(sample);
-    setParams({ exposure });
-    commit('Auto tone');
-  }
 
   return (
     <>
@@ -120,15 +111,6 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
         </section>
       ))}
       <section className={styles.panelSection}>
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={autoTone}
-          disabled={!renderer}
-          title="Set exposure to target 18% mean luminance"
-        >
-          Auto tone
-        </button>
         <button type="button" className={styles.textButton} onClick={resetAll}>
           Reset all
         </button>
@@ -192,20 +174,38 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
     if (Object.keys(diff).length > 0) { setParams(diff); commit('Auto grade'); }
   }
 
+  function autoTone(): void {
+    if (!renderer) return;
+    const sample = renderer.readHistogramSample();
+    if (!sample) return;
+    setParams({ exposure: suggestExposure(sample) });
+    commit('Auto tone');
+  }
+
   return (
-    <section className={styles.panelSection}>
-      <h2 className={styles.panelHeading} style={{ marginBottom: 'var(--s-2)' }}>AI Tools</h2>
-      <button
-        type="button"
-        className={styles.textButton}
-        onClick={() => void handleAutoGrade()}
-        disabled={!renderer}
-        title="Apply a balanced starting grade (AI if key set, histogram fallback)"
-      >
-        Auto grade
-      </button>
+    <BubbleSection id="ai" label="AI Tools" canDisable={false}>
+      <div className={styles.aiActions}>
+        <button
+          type="button"
+          className={styles.aiButton}
+          onClick={autoTone}
+          disabled={!renderer}
+          title="Set exposure to target 18% mean luminance"
+        >
+          Auto tone
+        </button>
+        <button
+          type="button"
+          className={styles.aiButton}
+          onClick={() => void handleAutoGrade()}
+          disabled={!renderer}
+          title="Apply a balanced starting grade (AI if key set, histogram fallback)"
+        >
+          Auto grade
+        </button>
+      </div>
       {hasApiKey ? (
-        <>
+        <div className={styles.aiPromptRow}>
           <input
             type="text"
             className={styles.nlInput}
@@ -218,16 +218,15 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
           />
           <button
             type="button"
-            className={styles.textButton}
+            className={styles.aiButton}
             onClick={() => void handleNlEdit()}
             disabled={nlBusy || !nlPrompt.trim()}
           >
             {nlBusy ? 'Thinking…' : 'Apply'}
           </button>
-          {nlError && <p className={styles.nlError}>{nlError}</p>}
-        </>
+        </div>
       ) : (
-        <>
+        <div className={styles.aiPromptRow}>
           <input
             ref={apiKeyInputRef}
             type="password"
@@ -235,12 +234,13 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
             placeholder="Paste Anthropic API key"
             aria-label="Anthropic API key"
           />
-          <button type="button" className={styles.textButton} onClick={handleApiKeySubmit}>
+          <button type="button" className={styles.aiButton} onClick={handleApiKeySubmit}>
             Save key
           </button>
-        </>
+        </div>
       )}
-    </section>
+      {nlError && <p className={styles.nlError}>{nlError}</p>}
+    </BubbleSection>
   );
 }
 

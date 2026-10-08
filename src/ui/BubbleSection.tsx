@@ -36,6 +36,8 @@ interface BubbleSectionProps {
   label: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  /** False for sections with no edit effect to bypass (hides the enable dot). */
+  canDisable?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ interface BubbleSectionProps {
  * When disabled, section content is dimmed and its edit effects are bypassed
  * (Viewport.tsx reads disabledSections from uiStore and filters params).
  */
-export function BubbleSection({ id, label, children, defaultOpen = true }: BubbleSectionProps) {
+export function BubbleSection({ id, label, children, defaultOpen = true, canDisable = true }: BubbleSectionProps) {
   const [open, setOpen] = useState(() => getInitial(id, defaultOpen));
   const disabledSections = useUiStore((s) => s.disabledSections);
   const toggleSection = useUiStore((s) => s.toggleSection);
@@ -59,14 +61,14 @@ export function BubbleSection({ id, label, children, defaultOpen = true }: Bubbl
   return (
     <div className={styles.panelSection}>
       <div className={styles.bubbleHeader}>
-        <button
+        {canDisable && <button
           type="button"
           className={`${styles.sectionToggleDot} ${disabled ? '' : styles.sectionToggleDotOn}`}
           title={disabled ? `Enable ${label}` : `Disable ${label}`}
           onClick={(e) => { e.stopPropagation(); toggleSection(id); }}
           aria-pressed={!disabled}
           aria-label={disabled ? `Enable ${label}` : `Disable ${label}`}
-        />
+        />}
         <button
           type="button"
           className={styles.bubbleHeadingBtn}
