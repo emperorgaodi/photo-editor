@@ -168,12 +168,14 @@ export function PresetsPanel() {
                 <span className={`${styles.folderChevron} ${collapsed.has(name) ? styles.folderChevronClosed : ''}`} aria-hidden="true" />
                 {name}
               </button>
-              {!collapsed.has(name) && (
-                <ul className={styles.folderItems}>
-                  {items.map(renderPresetItem)}
-                  {items.length === 0 && <li className={styles.emptyGroup}>No presets in this group</li>}
-                </ul>
-              )}
+              <div className={`${styles.folderCollapse} ${collapsed.has(name) ? '' : styles.folderCollapseOpen}`}>
+                <div className={styles.folderCollapseInner}>
+                  <ul className={styles.folderItems}>
+                    {items.map(renderPresetItem)}
+                    {items.length === 0 && <li className={styles.emptyGroup}>No presets in this group</li>}
+                  </ul>
+                </div>
+              </div>
             </li>
           ))}
         </ul>

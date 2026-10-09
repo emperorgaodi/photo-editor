@@ -26,7 +26,11 @@ export function L2Section({ label, children, defaultOpen = true }: L2SectionProp
         <span className={styles.l2HeaderRule} aria-hidden="true" />
         <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
       </button>
-      {open && <div className={styles.l2Body}>{children}</div>}
+      <div className={`${styles.collapseGrid} ${open ? styles.collapseGridOpen : ''}`}>
+        <div className={styles.collapseGridInner}>
+          <div className={styles.l2Body}>{children}</div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -79,11 +83,13 @@ export function BubbleSection({ id, label, children, defaultOpen = true, canDisa
           <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
         </button>
       </div>
-      {open && (
-        <div className={disabled ? styles.bubbleBodyDisabled : undefined}>
-          {children}
+      <div className={`${styles.collapseGrid} ${open ? styles.collapseGridOpen : ''}`}>
+        <div className={styles.collapseGridInner}>
+          <div className={disabled ? styles.bubbleBodyDisabled : undefined}>
+            {children}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

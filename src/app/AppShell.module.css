@@ -381,6 +381,19 @@
   pointer-events: none;
 }
 
+/* Smooth accordion collapse — grid-template-rows: 0fr ↔ 1fr */
+.collapseGrid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+.collapseGridOpen {
+  grid-template-rows: 1fr;
+}
+.collapseGridInner {
+  overflow: hidden;
+}
+
 .panelNote {
   margin: 0 0 var(--s-3);
   font-size: var(--fs-sm);

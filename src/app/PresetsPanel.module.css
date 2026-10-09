@@ -11,7 +11,7 @@
   padding: 0 0 var(--s-4);
   overflow-y: auto;
   max-height: 100%;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .userRow {
@@ -85,6 +85,18 @@
   padding: var(--s-1) var(--s-2);
   font-size: var(--fs-xs, 0.7rem);
   color: var(--c-text-faint);
+}
+
+.folderCollapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+.folderCollapseOpen {
+  grid-template-rows: 1fr;
+}
+.folderCollapseInner {
+  overflow: hidden;
 }
 
 .folderItems {
