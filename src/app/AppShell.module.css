@@ -1924,6 +1924,121 @@
   cursor: pointer;
 }
 
+/* ── Import grid dialog ── */
+.importGridDialog {
+  background: var(--c-surface-raised);
+  backdrop-filter: blur(var(--c-glass-blur));
+  -webkit-backdrop-filter: blur(var(--c-glass-blur));
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--c-glass-shadow);
+  width: 80vw;
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.importGridHeader {
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+.importSelectAll {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  cursor: pointer;
+}
+.importGridTitle {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  flex: 1;
+}
+.importGridCount {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.importGrid {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--s-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--s-2);
+  align-content: start;
+}
+.importTile {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--c-surface);
+  cursor: pointer;
+  padding: 0;
+  aspect-ratio: 1;
+  transition: border-color 0.1s;
+}
+.importTile:hover {
+  border-color: var(--c-border);
+}
+.importTileSelected {
+  border-color: var(--c-accent) !important;
+}
+.importThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.importThumbPlaceholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--c-surface-raised);
+}
+.importTileName {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 18px var(--s-1) 4px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.importTileCheck {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+}
+.importTileSelected .importTileCheck {
+  opacity: 1;
+}
+.importGridFooter {
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--c-border);
+  display: flex;
+  gap: var(--s-2);
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
 .aiActions {
   display: grid;
   grid-template-columns: 1fr 1fr;

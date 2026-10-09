@@ -175,7 +175,6 @@ function LibraryTile({
         onClick={onOpen}
         onDoubleClick={onActivate}
         aria-label={`Open ${photo.name}`}
-        title={`Open ${photo.name}`}
       >
         {url ? (
           <img

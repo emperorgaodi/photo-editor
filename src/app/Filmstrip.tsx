@@ -58,7 +58,6 @@ function FilmstripItem({
         if (dragged) onDropPhoto(dragged);
       }}
       aria-pressed={isSelected}
-      title={photo.name}
     >
       {url ? (
         <img className={styles.filmstripThumb} src={url} alt="" loading="lazy" />
@@ -109,20 +108,26 @@ export function Filmstrip({ loader }: Props) {
     if (module === 'develop') openPhoto(id);
   };
 
-  // Shift+Left/Right grows the selection one neighbour at a time from the last clicked photo.
-  // ponytail: extend-only; shrinking back past the anchor (Lightroom-style range) can come later.
+  // Left/Right arrows navigate to prev/next photo in develop mode (opens them).
+  // Shift+Left/Right extends the selection without opening.
   useEffect(() => {
     if (module !== 'develop') return;
     const onKey = (event: KeyboardEvent) => {
-      if (!event.shiftKey || isEditableTarget(event.target)) return;
+      if (isEditableTarget(event.target)) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const ids = photos.map((p) => p.id);
       const start = ids.indexOf(cursor.current ?? [...useLibraryStore.getState().selectedIds][0] ?? '');
       if (start < 0) return;
       event.preventDefault();
-      const nextId = ids[Math.min(ids.length - 1, Math.max(0, start + (event.key === 'ArrowRight' ? 1 : -1)))]!;
+      const nextIdx = Math.min(ids.length - 1, Math.max(0, start + (event.key === 'ArrowRight' ? 1 : -1)));
+      const nextId = ids[nextIdx]!;
       cursor.current = nextId;
-      setSelectedIds((prev) => new Set(prev).add(nextId));
+      if (event.shiftKey) {
+        setSelectedIds((prev) => new Set(prev).add(nextId));
+      } else {
+        setSelectedIds(new Set([nextId]));
+        openPhoto(nextId);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

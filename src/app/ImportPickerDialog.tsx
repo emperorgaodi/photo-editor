@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import styles from '@/app/AppShell.module.css';
@@ -13,9 +13,18 @@ interface Props {
 
 /** Lets the user pick which photos from a chosen folder to import. */
 export function ImportPickerDialog({ folder, files, onImport, onCancel }: Props) {
-  const images = files.filter(looksLikeImage);
+  const images = useMemo(() => files.filter(looksLikeImage), [files]);
   const [chosen, setChosen] = useState<ReadonlySet<File>>(() => new Set(images));
   const allChosen = chosen.size === images.length;
+  const someChosen = chosen.size > 0 && !allChosen;
+
+  // Object URLs for thumbnails — revoked on unmount
+  const [urls, setUrls] = useState<Map<File, string>>(() => new Map());
+  useEffect(() => {
+    const map = new Map(images.map((f) => [f, URL.createObjectURL(f)]));
+    setUrls(map);
+    return () => map.forEach((u) => URL.revokeObjectURL(u));
+  }, [images]);
 
   const toggle = (file: File) =>
     setChosen((prev) => {
@@ -26,27 +35,50 @@ export function ImportPickerDialog({ folder, files, onImport, onCancel }: Props)
 
   return createPortal(
     <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label={`Import from ${folder}`}>
-      <div className={`${styles.dialog} ${styles.importDialog}`}>
-        <p className={styles.dialogTitle}>Import from “{folder}”</p>
-        <label className={styles.importRow}>
-          <input
-            type="checkbox"
-            checked={allChosen}
-            onChange={() => setChosen(allChosen ? new Set() : new Set(images))}
-          />
-          {images.length} photo{images.length === 1 ? '' : 's'} found
-        </label>
-        <ul className={styles.importList}>
-          {images.map((file) => (
-            <li key={`${file.webkitRelativePath}${file.name}${file.lastModified}`}>
-              <label className={styles.importRow}>
-                <input type="checkbox" checked={chosen.has(file)} onChange={() => toggle(file)} />
-                {file.name}
-              </label>
-            </li>
-          ))}
-        </ul>
-        <div className={styles.dialogActions}>
+      <div className={styles.importGridDialog}>
+        {/* Header */}
+        <div className={styles.importGridHeader}>
+          <label className={styles.importSelectAll}>
+            <input
+              type="checkbox"
+              checked={allChosen}
+              ref={(el) => { if (el) el.indeterminate = someChosen; }}
+              onChange={() => setChosen(allChosen ? new Set() : new Set(images))}
+            />
+            <span className={styles.importGridTitle}>Import from "{folder}"</span>
+            <span className={styles.importGridCount}>{chosen.size} / {images.length} selected</span>
+          </label>
+        </div>
+
+        {/* Grid */}
+        <div className={styles.importGrid}>
+          {images.map((file) => {
+            const selected = chosen.has(file);
+            return (
+              <button
+                key={`${file.webkitRelativePath}${file.name}${file.lastModified}`}
+                type="button"
+                className={`${styles.importTile} ${selected ? styles.importTileSelected : ''}`}
+                onClick={() => toggle(file)}
+                aria-pressed={selected}
+                aria-label={file.name}
+              >
+                {urls.get(file) ? (
+                  <img className={styles.importThumb} src={urls.get(file)} alt="" />
+                ) : (
+                  <span className={styles.importThumbPlaceholder} />
+                )}
+                <span className={styles.importTileName}>{file.name}</span>
+                <span className={styles.importTileCheck} aria-hidden="true">
+                  {selected ? '✓' : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Footer */}
+        <div className={styles.importGridFooter}>
           <button type="button" className={styles.geoButton} onClick={onCancel}>
             Cancel
           </button>
