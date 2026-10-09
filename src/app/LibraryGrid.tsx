@@ -154,11 +154,15 @@ function LibraryTile({
   onOpen,
   onActivate,
   onLoupe,
+  onRate,
+  onFlag,
 }: {
   photo: LibraryPhoto;
   onOpen: (event: { ctrlKey: boolean; metaKey: boolean }) => void;
   onActivate: () => void;
   onLoupe: () => void;
+  onRate: (stars: number) => void;
+  onFlag: (flag: 'pick' | 'reject' | undefined) => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
@@ -192,8 +196,6 @@ function LibraryTile({
         )}
         {photo.format ? <span className={styles.formatBadge}>{photo.format}</span> : null}
         <div className={styles.tileHoverOverlay} aria-hidden="true">
-          {!!photo.rating && <span>{'★'.repeat(photo.rating)}</span>}
-          {!!photo.rating && <span className={styles.tileOverlaySep}>·</span>}
           <span className={styles.tileOverlayName}>{photo.name.replace(/\.[^.]+$/, '')}</span>
         </div>
       </button>
@@ -206,6 +208,39 @@ function LibraryTile({
       >
         ⛶
       </button>
+      {/* Interactive rating + flag controls (hover-revealed, outside the open button) */}
+      <div className={styles.tileRatingStrip}>
+        <div className={styles.tileStars}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={styles.tileStar}
+              data-on={String((photo.rating ?? 0) >= n)}
+              onClick={(e) => { e.stopPropagation(); onRate(photo.rating === n ? 0 : n); }}
+              aria-label={`Rate ${n} star${n > 1 ? 's' : ''}`}
+            >★</button>
+          ))}
+        </div>
+        <div className={styles.tileFlags}>
+          <button
+            type="button"
+            className={styles.tileFlag}
+            data-active={String(photo.flag === 'pick')}
+            data-kind="pick"
+            onClick={(e) => { e.stopPropagation(); onFlag(photo.flag === 'pick' ? undefined : 'pick'); }}
+            aria-label="Pick"
+          >P</button>
+          <button
+            type="button"
+            className={styles.tileFlag}
+            data-active={String(photo.flag === 'reject')}
+            data-kind="reject"
+            onClick={(e) => { e.stopPropagation(); onFlag(photo.flag === 'reject' ? undefined : 'reject'); }}
+            aria-label="Reject"
+          >X</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -962,6 +997,8 @@ export function LibraryGrid({ loader }: Props) {
                     onOpen={(e) => handleTileClick(photo.id, e.ctrlKey || e.metaKey)}
                     onActivate={() => openPhoto(photo.id)}
                     onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
+                    onRate={(stars) => setAttributes(photo.id, { rating: stars || undefined })}
+                    onFlag={(flag) => setAttributes(photo.id, { flag })}
                   />
                 </li>
               ))}

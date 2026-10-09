@@ -58,12 +58,16 @@ function FilmstripItem({
         if (dragged) onDropPhoto(dragged);
       }}
       aria-pressed={isSelected}
+      title={photo.name}
     >
       {url ? (
         <img className={styles.filmstripThumb} src={url} alt="" loading="lazy" />
       ) : (
         <span className={styles.filmstripThumb} aria-hidden="true" />
       )}
+      <span className={styles.filmstripHoverName} aria-hidden="true">
+        {photo.name.replace(/\.[^.]+$/, '')}
+      </span>
     </button>
   );
 }
