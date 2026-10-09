@@ -1599,6 +1599,7 @@
 
 .filmstripItem {
   flex: 0 0 auto;
+  position: relative;
   height: calc(100% - var(--s-3));
   padding: 0;
   border: 1px solid transparent;
