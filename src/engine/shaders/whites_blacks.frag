@@ -15,7 +15,8 @@ uniform float u_blacks; // -100..100
 in vec2 v_uv;
 out vec4 outColor;
 
-const float STRENGTH = 0.5;
+// ponytail: 0.12 matches LR's perceived magnitude; was 0.5 (additive linear shifts are ~4x too strong vs LR's log-space curve)
+const float STRENGTH = 0.12;
 
 vec3 remap(vec3 rgb) {
   vec3 highWeight = smoothstep(vec3(0.25), vec3(1.0), rgb);
