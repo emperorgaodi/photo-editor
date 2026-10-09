@@ -1,0 +1,281 @@
+/* ── Masks Panel ── */
+
+/* Create toolbar */
+.createBar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 0 0 var(--s-3);
+}
+
+.createBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px 5px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs, 0.68rem);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.createBtn:hover:not(:disabled) {
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+}
+
+.createBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.createIcon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+/* Mask list */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 var(--s-2);
+}
+
+.maskRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--s-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.1s;
+  width: 100%;
+  text-align: left;
+}
+
+.maskRow:hover {
+  background: var(--c-surface-raised);
+}
+
+.maskRowSelected {
+  background: color-mix(in srgb, var(--c-accent) 12%, var(--c-surface));
+  border-color: color-mix(in srgb, var(--c-accent) 35%, transparent);
+}
+
+.maskRowSelected:hover {
+  background: color-mix(in srgb, var(--c-accent) 16%, var(--c-surface));
+}
+
+.maskDot {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-border-strong);
+  background: conic-gradient(var(--c-text-faint) 50%, transparent 50%);
+}
+
+.maskName {
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invertedTag {
+  font-size: var(--fs-xs, 0.68rem);
+  color: var(--c-text-faint);
+  border: 1px solid var(--c-border);
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 1.5;
+}
+
+.iconBtn {
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: var(--c-text-faint);
+  font-size: var(--fs-sm);
+  background: none;
+  border: none;
+  cursor: pointer;
+  line-height: 1;
+  transition: color 0.1s, background 0.1s;
+}
+
+.iconBtn:hover {
+  color: var(--c-text);
+  background: var(--c-surface-raised);
+}
+
+.iconBtnDanger:hover {
+  color: var(--c-danger);
+  background: color-mix(in srgb, var(--c-danger) 10%, transparent);
+}
+
+/* Component list (nested under selected mask) */
+.componentSection {
+  margin: 2px 0 var(--s-2) var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.componentRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--s-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.1s;
+}
+
+.componentRow:hover {
+  background: var(--c-surface-raised);
+}
+
+.componentRowSelected {
+  background: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface));
+  border-color: color-mix(in srgb, var(--c-accent) 25%, transparent);
+}
+
+.componentMode {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.modeAdd {
+  background: color-mix(in srgb, var(--c-accent) 15%, transparent);
+  color: var(--c-accent);
+}
+
+.modeSubtract {
+  background: color-mix(in srgb, var(--c-danger) 15%, transparent);
+  color: var(--c-danger);
+}
+
+.componentName {
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.componentNameSelected {
+  color: var(--c-text);
+}
+
+.addComponentBar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: var(--s-1) 0 var(--s-1) var(--s-4);
+}
+
+/* Add type picker (shown inline) */
+.typePickerWrap {
+  margin: var(--s-1) 0 var(--s-2) var(--s-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface-raised);
+  padding: var(--s-2);
+}
+
+.typePickerLabel {
+  font-size: var(--fs-xs, 0.68rem);
+  color: var(--c-text-faint);
+  margin: 0 0 var(--s-1);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.typePickerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.typeOption {
+  padding: 5px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-surface);
+  font-size: var(--fs-xs, 0.68rem);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.1s, color 0.1s;
+}
+
+.typeOption:hover {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+}
+
+.addDashedBtn {
+  padding: 5px;
+  border: 1px dashed var(--c-border);
+  border-radius: 6px;
+  background: transparent;
+  font-size: var(--fs-xs, 0.68rem);
+  color: var(--c-text-faint);
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  text-align: center;
+}
+
+.addDashedBtn:hover {
+  background: var(--c-surface-raised);
+  color: var(--c-text-muted);
+  border-color: var(--c-border-strong);
+}
+
+.addBtnAdd:hover {
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 8%, transparent);
+}
+
+.addBtnSubtract:hover {
+  color: var(--c-danger);
+  border-color: var(--c-danger);
+  background: color-mix(in srgb, var(--c-danger) 8%, transparent);
+}
+
+/* Sliders area */
+.adjustments {
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--s-3);
+  margin-top: var(--s-1);
+}
+
+.noMasks {
+  padding: var(--s-4) var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-faint);
+  text-align: center;
+}

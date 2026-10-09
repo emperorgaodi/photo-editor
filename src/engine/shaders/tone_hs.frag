@@ -17,8 +17,8 @@ uniform float u_shadows;    // -100..100
 in vec2 v_uv;
 out vec4 outColor;
 
-// ponytail: 0.15 matches LR's perceived magnitude; was 0.5 (additive linear shifts are ~3x too strong vs LR's log-space curve)
-const float STRENGTH = 0.15;
+// ponytail: 0.25 calibrated to LR magnitude; 0.5 was ~3x too strong, 0.15 was too subtle
+const float STRENGTH = 0.25;
 
 void main() {
   vec4 color = texture(u_input, v_uv);
