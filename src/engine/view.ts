@@ -38,8 +38,10 @@ const DELTA_MODE_LINE = 1;
 const DELTA_MODE_PAGE = 2;
 /** Pixels per wheel "line", matching common browser behaviour. */
 const WHEEL_LINE_PX = 16;
-/** Zoom sensitivity for mouse wheels: one 100px notch zooms by about 2.4%. */
-const WHEEL_ZOOM_PER_PX = 0.0001;
+/** Zoom sensitivity for mouse wheels. */
+const WHEEL_ZOOM_PER_PX = 0.0004;
+/** Maximum pixel-mode delta accepted per wheel event — caps Windows/Tauri large deltas. */
+const WHEEL_DELTA_CLAMP = 40;
 /** Trackpad pinches arrive as ctrl+wheel with small deltas, so they need more gain. */
 const TRACKPAD_PINCH_ZOOM_PER_PX = 0.01;
 /** Zoom levels closer than this are treated as equal. */
@@ -229,5 +231,7 @@ export function wheelZoomFactor(
         ? pageHeightPx
         : 1;
   const sensitivity = isTrackpadPinch ? TRACKPAD_PINCH_ZOOM_PER_PX : WHEEL_ZOOM_PER_PX;
-  return Math.exp(-deltaY * unit * sensitivity);
+  // ponytail: clamp pixel-mode delta to prevent Windows/Tauri oversized wheel events (~300-500/notch)
+  const effectiveDelta = deltaMode === 0 ? clamp(deltaY, -WHEEL_DELTA_CLAMP, WHEEL_DELTA_CLAMP) : deltaY;
+  return Math.exp(-effectiveDelta * unit * sensitivity);
 }

@@ -1612,6 +1612,10 @@
   border-color: var(--c-border-strong);
 }
 
+.filmstripItem:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .filmstripHoverName {
   position: absolute;
   bottom: 0;
