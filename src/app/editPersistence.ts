@@ -8,6 +8,7 @@
  * - A 500 ms-debounced autosave writes the current photo's edits as they change.
  * - On startup, the most recently edited photo is re-decoded and re-shown.
  */
+import { writeCatalog, readAndMergeCatalog } from '@/library/catalogSync';
 import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { EditMigrationError, migrate, toEditState } from '@/edits/migrate';
@@ -29,6 +30,8 @@ import { useVersionStore } from '@/store/versionStore';
 
 /** Debounce window for autosave (ARCHITECTURE §8). */
 const AUTOSAVE_MS = 500;
+/** Debounce window for writing the sync catalog after a save. */
+const SYNC_WRITE_MS = 5000;
 
 /** The photo autosave currently targets, or null when none is loadable. */
 let currentPhotoId: string | null = null;
@@ -39,6 +42,7 @@ let latestOpenedId: string | null = null;
 /** Pending autosave timer handle (module-scoped so flushPendingSave can clear it). */
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 let autosavePending = false;
+let syncWriteTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Opens a photo on the GPU, then loads or resets its edits. */
 export type OpenFile = (file: File) => Promise<void>;
@@ -145,6 +149,9 @@ async function saveCurrentEdits(): Promise<void> {
     edits: toEditState(params, geometry, curve, locals, retouch, patches, redEye),
     updatedAt: Date.now(),
   });
+  // Schedule a debounced catalog write to the sync folder (if one is set).
+  clearTimeout(syncWriteTimer);
+  syncWriteTimer = setTimeout(() => void writeCatalog(), SYNC_WRITE_MS);
 }
 
 /**
@@ -190,6 +197,8 @@ export function startEditAutosave(): () => void {
  * @returns The restored file's name, or null when there is nothing to restore.
  */
 export async function restoreLastPhoto(open: OpenFile): Promise<string | null> {
+  // Pull any newer edits from the sync folder before deciding which photo to restore.
+  await readAndMergeCatalog();
   const record = await getMostRecentPhoto();
   if (!record) return null;
   const blob = await getBlob(record.id);
