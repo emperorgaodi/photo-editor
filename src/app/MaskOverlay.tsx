@@ -8,7 +8,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import styles from '@/app/MaskOverlay.module.css';
-import type { Point } from '@/edits/mask';
+import { maskOf, type Mask, type Point } from '@/edits/mask';
 import { useEditStore } from '@/store/editStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
 import { useViewStore } from '@/store/viewStore';
@@ -30,6 +30,7 @@ export function MaskOverlay() {
   const view = useViewStore((state) => state.view);
   const viewport = useViewStore((state) => state.viewport);
   const selectedId = useMaskUiStore((state) => state.selectedId);
+  const componentId = useMaskUiStore((state) => state.componentId);
   const local = useEditStore((state) => state.locals.find((l) => l.id === selectedId) ?? null);
   const setLocalMask = useEditStore((state) => state.setLocalMask);
   const commit = useEditStore((state) => state.commit);
@@ -73,16 +74,15 @@ export function MaskOverlay() {
     if (!drag.current || !local) return;
     const rect = rootRef.current!.getBoundingClientRect();
     const p = toImage(event.clientX - rect.left, event.clientY - rect.top);
-    const mask = local.mask;
+    const mask = maskOf(local, componentId);
+    const set = (next: Mask) => setLocalMask(local.id, next, componentId);
     if (mask.kind === 'linear') {
-      if (drag.current === 'p0') setLocalMask(local.id, { ...mask, p0: p });
-      else if (drag.current === 'p1') setLocalMask(local.id, { ...mask, p1: p });
+      if (drag.current === 'p0') set({ ...mask, p0: p });
+      else if (drag.current === 'p1') set({ ...mask, p1: p });
     } else if (mask.kind === 'radial') {
-      if (drag.current === 'center') setLocalMask(local.id, { ...mask, center: p });
-      else if (drag.current === 'radiusX')
-        setLocalMask(local.id, { ...mask, radiusX: Math.max(0.02, Math.abs(p.x - mask.center.x)) });
-      else if (drag.current === 'radiusY')
-        setLocalMask(local.id, { ...mask, radiusY: Math.max(0.02, Math.abs(p.y - mask.center.y)) });
+      if (drag.current === 'center') set({ ...mask, center: p });
+      else if (drag.current === 'radiusX') set({ ...mask, radiusX: Math.max(0.02, Math.abs(p.x - mask.center.x)) });
+      else if (drag.current === 'radiusY') set({ ...mask, radiusY: Math.max(0.02, Math.abs(p.y - mask.center.y)) });
     }
   }
 
@@ -93,7 +93,7 @@ export function MaskOverlay() {
     commit('Mask position');
   }
 
-  const mask = local.mask;
+  const mask = maskOf(local, componentId);
 
   return (
     <div

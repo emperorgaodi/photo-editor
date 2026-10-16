@@ -23,6 +23,7 @@ import maskLinearFrag from '@/engine/shaders/mask_linear.frag?raw';
 import maskLuminanceFrag from '@/engine/shaders/mask_luminance.frag?raw';
 import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
 import minChannelFrag from '@/engine/shaders/min_channel.frag?raw';
+import maskCombineFrag from '@/engine/shaders/mask_combine.frag?raw';
 import mixMaskFrag from '@/engine/shaders/mix_mask.frag?raw';
 import redEyeFrag from '@/engine/shaders/red_eye.frag?raw';
 import retouchFrag from '@/engine/shaders/retouch.frag?raw';
@@ -68,6 +69,7 @@ export const SHADERS = {
   maskLinearFrag,
   maskRadialFrag,
   maskLuminanceFrag,
+  maskCombineFrag,
   mixMaskFrag,
   wbExposureContrastFrag,
   whiteBalanceFrag,

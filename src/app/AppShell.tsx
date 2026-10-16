@@ -195,14 +195,17 @@ export function AppShell() {
     });
   }, [photoLoader]);
 
-  // Prefetch the next photo's blob after the current one opens (background, best-effort).
+  // Prefetch prev+next photo blobs after the current one opens (background, best-effort).
   const currentPhotoName = usePhotoStore((state) => state.fileName);
   useEffect(() => {
     if (!currentPhotoName) return;
     const { photos } = useLibraryStore.getState();
     const idx = photos.findIndex((p) => p.name === currentPhotoName);
-    const nextPhoto = idx >= 0 ? photos[idx + 1] : undefined;
-    if (nextPhoto) void getBlob(nextPhoto.id); // warm the browser's IndexedDB read cache
+    if (idx < 0) return;
+    const prev = photos[idx - 1];
+    const next = photos[idx + 1];
+    if (next) void getBlob(next.id);
+    if (prev) void getBlob(prev.id);
   }, [currentPhotoName]);
 
   // Re-decode when the demosaic quality changes (only meaningful for RAW files; no-op otherwise).
@@ -466,7 +469,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={styles.shell} data-theme={theme} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
+    <div className={styles.shell} data-theme={theme} data-module={module} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
         <div className={styles.topbarLeft}><MenuBar /></div>

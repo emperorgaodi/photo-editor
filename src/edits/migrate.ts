@@ -15,7 +15,7 @@ import {
   type CurveChannel,
   type CurvePoint,
 } from '@/edits/curve';
-import type { LocalAdjustment, Mask } from '@/edits/mask';
+import type { LocalAdjustment, Mask, MaskComponent } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
 import type { RedEyeSpot } from '@/edits/redEye';
 import type { RasterPatch } from '@/edits/patch';
@@ -220,11 +220,24 @@ function validateLocals(raw: unknown): LocalAdjustment[] {
       if (typeof value === 'number' && Number.isFinite(value))
         params[key] = clampToRange(key, value);
     }
+    const components: MaskComponent[] = [];
+    for (const c of Array.isArray(entry.components) ? entry.components : []) {
+      if (!isRecord(c)) continue;
+      const componentMask = validateMask(c.mask);
+      if (!componentMask) continue;
+      components.push({
+        id: typeof c.id === 'string' ? c.id : `comp-${components.length}`,
+        mask: componentMask,
+        mode: c.mode === 'subtract' ? 'subtract' : 'add',
+      });
+    }
     locals.push({
       id: typeof entry.id === 'string' ? entry.id : `local-${locals.length}`,
       mask,
       params,
       invert: entry.invert === true,
+      ...(typeof entry.name === 'string' && entry.name.trim() ? { name: entry.name.trim() } : {}),
+      ...(components.length > 0 ? { components } : {}),
     });
   }
   return locals;

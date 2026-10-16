@@ -59,6 +59,31 @@ describe('toEditState', () => {
     expect(restored.curve).toEqual(curve);
   });
 
+  it('keeps a local mask name and its add/subtract components', () => {
+    const stored = {
+      version: CURRENT_VERSION,
+      global: createDefaultEdits(false),
+      locals: [
+        {
+          id: 'l1',
+          name: 'Face',
+          mask: { kind: 'radial', center: { x: 0.5, y: 0.5 }, radiusX: 0.2, radiusY: 0.2, rotation: 0, feather: 0.5 },
+          params: {},
+          invert: false,
+          components: [
+            { id: 'c1', mode: 'subtract', mask: { kind: 'linear', p0: { x: 0, y: 0 }, p1: { x: 0, y: 1 } } },
+            { id: 'c2', mode: 'bogus', mask: { kind: 'nope' } },
+          ],
+        },
+      ],
+    };
+    const [local] = migrate(stored).locals;
+    expect(local?.name).toBe('Face');
+    expect(local?.components).toEqual([
+      { id: 'c1', mode: 'subtract', mask: { kind: 'linear', p0: { x: 0, y: 0 }, p1: { x: 0, y: 1 } } },
+    ]);
+  });
+
   it('defaults locals to [] for a state that predates them', () => {
     const stored = { version: CURRENT_VERSION, global: createDefaultEdits(false) };
     expect(migrate(stored).locals).toEqual([]);

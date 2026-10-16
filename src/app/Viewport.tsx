@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
+import { maskOf } from '@/edits/mask';
 import { defaultSourceFor } from '@/edits/retouch';
 import { EDIT_GROUPS, createDefaultEdits } from '@/edits/ranges';
 import type { EditParams } from '@/edits/types';
@@ -282,10 +283,11 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
       const rgb = renderer.readSourcePixel(uv.x, uv.y);
-      const id = useMaskUiStore.getState().selectedId;
+      const { selectedId: id, componentId } = useMaskUiStore.getState();
       const local = useEditStore.getState().locals.find((l) => l.id === id);
-      if (rgb && local && local.mask.kind === 'colorRange') {
-        useEditStore.getState().setLocalMask(local.id, { ...local.mask, color: rgb });
+      const mask = local && maskOf(local, componentId);
+      if (rgb && local && mask?.kind === 'colorRange') {
+        useEditStore.getState().setLocalMask(local.id, { ...mask, color: rgb }, componentId);
         useEditStore.getState().commit('Mask colour');
       }
       useToolStore.getState().stopMaskColorPick();
@@ -312,16 +314,14 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       };
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
-      const id = useMaskUiStore.getState().selectedId;
+      const { selectedId: id, componentId } = useMaskUiStore.getState();
       const local = useEditStore.getState().locals.find((l) => l.id === id);
-      if (!local || local.mask.kind !== 'brush') return;
+      const mask = local && maskOf(local, componentId);
+      if (!local || mask?.kind !== 'brush') return;
       const pressure = event.pressure > 0 && event.pressure < 1 ? event.pressure : 1;
       const radius = useToolStore.getState().brushRadius * (0.5 + 0.5 * pressure);
       const dab = { x: uv.x, y: uv.y, radius, erase: event.altKey };
-      useEditStore.getState().setLocalMask(local.id, {
-        ...local.mask,
-        dabs: [...local.mask.dabs, dab],
-      });
+      useEditStore.getState().setLocalMask(local.id, { ...mask, dabs: [...mask.dabs, dab] }, componentId);
     };
 
     let painting = false;

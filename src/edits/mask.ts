@@ -123,6 +123,27 @@ export interface LocalAdjustment {
   params: Partial<EditParams>;
   /** When true, the edit applies to `1 - coverage` (outside the mask). */
   invert: boolean;
+  /** User-facing name; absent = derived from the first component's kind. */
+  name?: string;
+  /** Extra components folded into `mask` in order (add = union, subtract = cut out). */
+  components?: MaskComponent[];
+}
+
+/** One extra mask combined into a local adjustment's composite coverage. */
+export interface MaskComponent {
+  id: string;
+  mask: Mask;
+  mode: 'add' | 'subtract';
+}
+
+/** The mask being edited: a component's, or the local's own when `componentId` is null. */
+export function maskOf(local: LocalAdjustment, componentId: string | null): Mask {
+  return (componentId && local.components?.find((c) => c.id === componentId)?.mask) || local.mask;
+}
+
+/** A fresh component of `kind` combined with `mode`. */
+export function makeMaskComponent(kind: Mask['kind'], mode: MaskComponent['mode']): MaskComponent {
+  return { id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, mask: defaultMask(kind), mode };
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));

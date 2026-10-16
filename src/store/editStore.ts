@@ -25,7 +25,7 @@ import {
   type EditSnapshot,
   type History,
 } from '@/edits/history';
-import { makeLocal, type LocalAdjustment, type Mask } from '@/edits/mask';
+import { makeLocal, type LocalAdjustment, type Mask, type MaskComponent } from '@/edits/mask';
 import {
   makeRetouchSpot,
   type RetouchDisc,
@@ -95,11 +95,18 @@ interface EditState {
   /** Replaces one channel's tone-curve points. Live; commit on the interaction boundary. */
   setCurve: (channel: CurveChannel, points: CurvePoint[]) => void;
   /** Adds a new local adjustment with a default mask, as one undo step. */
-  addLocal: (kind: Mask['kind']) => void;
+  /** Adds a local with a default mask of `kind` (or the given precomputed `mask`), as one undo step. */
+  addLocal: (kind: Mask['kind'], mask?: Mask) => void;
+  /** Adds an add/subtract component to a local's composite mask, as one undo step. */
+  addLocalComponent: (id: string, component: MaskComponent) => void;
+  /** Removes a component from a local's composite mask, as one undo step. */
+  removeLocalComponent: (id: string, componentId: string) => void;
+  /** Renames a local (blank clears the custom name), as one undo step. */
+  renameLocal: (id: string, name: string) => void;
   /** Removes a local adjustment by id, as one undo step. */
   removeLocal: (id: string) => void;
   /** Replaces a local's mask geometry. Live; commit on the interaction boundary. */
-  setLocalMask: (id: string, mask: Mask) => void;
+  setLocalMask: (id: string, mask: Mask, componentId?: string | null) => void;
   /** Sets one clamped param on a local. Live; commit on the interaction boundary. */
   setLocalParam: (id: string, key: EditKey, value: number) => void;
   /** Flips a local's inside/outside coverage, as one undo step. */
@@ -195,9 +202,10 @@ export const useEditStore = create<EditState>()((set) => ({
     set((state) => ({ geometry: { ...state.geometry, flipV: !state.geometry.flipV } })),
   setCrop: (crop) => set((state) => ({ geometry: { ...state.geometry, crop } })),
   setCurve: (channel, points) => set((state) => ({ curve: { ...state.curve, [channel]: points } })),
-  addLocal: (kind) =>
+  addLocal: (kind, mask) =>
     set((state) => {
-      const locals = [...state.locals, makeLocal(kind)];
+      const created = makeLocal(kind);
+      const locals = [...state.locals, mask ? { ...created, mask } : created];
       return {
         locals,
         history: pushHistory(
@@ -223,8 +231,48 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
-  setLocalMask: (id, mask) =>
-    set((state) => ({ locals: mapLocal(state.locals, id, (local) => ({ ...local, mask })) })),
+  setLocalMask: (id, mask, componentId) =>
+    set((state) => ({
+      locals: mapLocal(state.locals, id, (local) =>
+        componentId
+          ? { ...local, components: local.components?.map((c) => (c.id === componentId ? { ...c, mask } : c)) }
+          : { ...local, mask },
+      ),
+    })),
+  addLocalComponent: (id, component) =>
+    set((state) => {
+      const locals = mapLocal(state.locals, id, (local) => ({
+        ...local,
+        components: [...(local.components ?? []), component],
+      }));
+      return {
+        locals,
+        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Add to mask', null, Date.now()),
+      };
+    }),
+  removeLocalComponent: (id, componentId) =>
+    set((state) => {
+      const locals = mapLocal(state.locals, id, (local) => ({
+        ...local,
+        components: local.components?.filter((c) => c.id !== componentId),
+      }));
+      return {
+        locals,
+        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Remove from mask', null, Date.now()),
+      };
+    }),
+  renameLocal: (id, name) =>
+    set((state) => {
+      const trimmed = name.trim();
+      const locals = mapLocal(state.locals, id, (local) => {
+        const { name: _old, ...rest } = local;
+        return trimmed ? { ...rest, name: trimmed } : rest;
+      });
+      return {
+        locals,
+        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Rename mask', null, Date.now()),
+      };
+    }),
   setLocalParam: (id, key, value) =>
     set((state) => ({
       locals: mapLocal(state.locals, id, (local) => ({

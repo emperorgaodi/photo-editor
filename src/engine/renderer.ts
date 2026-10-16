@@ -683,6 +683,9 @@ function composeEdited(
 
   const adjusted = createRenderTarget(gl, output.width, output.height, format);
   const maskRT = createRenderTarget(gl, output.width, output.height, format);
+  const needsComposite = locals.some((local) => (local.components?.length ?? 0) > 0);
+  const componentRT = needsComposite ? createRenderTarget(gl, output.width, output.height, format) : null;
+  const compositeRT = needsComposite ? createRenderTarget(gl, output.width, output.height, format) : null;
   let current = base;
   let scratch = createRenderTarget(gl, output.width, output.height, format);
   try {
@@ -708,9 +711,21 @@ function composeEdited(
         ),
       });
       renderMaskInto(resources, local.mask, source.texture, maskRT);
+      // Ping-pong between maskRT and compositeRT, folding in each component.
+      let coverage = maskRT;
+      let target = compositeRT;
+      if (componentRT && target) {
+        for (const component of local.components ?? []) {
+          renderMaskInto(resources, component.mask, source.texture, componentRT);
+          resources.passes.maskCombine.run(coverage.texture, target, { u_subtract: component.mode === 'subtract' }, [
+            { name: 'u_mask', texture: componentRT.texture, unit: 1 },
+          ]);
+          [coverage, target] = [target, coverage];
+        }
+      }
       resources.passes.mixMask.run(adjusted.texture, scratch, { u_invert: local.invert }, [
         { name: 'u_base', texture: current.texture, unit: 1 },
-        { name: 'u_mask', texture: maskRT.texture, unit: 2 },
+        { name: 'u_mask', texture: coverage.texture, unit: 2 },
       ]);
       const tmp = current;
       current = scratch;
@@ -720,6 +735,8 @@ function composeEdited(
   } finally {
     deleteRenderTarget(gl, adjusted);
     deleteRenderTarget(gl, maskRT);
+    if (componentRT) deleteRenderTarget(gl, componentRT);
+    if (compositeRT) deleteRenderTarget(gl, compositeRT);
     deleteRenderTarget(gl, scratch); // the stale result buffer; `current` is returned
   }
 }
