@@ -1,9 +1,7 @@
-import { next } from '@vercel/edge';
-
 export default function middleware(request: Request) {
   const cookie = request.headers.get('cookie') ?? '';
   const authed = cookie.split(';').some((c) => c.trim() === 'pe_auth=1');
-  if (authed) return next();
+  if (authed) return;
 
   const url = new URL(request.url);
 
