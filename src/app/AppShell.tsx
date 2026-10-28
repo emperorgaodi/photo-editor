@@ -94,7 +94,7 @@ function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousP
         disabled={!hasImage}
         onClick={() => setOpen((v) => !v)}
       >
-        Export ⌄
+        Export ▾
       </button>
       {open && (
         <div className={styles.exportDropdownMenu}>
@@ -501,21 +501,8 @@ export function AppShell() {
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
         >
-          {theme === 'dark' ? '☀' : '◑'}
+          {theme === 'dark' ? '☀' : '🌙'}
         </button>
-        {module === 'develop' && (
-          <button
-            type="button"
-            className={styles.textButton}
-            aria-pressed={softProofing}
-            onClick={toggleSoftProofing}
-            disabled={!hasImage}
-            title="Toggle soft proofing gamut warning (S)"
-            style={softProofing ? { color: 'var(--c-accent)' } : undefined}
-          >
-            Soft Proof
-          </button>
-        )}
         {module === 'develop' && (
           <ExportDropdown
             hasImage={hasImage}
@@ -599,6 +586,15 @@ export function AppShell() {
                   onClick={() => { if (hasImage) { const t = useToolStore.getState(); if (t.isBrushingMask) t.stopBrushMask(); else t.startBrushMask(); } }}
                 >
                   ◎ Mask
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.quickToolBtn} ${softProofing ? styles.quickToolBtnActive : ''}`}
+                  title="Soft proofing gamut warning (S)"
+                  disabled={!hasImage}
+                  onClick={toggleSoftProofing}
+                >
+                  ◈ Proof
                 </button>
               </div>
               {isCropping && hasImage && <CropPanel />}

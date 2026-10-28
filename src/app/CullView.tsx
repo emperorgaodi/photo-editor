@@ -294,7 +294,7 @@ export function CullView() {
       <div className={styles.cull} style={{ position: 'relative' }}>
         <div className={styles.modePicker}>
           <div className={styles.modePickerTitle}>How do you want to cull?</div>
-          <div className={styles.modePickerSub}>Choose your workflow before you start</div>
+          <div className={styles.modePickerSub}>Pick a source folder from your device — photos are read locally, nothing is uploaded.</div>
           <div className={styles.modePickerRow}>
             <button type="button" className={styles.modeCard} onClick={() => setMode('mark')}>
               <span className={styles.modeCardIcon}>★</span>
