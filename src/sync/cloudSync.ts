@@ -52,7 +52,7 @@ export async function currentUser(): Promise<User | null> {
   return data.user;
 }
 
-/** Signs in with email + password (single-user; sign-up done in the Supabase UI). */
+/** Signs in with email + password. */
 export async function signIn(email: string, password: string): Promise<void> {
   const supabase = getClient();
   if (!supabase) throw new Error('Sync is not configured.');
@@ -60,9 +60,38 @@ export async function signIn(email: string, password: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Creates a new account. Supabase sends a verification email before the session is active. */
+export async function signUp(email: string, password: string): Promise<void> {
+  const supabase = getClient();
+  if (!supabase) throw new Error('Sync is not configured.');
+  const { error } = await supabase.auth.signUp({ email, password });
+  if (error) throw error;
+}
+
+/** Sends a password-reset email. The link opens the app with a recovery token. */
+export async function resetPassword(email: string): Promise<void> {
+  const supabase = getClient();
+  if (!supabase) throw new Error('Sync is not configured.');
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) throw error;
+}
+
 /** Signs out of the cloud (local library is untouched). */
 export async function signOut(): Promise<void> {
   await getClient()?.auth.signOut();
+}
+
+/**
+ * Subscribes to auth state changes. Returns an unsubscribe function.
+ * Use this in the UI instead of polling currentUser().
+ */
+export function subscribeToAuthState(callback: (user: User | null) => void): () => void {
+  const supabase = getClient();
+  if (!supabase) return () => {};
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session?.user ?? null);
+  });
+  return () => subscription.unsubscribe();
 }
 
 /** The row shape stored in the `photos` table (edits/versions/faces as JSON). */

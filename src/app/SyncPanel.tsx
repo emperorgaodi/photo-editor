@@ -24,7 +24,15 @@ import {
   getSyncFolder,
   setSyncFolder,
 } from '@/library/db';
-import { currentUser, isSyncConfigured, signIn, signOut, syncNow } from '@/sync/cloudSync';
+import {
+  isSyncConfigured,
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  subscribeToAuthState,
+  syncNow,
+} from '@/sync/cloudSync';
 import { useJobStore } from '@/store/jobStore';
 import { useLibraryStore } from '@/store/libraryStore';
 
@@ -145,28 +153,52 @@ function FolderSyncSection() {
 
 // ── Supabase sync (optional) ─────────────────────────────────────────────────
 
+type AuthMode = 'signin' | 'signup' | 'reset';
+
 function SupabaseSyncSection() {
   const refresh = useLibraryStore((state) => state.refresh);
+  const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [user, setUser] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState('');
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void currentUser().then((u) => setUser(u?.email ?? null));
-  }, []);
+  // Auth state listener — no polling.
+  useEffect(() => subscribeToAuthState((u) => setUserEmail(u?.email ?? null)), []);
 
-  const handleSignIn = async () => {
-    setBusy(true);
+  const clearForm = () => { setEmail(''); setPassword(''); setConfirm(''); setMessage(null); };
+
+  const handleSubmit = async () => {
     setMessage(null);
+    if (mode === 'signup' && password !== confirm) {
+      setMessage({ text: 'Passwords do not match.', ok: false });
+      return;
+    }
+    if (mode === 'signup' && password.length < 8) {
+      setMessage({ text: 'Password must be at least 8 characters.', ok: false });
+      return;
+    }
+    setBusy(true);
     try {
-      await signIn(email, password);
-      const u = await currentUser();
-      setUser(u?.email ?? null);
-      setPassword('');
+      if (mode === 'signin') {
+        await signIn(email, password);
+        setPassword('');
+        // Auto-sync after sign-in.
+        void handleSync();
+      } else if (mode === 'signup') {
+        await signUp(email, password);
+        clearForm();
+        setMessage({ text: 'Account created — check your email to verify, then sign in.', ok: true });
+        setMode('signin');
+      } else {
+        await resetPassword(email);
+        setMessage({ text: 'Password reset email sent — check your inbox.', ok: true });
+        setMode('signin');
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Sign-in failed.');
+      setMessage({ text: error instanceof Error ? error.message : 'Something went wrong.', ok: false });
     } finally {
       setBusy(false);
     }
@@ -183,39 +215,95 @@ function SupabaseSyncSection() {
       );
       await refresh();
       jobs.finish(jobId, 'done');
-      setMessage(`Synced — ${pushed} up, ${pulled} down.`);
+      setMessage({ text: `Synced — ${pushed} up, ${pulled} down.`, ok: true });
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Sync failed.';
       jobs.finish(jobId, 'error', msg);
-      setMessage(msg);
+      setMessage({ text: msg, ok: false });
     } finally {
       setBusy(false);
     }
   };
 
+  if (userEmail) {
+    return (
+      <div>
+        <p className={styles.panelNote} style={{ fontWeight: 600 }}>Cloud sync</p>
+        <p className={styles.panelNote}>{userEmail}</p>
+        <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSync()}>
+          {busy ? 'Syncing…' : 'Sync now'}
+        </button>
+        <button type="button" className={styles.geoButton} onClick={() => { void signOut(); clearForm(); }}>
+          Sign out
+        </button>
+        {message && (
+          <p className={styles.panelNote} style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}>
+            {message.text}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
-      <p className={styles.panelNote} style={{ fontWeight: 600 }}>Supabase sync</p>
-      {user ? (
-        <>
-          <p className={styles.panelNote}>Signed in as {user}</p>
-          <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSync()}>
-            {busy ? 'Syncing…' : 'Sync now'}
-          </button>
-          <button type="button" className={styles.geoButton} onClick={() => void signOut().then(() => setUser(null))}>
-            Sign out
-          </button>
-        </>
-      ) : (
-        <>
-          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={styles.barSelect} />
-          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className={styles.barSelect} />
-          <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSignIn()}>
+      <p className={styles.panelNote} style={{ fontWeight: 600 }}>
+        {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Reset password'}
+      </p>
+      <input
+        type="email"
+        placeholder="Email"
+        value={email}
+        autoComplete="email"
+        onChange={(e) => setEmail(e.target.value)}
+        className={styles.barSelect}
+      />
+      {mode !== 'reset' && (
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+          minLength={mode === 'signup' ? 8 : undefined}
+          onChange={(e) => setPassword(e.target.value)}
+          className={styles.barSelect}
+        />
+      )}
+      {mode === 'signup' && (
+        <input
+          type="password"
+          placeholder="Confirm password"
+          value={confirm}
+          autoComplete="new-password"
+          onChange={(e) => setConfirm(e.target.value)}
+          className={styles.barSelect}
+        />
+      )}
+      <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSubmit()}>
+        {busy ? '…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset email'}
+      </button>
+      {message && (
+        <p className={styles.panelNote} style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}>
+          {message.text}
+        </p>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+        {mode !== 'signin' && (
+          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('signin'); }}>
             Sign in
           </button>
-        </>
-      )}
-      {message && <p className={styles.panelNote}>{message}</p>}
+        )}
+        {mode !== 'signup' && (
+          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('signup'); }}>
+            Create account
+          </button>
+        )}
+        {mode !== 'reset' && (
+          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('reset'); }}>
+            Forgot password?
+          </button>
+        )}
+      </div>
     </div>
   );
 }
