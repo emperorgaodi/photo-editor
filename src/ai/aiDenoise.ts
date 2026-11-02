@@ -11,7 +11,7 @@
  * STATUS: Model not bundled yet. aiDenoise() throws ModelNotAvailableError
  * until public/models/denoise.onnx is added to the repo.
  */
-import * as ort from 'onnxruntime-web';
+import type * as ort from 'onnxruntime-web';
 import { float32Tensor, runInference } from '@/ai/inferenceWorker';
 import { ModelNotAvailableError } from '@/ai/aiMask';
 

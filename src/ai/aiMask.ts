@@ -11,7 +11,7 @@
  * STATUS: Model not bundled yet. aiMask() throws ModelNotAvailableError until
  * public/models/mask_subject.onnx is added to the repo.
  */
-import * as ort from 'onnxruntime-web';
+import type * as ort from 'onnxruntime-web';
 import { float32Tensor, runInference } from '@/ai/inferenceWorker';
 
 const MODEL_PATH = '/models/mask_subject.onnx';

@@ -40,12 +40,36 @@ const MIME_TYPES: Record<ExportFormat, string> = {
   avif: 'image/avif',
 };
 
-const EXTENSIONS: Record<ExportFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', tiff: 'tif', avif: 'avif' };
+const EXTENSIONS: Record<ExportFormat, string> = {
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  tiff: 'tif',
+  avif: 'avif',
+};
+
+/**
+ * Strips path separators and `.`/`..` segments so a crafted or renamed source
+ * filename can't escape the export directory when used as a zip entry name
+ * (zip-slip).
+ */
+function sanitizeForFileName(name: string): string {
+  return name
+    .replace(/[/\\]+/g, '_')
+    .split('_')
+    .filter((segment) => segment !== '' && segment !== '.' && segment !== '..')
+    .join('_');
+}
 
 /** `holiday.CR3` → `holiday.jpg`; names without an extension just gain one. */
-export function exportFileName(sourceName: string, format: ExportFormat, template?: string): string {
-  const dot = sourceName.lastIndexOf('.');
-  const base = dot > 0 ? sourceName.slice(0, dot) : sourceName;
+export function exportFileName(
+  sourceName: string,
+  format: ExportFormat,
+  template?: string,
+): string {
+  const safeName = sanitizeForFileName(sourceName);
+  const dot = safeName.lastIndexOf('.');
+  const base = dot > 0 ? safeName.slice(0, dot) : safeName;
   const ext = EXTENSIONS[format];
   if (template) {
     const now = new Date();
@@ -81,7 +105,10 @@ export function sharpenImageData(image: ImageData, amount: number): ImageData {
         const s = y < height - 1 ? data[((y + 1) * width + x) * 4 + c]! : centre;
         const w = x > 0 ? data[(y * width + x - 1) * 4 + c]! : centre;
         const e = x < width - 1 ? data[(y * width + x + 1) * 4 + c]! : centre;
-        out[i + c] = Math.min(255, Math.max(0, Math.round(centre * (1 + 4 * k) - k * (n + s + w + e))));
+        out[i + c] = Math.min(
+          255,
+          Math.max(0, Math.round(centre * (1 + 4 * k) - k * (n + s + w + e))),
+        );
       }
       out[i + 3] = data[i + 3]!;
     }
@@ -96,7 +123,9 @@ export function sharpenImageData(image: ImageData, amount: number): ImageData {
  *   falls back to PNG for a format it doesn't support — the file would be mislabelled.
  */
 export async function encodeImage(image: ImageData, options: ExportOptions): Promise<Blob> {
-  const sharpened = options.outputSharpening ? sharpenImageData(image, options.outputSharpening) : image;
+  const sharpened = options.outputSharpening
+    ? sharpenImageData(image, options.outputSharpening)
+    : image;
 
   // TIFF is encoded directly without a canvas — 16-bit lossless.
   if (options.format === 'tiff') {
@@ -111,9 +140,12 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
   const context = canvas.getContext('2d', { colorSpace } as CanvasRenderingContext2DSettings);
   if (!context) throw new Error('This browser cannot encode images.');
   // Re-create ImageData in the target color space so the browser embeds the correct ICC profile.
-  const sourceData = colorSpace === 'display-p3'
-    ? new ImageData(sharpened.data, sharpened.width, sharpened.height, { colorSpace: 'display-p3' })
-    : sharpened;
+  const sourceData =
+    colorSpace === 'display-p3'
+      ? new ImageData(sharpened.data, sharpened.width, sharpened.height, {
+          colorSpace: 'display-p3',
+        })
+      : sharpened;
   context.putImageData(sourceData, 0, 0);
 
   if (options.watermark?.text) {
@@ -128,13 +160,17 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
     const pad = fontSize * 0.8;
     const measured = context.measureText(text).width;
     const x =
-      position === 'bottomLeft' || position === 'topLeft' ? pad :
-      position === 'center' ? (sharpened.width - measured) / 2 :
-      sharpened.width - measured - pad;
+      position === 'bottomLeft' || position === 'topLeft'
+        ? pad
+        : position === 'center'
+          ? (sharpened.width - measured) / 2
+          : sharpened.width - measured - pad;
     const y =
-      position === 'topLeft' || position === 'topRight' ? fontSize + pad :
-      position === 'center' ? sharpened.height / 2 :
-      sharpened.height - pad;
+      position === 'topLeft' || position === 'topRight'
+        ? fontSize + pad
+        : position === 'center'
+          ? sharpened.height / 2
+          : sharpened.height - pad;
     context.strokeText(text, x, y);
     context.fillText(text, x, y);
     context.restore();

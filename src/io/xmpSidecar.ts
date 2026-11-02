@@ -20,7 +20,7 @@ export function serializeXmp(meta: XmpMetadata, sourceFileName: string): string 
   const rating = meta.rating ?? 0;
   const flagLine = meta.flag ? `    <xmp:Description>Flag:${meta.flag}</xmp:Description>\n` : '';
   const labelLine = meta.label ? `    <xmp:Label>${escXml(meta.label)}</xmp:Label>\n` : '';
-  return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+  return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
   <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
     <rdf:Description rdf:about="${escXml(sourceFileName)}"

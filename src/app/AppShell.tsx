@@ -370,13 +370,6 @@ export function AppShell() {
           if (tool.isRetouching) tool.stopRetouch();
           else tool.startRetouch();
         }
-      } else if (key === 'r' && module === 'develop') {
-        // Toggle red-eye correction mode.
-        if (useViewStore.getState().image !== null) {
-          const tool = useToolStore.getState();
-          if (tool.isRedEyeing) tool.stopRedEye();
-          else tool.startRedEye();
-        }
       }
     };
     function handleKeyUp(event: KeyboardEvent) {
