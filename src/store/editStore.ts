@@ -265,7 +265,8 @@ export const useEditStore = create<EditState>()((set) => ({
     set((state) => {
       const trimmed = name.trim();
       const locals = mapLocal(state.locals, id, (local) => {
-        const { name: _, ...rest } = local;
+        const rest = { ...local };
+        delete rest.name;
         return trimmed ? { ...rest, name: trimmed } : rest;
       });
       return {
