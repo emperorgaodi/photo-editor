@@ -47,7 +47,9 @@
   line-height: 1;
 }
 
-.closeBtn:hover { color: var(--c-text); }
+.closeBtn:hover {
+  color: var(--c-text);
+}
 
 .grid {
   display: grid;
@@ -83,7 +85,9 @@
   font-size: var(--fs-sm);
 }
 
-.rowLabel { color: var(--c-text); }
+.rowLabel {
+  color: var(--c-text);
+}
 
 .keys {
   font-family: inherit;

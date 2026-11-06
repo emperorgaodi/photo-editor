@@ -186,8 +186,13 @@ function adjustmentSteps(
   const steps: PassStep[] = [];
   // Perspective transform (#81): UV-remap before lens correction and tonal.
   if (
-    edits.perspV !== 0 || edits.perspH !== 0 || edits.perspRotate !== 0 ||
-    edits.perspAspect !== 0 || edits.perspScale !== 0 || edits.perspX !== 0 || edits.perspY !== 0
+    edits.perspV !== 0 ||
+    edits.perspH !== 0 ||
+    edits.perspRotate !== 0 ||
+    edits.perspAspect !== 0 ||
+    edits.perspScale !== 0 ||
+    edits.perspX !== 0 ||
+    edits.perspY !== 0
   ) {
     steps.push({
       pass: passes.perspective,
@@ -203,7 +208,12 @@ function adjustmentSteps(
     });
   }
   // Lens corrections: UV-remap before any tonal adjustments.
-  if (edits.lensDistortion !== 0 || edits.lensVignetteAmount !== 0 || edits.caRed !== 0 || edits.caBlue !== 0) {
+  if (
+    edits.lensDistortion !== 0 ||
+    edits.lensVignetteAmount !== 0 ||
+    edits.caRed !== 0 ||
+    edits.caBlue !== 0
+  ) {
     steps.push({
       pass: passes.lensCorrection,
       uniforms: {
@@ -241,7 +251,11 @@ function adjustmentSteps(
   if (edits.vibrance !== 0 || edits.saturation !== 0 || edits.bwAmount !== 0) {
     steps.push({
       pass: passes.vibranceSaturation,
-      uniforms: { u_vibrance: edits.vibrance, u_saturation: edits.saturation, u_bw: edits.bwAmount },
+      uniforms: {
+        u_vibrance: edits.vibrance,
+        u_saturation: edits.saturation,
+        u_bw: edits.bwAmount,
+      },
     });
   }
   // Calibration (per-primary R/G/B hue/sat + shadow tint) before HSL.
@@ -469,10 +483,23 @@ const HSL_BANDS = [
  * saturation and luminance is zero. Packs the 24 scalars into three 8-vectors in
  * the same band order the shader expects.
  */
-function calibrationStepFor(passes: StandardPasses, edits: EditParams | undefined): PassStep | null {
+function calibrationStepFor(
+  passes: StandardPasses,
+  edits: EditParams | undefined,
+): PassStep | null {
   if (!edits) return null;
-  const { calShadowTint, calRedHue, calRedSat, calGreenHue, calGreenSat, calBlueHue, calBlueSat } = edits;
-  if (!calShadowTint && !calRedHue && !calRedSat && !calGreenHue && !calGreenSat && !calBlueHue && !calBlueSat) return null;
+  const { calShadowTint, calRedHue, calRedSat, calGreenHue, calGreenSat, calBlueHue, calBlueSat } =
+    edits;
+  if (
+    !calShadowTint &&
+    !calRedHue &&
+    !calRedSat &&
+    !calGreenHue &&
+    !calGreenSat &&
+    !calBlueHue &&
+    !calBlueSat
+  )
+    return null;
   return {
     pass: passes.calibration,
     uniforms: {
@@ -557,7 +584,9 @@ function linearStepsFor(
     ...geometrySteps(resources.passes, geometry),
     ...retouchSteps(resources.passes, retouch, output),
     ...redEyeSteps(resources.passes, redEye, output),
-    ...(cameraMatrix ? [{ pass: resources.passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }] : []),
+    ...(cameraMatrix
+      ? [{ pass: resources.passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }]
+      : []),
     ...adjustmentSteps(
       resources.passes,
       edits,
@@ -627,12 +656,9 @@ function renderMaskInto(
       data: mask.coverage,
       filter: 'linear',
     });
-    resources.passes.maskAi.run(
-      dummyInput,
-      target,
-      {},
-      [{ name: 'u_coverage', texture: covTex, unit: 1 }],
-    );
+    resources.passes.maskAi.run(dummyInput, target, {}, [
+      { name: 'u_coverage', texture: covTex, unit: 1 },
+    ]);
     gl.deleteTexture(covTex);
   } else if (mask.kind === 'colorRange') {
     resources.passes.maskColorRange.run(dummyInput, target, {
@@ -684,8 +710,12 @@ function composeEdited(
   const adjusted = createRenderTarget(gl, output.width, output.height, format);
   const maskRT = createRenderTarget(gl, output.width, output.height, format);
   const needsComposite = locals.some((local) => (local.components?.length ?? 0) > 0);
-  const componentRT = needsComposite ? createRenderTarget(gl, output.width, output.height, format) : null;
-  const compositeRT = needsComposite ? createRenderTarget(gl, output.width, output.height, format) : null;
+  const componentRT = needsComposite
+    ? createRenderTarget(gl, output.width, output.height, format)
+    : null;
+  const compositeRT = needsComposite
+    ? createRenderTarget(gl, output.width, output.height, format)
+    : null;
   let current = base;
   let scratch = createRenderTarget(gl, output.width, output.height, format);
   try {
@@ -717,9 +747,12 @@ function composeEdited(
       if (componentRT && target) {
         for (const component of local.components ?? []) {
           renderMaskInto(resources, component.mask, source.texture, componentRT);
-          resources.passes.maskCombine.run(coverage.texture, target, { u_subtract: component.mode === 'subtract' }, [
-            { name: 'u_mask', texture: componentRT.texture, unit: 1 },
-          ]);
+          resources.passes.maskCombine.run(
+            coverage.texture,
+            target,
+            { u_subtract: component.mode === 'subtract' },
+            [{ name: 'u_mask', texture: componentRT.texture, unit: 1 }],
+          );
           [coverage, target] = [target, coverage];
         }
       }
@@ -855,9 +888,13 @@ export class Renderer {
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
     const fullOutput = displayedSize(this.image, options.geometry);
     const proxyScale = options.quality === 'proxy' ? 0.5 : 1;
-    const output = proxyScale < 1
-      ? { width: Math.max(1, Math.round(fullOutput.width * proxyScale)), height: Math.max(1, Math.round(fullOutput.height * proxyScale)) }
-      : fullOutput;
+    const output =
+      proxyScale < 1
+        ? {
+            width: Math.max(1, Math.round(fullOutput.width * proxyScale)),
+            height: Math.max(1, Math.round(fullOutput.height * proxyScale)),
+          }
+        : fullOutput;
 
     // Local adjustments need an offscreen composite; encode it to the canvas.
     if (hasLocals(options)) {

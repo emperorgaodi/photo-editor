@@ -18,7 +18,10 @@ export function SpotOverlay() {
       const box = svgRef.current?.getBoundingClientRect();
       if (!box || box.width === 0) return;
       const inside =
-        event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
       setCursor(
         inside
           ? {
@@ -71,7 +74,14 @@ export function SpotOverlay() {
           </g>
         );
       })}
-      {cursor && <circle className={styles.brush} cx={cursor.x} cy={cursor.y} r={brushRadius * view.zoom * image.height} />}
+      {cursor && (
+        <circle
+          className={styles.brush}
+          cx={cursor.x}
+          cy={cursor.y}
+          r={brushRadius * view.zoom * image.height}
+        />
+      )}
     </svg>
   );
 }

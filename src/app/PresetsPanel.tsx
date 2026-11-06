@@ -23,12 +23,18 @@ function loadGroups(): string[] {
   try {
     const raw = localStorage.getItem(GROUPS_KEY);
     if (raw) return JSON.parse(raw) as string[];
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   return [];
 }
 
 function persistGroups(groups: string[]): void {
-  try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); } catch { /* noop */ }
+  try {
+    localStorage.setItem(GROUPS_KEY, JSON.stringify(groups));
+  } catch {
+    /* noop */
+  }
 }
 
 export function PresetsPanel() {
@@ -132,19 +138,37 @@ export function PresetsPanel() {
   }
 
   return (
-    <section className={`${appStyles.panelSection} ${styles.fill}`} aria-labelledby="presets-heading">
+    <section
+      className={`${appStyles.panelSection} ${styles.fill}`}
+      aria-labelledby="presets-heading"
+    >
       <div className={appStyles.panelHeadingRow}>
         <h2 id="presets-heading" className={appStyles.panelHeading}>
           Presets
         </h2>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button type="button" className={appStyles.textButton} onClick={handleSave} title="Save current settings as a preset">
+          <button
+            type="button"
+            className={appStyles.textButton}
+            onClick={handleSave}
+            title="Save current settings as a preset"
+          >
             Save
           </button>
-          <button type="button" className={appStyles.textButton} onClick={() => importInput.current?.click()} title="Import Lightroom preset">
+          <button
+            type="button"
+            className={appStyles.textButton}
+            onClick={() => importInput.current?.click()}
+            title="Import Lightroom preset"
+          >
             Import
           </button>
-          <button type="button" className={appStyles.textButton} onClick={handleAddGroup} title="Create a new preset group">
+          <button
+            type="button"
+            className={appStyles.textButton}
+            onClick={handleAddGroup}
+            title="Create a new preset group"
+          >
             +
           </button>
         </div>
@@ -164,15 +188,26 @@ export function PresetsPanel() {
           {ungrouped.map(renderPresetItem)}
           {grouped.map(({ name, items }) => (
             <li key={name}>
-              <button type="button" className={styles.folderRow} onClick={() => toggleCollapsed(name)}>
-                <span className={`${styles.folderChevron} ${collapsed.has(name) ? styles.folderChevronClosed : ''}`} aria-hidden="true" />
+              <button
+                type="button"
+                className={styles.folderRow}
+                onClick={() => toggleCollapsed(name)}
+              >
+                <span
+                  className={`${styles.folderChevron} ${collapsed.has(name) ? styles.folderChevronClosed : ''}`}
+                  aria-hidden="true"
+                />
                 {name}
               </button>
-              <div className={`${styles.folderCollapse} ${collapsed.has(name) ? '' : styles.folderCollapseOpen}`}>
+              <div
+                className={`${styles.folderCollapse} ${collapsed.has(name) ? '' : styles.folderCollapseOpen}`}
+              >
                 <div className={styles.folderCollapseInner}>
                   <ul className={styles.folderItems}>
                     {items.map(renderPresetItem)}
-                    {items.length === 0 && <li className={styles.emptyGroup}>No presets in this group</li>}
+                    {items.length === 0 && (
+                      <li className={styles.emptyGroup}>No presets in this group</li>
+                    )}
                   </ul>
                 </div>
               </div>

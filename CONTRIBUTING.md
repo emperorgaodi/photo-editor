@@ -12,6 +12,7 @@ gh pr create --base main --title "feat: my feature"
 ```
 
 Branch naming:
+
 - `feat/<slug>` — new feature
 - `fix/<slug>` — bug fix
 - `refactor/<slug>` — refactor with no behaviour change

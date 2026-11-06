@@ -112,7 +112,12 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
       ))}
       {include?.includes('presence') && (
         <div className={styles.editActions}>
-          <button type="button" className={styles.aiButton} onClick={copySettings} title="Copy settings (Ctrl+Shift+C)">
+          <button
+            type="button"
+            className={styles.aiButton}
+            onClick={copySettings}
+            title="Copy settings (Ctrl+Shift+C)"
+          >
             Copy
           </button>
           <button
@@ -124,7 +129,12 @@ export function BasicPanel({ renderer, include }: BasicPanelProps) {
           >
             Paste
           </button>
-          <button type="button" className={styles.aiButton} onClick={resetAll} title="Reset every adjustment on this photo">
+          <button
+            type="button"
+            className={styles.aiButton}
+            onClick={resetAll}
+            title="Reset every adjustment on this photo"
+          >
             Reset all
           </button>
         </div>
@@ -165,7 +175,10 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
 
   function handleApiKeySubmit(): void {
     const key = apiKeyInputRef.current?.value.trim() ?? '';
-    if (key) { setApiKey(key); setHasApiKey(true); }
+    if (key) {
+      setApiKey(key);
+      setHasApiKey(true);
+    }
   }
 
   async function handleAutoGrade(): Promise<void> {
@@ -173,7 +186,10 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
     const sample = renderer.readHistogramSample();
     if (!sample) return;
     const diff = await autoGrade(sample, params);
-    if (Object.keys(diff).length > 0) { setParams(diff); commit('Auto grade'); }
+    if (Object.keys(diff).length > 0) {
+      setParams(diff);
+      commit('Auto grade');
+    }
   }
 
   function autoTone(): void {
@@ -215,7 +231,9 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
             value={nlPrompt}
             disabled={nlBusy}
             onChange={(e) => setNlPrompt(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') void handleNlEdit(); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void handleNlEdit();
+            }}
             aria-label="Describe the edit"
           />
           <button
@@ -257,14 +275,20 @@ export function TreatmentToggle() {
       <button
         type="button"
         className={`${styles.treatmentBtn} ${!isBw ? styles.treatmentBtnOn : ''}`}
-        onClick={() => { setParam('bwAmount', 0); commit('Treatment: Color', 'bwAmount'); }}
+        onClick={() => {
+          setParam('bwAmount', 0);
+          commit('Treatment: Color', 'bwAmount');
+        }}
       >
         Color
       </button>
       <button
         type="button"
         className={`${styles.treatmentBtn} ${isBw ? styles.treatmentBtnOn : ''}`}
-        onClick={() => { setParam('bwAmount', 1); commit('Treatment: B&W', 'bwAmount'); }}
+        onClick={() => {
+          setParam('bwAmount', 1);
+          commit('Treatment: B&W', 'bwAmount');
+        }}
       >
         B&amp;W
       </button>
@@ -312,23 +336,34 @@ export function DcpProfilePicker() {
           e.target.value = '';
         }}
       />
-      <button
-        type="button"
-        className={styles.textButton}
-        onClick={() => inputRef.current?.click()}
-      >
+      <button type="button" className={styles.textButton} onClick={() => inputRef.current?.click()}>
         {dcpMatrix ? 'Replace .dcp profile' : 'Load .dcp profile'}
       </button>
     </section>
   );
 }
 
-const HSL_BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'] as const;
+const HSL_BANDS = [
+  'Red',
+  'Orange',
+  'Yellow',
+  'Green',
+  'Aqua',
+  'Blue',
+  'Purple',
+  'Magenta',
+] as const;
 type HslBand = (typeof HSL_BANDS)[number];
 
 const BAND_COLOURS: Record<HslBand, string> = {
-  Red: '#e04040', Orange: '#e87830', Yellow: '#d4c020', Green: '#38a840',
-  Aqua: '#20b8c8', Blue: '#3060e0', Purple: '#8840c0', Magenta: '#c030a0',
+  Red: '#e04040',
+  Orange: '#e87830',
+  Yellow: '#d4c020',
+  Green: '#38a840',
+  Aqua: '#20b8c8',
+  Blue: '#3060e0',
+  Purple: '#8840c0',
+  Magenta: '#c030a0',
 };
 
 export function HslColorPanel() {

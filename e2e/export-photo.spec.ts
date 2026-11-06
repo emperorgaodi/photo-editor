@@ -32,7 +32,8 @@ const canvas = (page: Page) => page.getByRole('img', { name: 'Photo', exact: tru
 test('exporting a photo downloads a file named after the source', async ({ page }) => {
   // Skip the first-visit tutorial dialogs so they don't cover the editor.
   await page.addInitScript(() => {
-    for (const m of ['library', 'cull', 'develop']) localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
+    for (const m of ['library', 'cull', 'develop'])
+      localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
   });
   await page.goto('/?app');
   await page.locator('input[type="file"][accept*="image/png"]').setInputFiles({

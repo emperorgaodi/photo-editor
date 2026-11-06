@@ -79,11 +79,7 @@ function readByteOrder(view: DataView): boolean {
   throw new Error('Invalid TIFF byte-order mark');
 }
 
-function readIfd(
-  view: DataView,
-  offset: number,
-  le: boolean,
-): Map<number, number[]> {
+function readIfd(view: DataView, offset: number, le: boolean): Map<number, number[]> {
   const tags = new Map<number, number[]>();
   const count = view.getUint16(offset, le);
   for (let i = 0; i < count; i++) {
@@ -123,8 +119,14 @@ function readIfd(
 function toColumnMajor(rowMajor: number[]): Float32Array {
   // rowMajor[r*3+c] → col[c*3+r]
   return new Float32Array([
-    rowMajor[0]!, rowMajor[3]!, rowMajor[6]!,
-    rowMajor[1]!, rowMajor[4]!, rowMajor[7]!,
-    rowMajor[2]!, rowMajor[5]!, rowMajor[8]!,
+    rowMajor[0]!,
+    rowMajor[3]!,
+    rowMajor[6]!,
+    rowMajor[1]!,
+    rowMajor[4]!,
+    rowMajor[7]!,
+    rowMajor[2]!,
+    rowMajor[5]!,
+    rowMajor[8]!,
   ]);
 }

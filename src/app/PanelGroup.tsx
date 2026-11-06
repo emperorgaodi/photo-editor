@@ -19,7 +19,9 @@ export function PanelGroup({ label, defaultOpen = true, children }: Props) {
         aria-expanded={open}
       >
         <span className={styles.panelGroupLabel}>{label}</span>
-        <span className={styles.panelGroupChevron} data-open={String(open)}>▶</span>
+        <span className={styles.panelGroupChevron} data-open={String(open)}>
+          ▶
+        </span>
       </button>
       {open && <div className={styles.panelGroupItems}>{children}</div>}
     </div>

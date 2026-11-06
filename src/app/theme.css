@@ -22,7 +22,7 @@
   --c-bg: #2a2d36;
 
   /* Glass surfaces */
-  --c-surface: rgba(42, 45, 56, 0.80);
+  --c-surface: rgba(42, 45, 56, 0.8);
   --c-surface-raised: rgba(56, 60, 74, 0.88);
   --c-glass-blur: 20px;
 
@@ -32,9 +32,8 @@
    */
   --c-glass-border: rgba(255, 255, 255, 0.09);
   --c-glass-shadow:
-    0 2px 0 0 rgba(255, 255, 255, 0.06) inset,   /* top highlight */
-    0 12px 40px rgba(0, 0, 0, 0.45),              /* drop shadow */
-    0 1px 3px rgba(0, 0, 0, 0.30);               /* tight shadow */
+    0 2px 0 0 rgba(255, 255, 255, 0.06) inset, /* top highlight */ 0 12px 40px rgba(0, 0, 0, 0.45),
+    /* drop shadow */ 0 1px 3px rgba(0, 0, 0, 0.3); /* tight shadow */
 
   /* Borders — digest uses a single-pixel rule, barely visible */
   --c-border: rgba(255, 255, 255, 0.07);
@@ -47,7 +46,7 @@
 
   /* Accent — blue, no purple */
   --c-accent: #4da6ff;
-  --c-accent-dim: rgba(77, 166, 255, 0.20);
+  --c-accent-dim: rgba(77, 166, 255, 0.2);
   --c-danger: #ff6b6b;
   --c-success: #52d68a;
 
@@ -63,13 +62,12 @@
   --c-canvas: #cccbd3;
   --c-viewer: #e2e1e8;
   --c-bg: #cccbd3;
-  --c-surface: rgba(248, 247, 255, 0.80);
-  --c-surface-raised: rgba(255, 255, 255, 0.90);
+  --c-surface: rgba(248, 247, 255, 0.8);
+  --c-surface-raised: rgba(255, 255, 255, 0.9);
   --c-glass-blur: 18px;
   --c-glass-border: rgba(0, 0, 0, 0.055);
   --c-glass-shadow:
-    0 2px 0 0 rgba(255, 255, 255, 0.85) inset,
-    0 8px 28px rgba(80, 70, 120, 0.10),
+    0 2px 0 0 rgba(255, 255, 255, 0.85) inset, 0 8px 28px rgba(80, 70, 120, 0.1),
     0 1px 3px rgba(80, 70, 120, 0.07);
 
   --c-border: rgba(0, 0, 0, 0.07);
@@ -102,8 +100,8 @@
   --radius-xl: 16px;
 
   --font-ui:
-    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji';
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   --fs-sm: 11px;
@@ -118,7 +116,9 @@
 }
 
 @media (pointer: coarse) {
-  :root { --topbar-h: 52px; }
+  :root {
+    --topbar-h: 52px;
+  }
 }
 
 *,
@@ -191,8 +191,13 @@ button:disabled {
 .theme-fade *,
 .theme-fade *::before,
 .theme-fade *::after {
-  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease,
-    box-shadow 400ms ease, fill 400ms ease, stroke 400ms ease !important;
+  transition:
+    background-color 400ms ease,
+    color 400ms ease,
+    border-color 400ms ease,
+    box-shadow 400ms ease,
+    fill 400ms ease,
+    stroke 400ms ease !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

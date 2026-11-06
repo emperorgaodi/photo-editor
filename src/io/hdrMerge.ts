@@ -28,9 +28,10 @@ export function mergeHdr(images: readonly ImageData[]): ImageData {
       const b = d[i * 4 + 2]! / 255;
 
       // Exposedness: Gaussian centred at 0.5 (σ≈0.2)
-      const we = Math.exp(-12.5 * (r - 0.5) ** 2) *
-                 Math.exp(-12.5 * (g - 0.5) ** 2) *
-                 Math.exp(-12.5 * (b - 0.5) ** 2);
+      const we =
+        Math.exp(-12.5 * (r - 0.5) ** 2) *
+        Math.exp(-12.5 * (g - 0.5) ** 2) *
+        Math.exp(-12.5 * (b - 0.5) ** 2);
 
       // Saturation: stddev of the three channels
       const mean = (r + g + b) / 3;
@@ -49,7 +50,7 @@ export function mergeHdr(images: readonly ImageData[]): ImageData {
   const out = new Uint8ClampedArray(n * 4);
   for (let i = 0; i < n; i++) {
     const tw = accumW[i] || 1;
-    out[i * 4]     = Math.round((accumR[i]! / tw) * 255);
+    out[i * 4] = Math.round((accumR[i]! / tw) * 255);
     out[i * 4 + 1] = Math.round((accumG[i]! / tw) * 255);
     out[i * 4 + 2] = Math.round((accumB[i]! / tw) * 255);
     out[i * 4 + 3] = 255;

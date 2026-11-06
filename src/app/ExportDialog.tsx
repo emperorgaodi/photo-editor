@@ -54,11 +54,16 @@ export function loadExportPrefs(): ExportPrefs | null {
 }
 
 function saveExportPrefs(prefs: ExportPrefs): void {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* ignore */
+  }
 }
 
 const QUALITY_STEP = 0.01;
-type Section = 'location' | 'naming' | 'fileSettings' | 'imageSize' | 'sharpening' | 'watermark' | 'metadata';
+type Section =
+  'location' | 'naming' | 'fileSettings' | 'imageSize' | 'sharpening' | 'watermark' | 'metadata';
 
 const SECTION_LABELS: Record<Section, string> = {
   location: 'Export Location',
@@ -73,20 +78,32 @@ const SECTION_LABELS: Record<Section, string> = {
 export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const savedPrefs = loadExportPrefs();
-  const [format, setFormat] = useState<ExportFormat>(savedPrefs?.format ?? DEFAULT_EXPORT_OPTIONS.format);
+  const [format, setFormat] = useState<ExportFormat>(
+    savedPrefs?.format ?? DEFAULT_EXPORT_OPTIONS.format,
+  );
   const [quality, setQuality] = useState(savedPrefs?.quality ?? DEFAULT_EXPORT_OPTIONS.quality);
-  const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>(savedPrefs?.colorSpace ?? 'srgb');
+  const [colorSpace, setColorSpace] = useState<'srgb' | 'display-p3'>(
+    savedPrefs?.colorSpace ?? 'srgb',
+  );
   const [isLongEdgeLimited, setIsLongEdgeLimited] = useState(savedPrefs?.longEdge != null);
-  const [outputSharpening, setOutputSharpening] = useState<number>(savedPrefs?.outputSharpening ?? 0);
-  const [filenameTemplate, setFilenameTemplate] = useState<string>(savedPrefs?.filenameTemplate ?? '');
+  const [outputSharpening, setOutputSharpening] = useState<number>(
+    savedPrefs?.outputSharpening ?? 0,
+  );
+  const [filenameTemplate, setFilenameTemplate] = useState<string>(
+    savedPrefs?.filenameTemplate ?? '',
+  );
   const [subfolder, setSubfolder] = useState('edited');
   const [useSubfolder, setUseSubfolder] = useState(true);
   const [existingFiles, setExistingFiles] = useState('ask');
   const [renameFiles, setRenameFiles] = useState(false);
   const [extensions, setExtensions] = useState<'lowercase' | 'uppercase'>('lowercase');
   const [watermarkText, setWatermarkText] = useState<string>(savedPrefs?.watermarkText ?? '');
-  const [watermarkOpacity, setWatermarkOpacity] = useState<number>(savedPrefs?.watermarkOpacity ?? 0.5);
-  const [watermarkPosition, setWatermarkPosition] = useState<ExportPrefs['watermarkPosition']>(savedPrefs?.watermarkPosition ?? 'bottomRight');
+  const [watermarkOpacity, setWatermarkOpacity] = useState<number>(
+    savedPrefs?.watermarkOpacity ?? 0.5,
+  );
+  const [watermarkPosition, setWatermarkPosition] = useState<ExportPrefs['watermarkPosition']>(
+    savedPrefs?.watermarkPosition ?? 'bottomRight',
+  );
   const [exportXmp, setExportXmp] = useState(false);
   const canP3 = renderer.capabilities?.isP3 ?? false;
   const displayedSize = useViewStore((state) => state.image);
@@ -110,21 +127,44 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     try {
       const editState = useEditStore.getState();
       const image = renderer.readImage(
-        editState.params, editState.geometry, editState.curve,
-        useLutStore.getState().cube, editState.locals, editState.retouch,
+        editState.params,
+        editState.geometry,
+        editState.curve,
+        useLutStore.getState().cube,
+        editState.locals,
+        editState.retouch,
       );
       const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
       const watermark = watermarkText
         ? { text: watermarkText, opacity: watermarkOpacity, position: watermarkPosition! }
         : undefined;
-      const blob = await encodeImage(sized, { format, quality, colorSpace, outputSharpening, watermark });
-      saveExportPrefs({ format, quality, colorSpace, longEdge: isLongEdgeLimited ? longEdge : null, outputSharpening, filenameTemplate, watermarkText, watermarkOpacity, watermarkPosition });
+      const blob = await encodeImage(sized, {
+        format,
+        quality,
+        colorSpace,
+        outputSharpening,
+        watermark,
+      });
+      saveExportPrefs({
+        format,
+        quality,
+        colorSpace,
+        longEdge: isLongEdgeLimited ? longEdge : null,
+        outputSharpening,
+        filenameTemplate,
+        watermarkText,
+        watermarkOpacity,
+        watermarkPosition,
+      });
       const outName = exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined);
       downloadBlob(blob, outName);
       if (exportXmp && fileName) {
         const photos = useLibraryStore.getState().photos;
         const photo = photos.find((p) => p.name === fileName);
-        const xml = serializeXmp({ rating: photo?.rating, flag: photo?.flag, label: photo?.label }, fileName);
+        const xml = serializeXmp(
+          { rating: photo?.rating, flag: photo?.flag, label: photo?.label },
+          fileName,
+        );
         downloadBlob(new Blob([xml], { type: 'application/rdf+xml' }), sidecarFileName(outName));
       }
       onClose();
@@ -142,7 +182,8 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   function toggleSection(s: Section): void {
     setOpenSections((prev) => {
       const next = new Set(prev);
-      if (next.has(s)) next.delete(s); else next.add(s);
+      if (next.has(s)) next.delete(s);
+      else next.add(s);
       return next;
     });
   }
@@ -162,7 +203,9 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.titleBar}>
-          <h2 id={TITLE_ID} className={styles.title}>Export One File</h2>
+          <h2 id={TITLE_ID} className={styles.title}>
+            Export One File
+          </h2>
         </div>
 
         <div className={styles.body}>
@@ -174,16 +217,23 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               <div className={styles.presetGroup}>▶ User Presets</div>
             </div>
             <div className={styles.sidebarActions}>
-              <button type="button" className={styles.sidebarBtn}>Add</button>
-              <button type="button" className={styles.sidebarBtn}>Remove</button>
+              <button type="button" className={styles.sidebarBtn}>
+                Add
+              </button>
+              <button type="button" className={styles.sidebarBtn}>
+                Remove
+              </button>
             </div>
           </div>
 
           {/* Right: collapsible sections */}
           <div className={styles.sections}>
-
             {/* Export Location */}
-            <SectionWrap label={SECTION_LABELS.location} open={openSections.has('location')} onToggle={() => toggleSection('location')}>
+            <SectionWrap
+              label={SECTION_LABELS.location}
+              open={openSections.has('location')}
+              onToggle={() => toggleSection('location')}
+            >
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Export To:</span>
                 <select className={styles.sel} defaultValue="downloads">
@@ -193,20 +243,35 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Folder:</span>
                 <span className={styles.pathText}>~/Downloads</span>
-                <button type="button" className={styles.chooseBtn}>Choose…</button>
+                <button type="button" className={styles.chooseBtn}>
+                  Choose…
+                </button>
               </div>
               <div className={styles.formRow}>
                 <label className={styles.checkLabel}>
-                  <input type="checkbox" checked={useSubfolder} onChange={(e) => setUseSubfolder(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={useSubfolder}
+                    onChange={(e) => setUseSubfolder(e.target.checked)}
+                  />
                   Put in Subfolder:
                 </label>
                 {useSubfolder && (
-                  <input type="text" className={styles.textBox} value={subfolder} onChange={(e) => setSubfolder(e.target.value)} />
+                  <input
+                    type="text"
+                    className={styles.textBox}
+                    value={subfolder}
+                    onChange={(e) => setSubfolder(e.target.value)}
+                  />
                 )}
               </div>
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Existing Files:</span>
-                <select className={styles.sel} value={existingFiles} onChange={(e) => setExistingFiles(e.target.value)}>
+                <select
+                  className={styles.sel}
+                  value={existingFiles}
+                  onChange={(e) => setExistingFiles(e.target.value)}
+                >
                   <option value="ask">Ask what to do</option>
                   <option value="overwrite">Overwrite without warning</option>
                   <option value="skip">Skip</option>
@@ -216,10 +281,18 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* File Naming */}
-            <SectionWrap label={SECTION_LABELS.naming} open={openSections.has('naming')} onToggle={() => toggleSection('naming')}>
+            <SectionWrap
+              label={SECTION_LABELS.naming}
+              open={openSections.has('naming')}
+              onToggle={() => toggleSection('naming')}
+            >
               <div className={styles.formRow}>
                 <label className={styles.checkLabel}>
-                  <input type="checkbox" checked={renameFiles} onChange={(e) => setRenameFiles(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={renameFiles}
+                    onChange={(e) => setRenameFiles(e.target.checked)}
+                  />
                   Rename To:
                 </label>
                 {renameFiles && (
@@ -235,8 +308,14 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Example:</span>
                 <span className={styles.exampleText}>{exampleName}</span>
-                <span className={styles.rowKey} style={{ marginLeft: 'auto' }}>Extensions:</span>
-                <select className={styles.sel} value={extensions} onChange={(e) => setExtensions(e.target.value as 'lowercase' | 'uppercase')}>
+                <span className={styles.rowKey} style={{ marginLeft: 'auto' }}>
+                  Extensions:
+                </span>
+                <select
+                  className={styles.sel}
+                  value={extensions}
+                  onChange={(e) => setExtensions(e.target.value as 'lowercase' | 'uppercase')}
+                >
                   <option value="lowercase">Lowercase</option>
                   <option value="uppercase">Uppercase</option>
                 </select>
@@ -244,10 +323,18 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* File Settings */}
-            <SectionWrap label={SECTION_LABELS.fileSettings} open={openSections.has('fileSettings')} onToggle={() => toggleSection('fileSettings')}>
+            <SectionWrap
+              label={SECTION_LABELS.fileSettings}
+              open={openSections.has('fileSettings')}
+              onToggle={() => toggleSection('fileSettings')}
+            >
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Image Format:</span>
-                <select className={styles.sel} value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
+                <select
+                  className={styles.sel}
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                >
                   <option value="jpeg">JPEG</option>
                   <option value="png">PNG</option>
                   <option value="webp">WebP</option>
@@ -257,15 +344,30 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
               </div>
               {(format === 'jpeg' || format === 'webp' || format === 'avif') && (
                 <div className={styles.formRow}>
-                  <label className={styles.rowKey} htmlFor="export-quality">Quality:</label>
-                  <input id="export-quality" type="range" min={MIN_QUALITY} max={1} step={QUALITY_STEP} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className={styles.slider} />
+                  <label className={styles.rowKey} htmlFor="export-quality">
+                    Quality:
+                  </label>
+                  <input
+                    id="export-quality"
+                    type="range"
+                    min={MIN_QUALITY}
+                    max={1}
+                    step={QUALITY_STEP}
+                    value={quality}
+                    onChange={(e) => setQuality(Number(e.target.value))}
+                    className={styles.slider}
+                  />
                   <span className={styles.sliderVal}>{Math.round(quality * 100)}</span>
                 </div>
               )}
               {canP3 && (
                 <div className={styles.formRow}>
                   <span className={styles.rowKey}>Color Space:</span>
-                  <select className={styles.sel} value={colorSpace} onChange={(e) => setColorSpace(e.target.value as 'srgb' | 'display-p3')}>
+                  <select
+                    className={styles.sel}
+                    value={colorSpace}
+                    onChange={(e) => setColorSpace(e.target.value as 'srgb' | 'display-p3')}
+                  >
                     <option value="srgb">sRGB</option>
                     <option value="display-p3">Display P3</option>
                   </select>
@@ -274,15 +376,30 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* Image Sizing */}
-            <SectionWrap label={SECTION_LABELS.imageSize} open={openSections.has('imageSize')} onToggle={() => toggleSection('imageSize')}>
+            <SectionWrap
+              label={SECTION_LABELS.imageSize}
+              open={openSections.has('imageSize')}
+              onToggle={() => toggleSection('imageSize')}
+            >
               <div className={styles.formRow}>
                 <label className={styles.checkLabel}>
-                  <input type="checkbox" checked={isLongEdgeLimited} onChange={(e) => setIsLongEdgeLimited(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={isLongEdgeLimited}
+                    onChange={(e) => setIsLongEdgeLimited(e.target.checked)}
+                  />
                   Resize to fit long edge:
                 </label>
                 {isLongEdgeLimited && (
                   <>
-                    <input type="number" className={styles.numBox} min={1} max={imageLongEdge} value={longEdge} onChange={(e) => setLongEdge(clampLongEdge(e.target.value, imageLongEdge))} />
+                    <input
+                      type="number"
+                      className={styles.numBox}
+                      min={1}
+                      max={imageLongEdge}
+                      value={longEdge}
+                      onChange={(e) => setLongEdge(clampLongEdge(e.target.value, imageLongEdge))}
+                    />
                     <span className={styles.unit}>px</span>
                   </>
                 )}
@@ -290,14 +407,23 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* Output Sharpening */}
-            <SectionWrap label={SECTION_LABELS.sharpening} open={openSections.has('sharpening')} onToggle={() => toggleSection('sharpening')}>
+            <SectionWrap
+              label={SECTION_LABELS.sharpening}
+              open={openSections.has('sharpening')}
+              onToggle={() => toggleSection('sharpening')}
+            >
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Sharpen for:</span>
                 {(['None', 'Low', 'Standard', 'High'] as const).map((label, i) => {
                   const val = [0, 0.3, 0.6, 1][i]!;
                   return (
                     <label key={label} className={styles.radioLabel}>
-                      <input type="radio" name="export-sharpening" checked={outputSharpening === val} onChange={() => setOutputSharpening(val)} />
+                      <input
+                        type="radio"
+                        name="export-sharpening"
+                        checked={outputSharpening === val}
+                        onChange={() => setOutputSharpening(val)}
+                      />
                       {label}
                     </label>
                   );
@@ -306,25 +432,61 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* Watermark */}
-            <SectionWrap label={SECTION_LABELS.watermark} open={openSections.has('watermark')} onToggle={() => toggleSection('watermark')}>
+            <SectionWrap
+              label={SECTION_LABELS.watermark}
+              open={openSections.has('watermark')}
+              onToggle={() => toggleSection('watermark')}
+            >
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Text:</span>
-                <input type="text" className={styles.textBox} placeholder="Leave blank for none" value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} />
+                <input
+                  type="text"
+                  className={styles.textBox}
+                  placeholder="Leave blank for none"
+                  value={watermarkText}
+                  onChange={(e) => setWatermarkText(e.target.value)}
+                />
               </div>
               {watermarkText && (
                 <>
                   <div className={styles.formRow}>
                     <span className={styles.rowKey}>Position:</span>
-                    {(['bottomRight', 'bottomLeft', 'topRight', 'topLeft', 'center'] as const).map((pos) => (
-                      <label key={pos} className={styles.radioLabel}>
-                        <input type="radio" name="wm-pos" checked={watermarkPosition === pos} onChange={() => setWatermarkPosition(pos)} />
-                        {pos === 'bottomRight' ? 'BR' : pos === 'bottomLeft' ? 'BL' : pos === 'topRight' ? 'TR' : pos === 'topLeft' ? 'TL' : 'Ctr'}
-                      </label>
-                    ))}
+                    {(['bottomRight', 'bottomLeft', 'topRight', 'topLeft', 'center'] as const).map(
+                      (pos) => (
+                        <label key={pos} className={styles.radioLabel}>
+                          <input
+                            type="radio"
+                            name="wm-pos"
+                            checked={watermarkPosition === pos}
+                            onChange={() => setWatermarkPosition(pos)}
+                          />
+                          {pos === 'bottomRight'
+                            ? 'BR'
+                            : pos === 'bottomLeft'
+                              ? 'BL'
+                              : pos === 'topRight'
+                                ? 'TR'
+                                : pos === 'topLeft'
+                                  ? 'TL'
+                                  : 'Ctr'}
+                        </label>
+                      ),
+                    )}
                   </div>
                   <div className={styles.formRow}>
-                    <label className={styles.rowKey} htmlFor="wm-opacity">Opacity:</label>
-                    <input id="wm-opacity" type="range" min={0.1} max={1} step={0.05} value={watermarkOpacity} onChange={(e) => setWatermarkOpacity(Number(e.target.value))} className={styles.slider} />
+                    <label className={styles.rowKey} htmlFor="wm-opacity">
+                      Opacity:
+                    </label>
+                    <input
+                      id="wm-opacity"
+                      type="range"
+                      min={0.1}
+                      max={1}
+                      step={0.05}
+                      value={watermarkOpacity}
+                      onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                      className={styles.slider}
+                    />
                     <span className={styles.sliderVal}>{Math.round(watermarkOpacity * 100)}%</span>
                   </div>
                 </>
@@ -332,28 +494,60 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             </SectionWrap>
 
             {/* Metadata */}
-            <SectionWrap label={SECTION_LABELS.metadata} open={openSections.has('metadata')} onToggle={() => toggleSection('metadata')}>
+            <SectionWrap
+              label={SECTION_LABELS.metadata}
+              open={openSections.has('metadata')}
+              onToggle={() => toggleSection('metadata')}
+            >
               <div className={styles.formRow}>
                 <label className={styles.checkLabel}>
-                  <input type="checkbox" checked={exportXmp} onChange={(e) => setExportXmp(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={exportXmp}
+                    onChange={(e) => setExportXmp(e.target.checked)}
+                  />
                   Save XMP sidecar (rating, flag, label)
                 </label>
               </div>
             </SectionWrap>
-
           </div>
         </div>
 
-        {error && <p className={styles.error} role="alert">{error}</p>}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
 
         <div className={styles.footer}>
-          <button type="button" className={styles.pluginBtn}>Plug-in Manager…</button>
+          <button type="button" className={styles.pluginBtn}>
+            Plug-in Manager…
+          </button>
           <div className={styles.footerRight}>
-            <button type="button" className={styles.secondary} onClick={onClose} disabled={isExporting}>Done</button>
-            <button type="button" className={styles.primary} onClick={() => void handleExport()} disabled={isExporting}>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={onClose}
+              disabled={isExporting}
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => void handleExport()}
+              disabled={isExporting}
+            >
               {isExporting ? 'Exporting…' : 'Export'}
             </button>
-            <button type="button" className={styles.secondary} onClick={onClose} disabled={isExporting}>Cancel</button>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={onClose}
+              disabled={isExporting}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       </div>
@@ -361,7 +555,17 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   );
 }
 
-function SectionWrap({ label, open, onToggle, children }: { label: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+function SectionWrap({
+  label,
+  open,
+  onToggle,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <div className={styles.section}>
       <button type="button" className={styles.sectionHeader} onClick={onToggle}>

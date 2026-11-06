@@ -18,10 +18,15 @@ export function CheatSheet({ onClose }: Props) {
     if (!dlg) return;
     dlg.showModal();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); onClose(); }
+      if (e.key === 'Escape' || e.key === '?') {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); };
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
   }, [onClose]);
 
   const shortcuts = getShortcuts();
@@ -36,12 +41,16 @@ export function CheatSheet({ onClose }: Props) {
     <dialog
       ref={dialogRef}
       className={styles.dialog}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className={styles.content}>
         <header className={styles.header}>
           <h2 className={styles.title}>Keyboard shortcuts</h2>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
+            ✕
+          </button>
         </header>
         <div className={styles.grid}>
           {Array.from(groups.entries()).map(([group, items]) => (

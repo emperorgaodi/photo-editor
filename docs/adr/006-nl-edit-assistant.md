@@ -9,6 +9,7 @@
 Issue #68 calls for "describe the look, AI moves the sliders". The user types
 a phrase like "warm golden hour" or "lift the shadows a bit" and the app
 translates it into `EditParams` deltas. The assistant must:
+
 - Run without a mandatory server (the app is client-side first).
 - Not require the user to supply an API key for casual use.
 - Respond in under 2 s for short prompts on a modern laptop.
@@ -20,6 +21,7 @@ Use **Claude Haiku (via Anthropic Messages API)** with a structured output
 prompt that maps a free-text description to a JSON `Partial<EditParams>` diff.
 
 **Architecture:**
+
 1. `src/ai/nlEditAssistant.ts` — the public entry point. Sends the user's
    prompt plus the current `EditParams` (for relative moves like "a bit more")
    to the Anthropic API via `fetch`.
@@ -29,9 +31,10 @@ prompt that maps a free-text description to a JSON `Partial<EditParams>` diff.
 3. The response is parsed and validated against `EDIT_RANGES`; out-of-range
    values are clamped, unrecognised keys are dropped.
 4. The diff is applied via `editStore.setParams(diff)` + `commit('AI edit:
-   <prompt>')` so it is undoable.
+<prompt>')` so it is undoable.
 
 **API key handling:**
+
 - The user pastes their Anthropic API key once into Settings; it is stored in
   `localStorage` (not synced to any server).
 - The key is never logged or included in error messages.

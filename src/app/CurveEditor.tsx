@@ -198,21 +198,37 @@ export function CurveEditor() {
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
       >
-        {bins && channel !== 'master' && (() => {
-          const data = bins[channel === 'red' ? 'r' : channel === 'green' ? 'g' : 'b'];
-          const peak = Math.max(...Array.from(data));
-          if (peak === 0) return null;
-          const barW = SIZE / HISTOGRAM_BINS;
-          const fill = channel === 'red' ? 'rgba(255,80,80,0.22)' : channel === 'green' ? 'rgba(80,200,80,0.22)' : 'rgba(80,120,255,0.22)';
-          return (
-            <g aria-hidden="true">
-              {Array.from(data).map((count, i) => {
-                const h = (count / peak) * SIZE;
-                return <rect key={i} x={i * barW} y={SIZE - h} width={barW + 0.5} height={h} fill={fill} />;
-              })}
-            </g>
-          );
-        })()}
+        {bins &&
+          channel !== 'master' &&
+          (() => {
+            const data = bins[channel === 'red' ? 'r' : channel === 'green' ? 'g' : 'b'];
+            const peak = Math.max(...Array.from(data));
+            if (peak === 0) return null;
+            const barW = SIZE / HISTOGRAM_BINS;
+            const fill =
+              channel === 'red'
+                ? 'rgba(255,80,80,0.22)'
+                : channel === 'green'
+                  ? 'rgba(80,200,80,0.22)'
+                  : 'rgba(80,120,255,0.22)';
+            return (
+              <g aria-hidden="true">
+                {Array.from(data).map((count, i) => {
+                  const h = (count / peak) * SIZE;
+                  return (
+                    <rect
+                      key={i}
+                      x={i * barW}
+                      y={SIZE - h}
+                      width={barW + 0.5}
+                      height={h}
+                      fill={fill}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })()}
         {[0.25, 0.5, 0.75].map((t) => (
           <g key={t}>
             <line className={styles.grid} x1={t * SIZE} y1={0} x2={t * SIZE} y2={SIZE} />

@@ -2,10 +2,17 @@
 import { describe, expect, test } from 'vitest';
 import { encodeTiff } from '@/io/tiff-encode';
 
-function makeImageData(width: number, height: number, fill: [number, number, number, number] = [128, 64, 32, 255]): ImageData {
+function makeImageData(
+  width: number,
+  height: number,
+  fill: [number, number, number, number] = [128, 64, 32, 255],
+): ImageData {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < data.length; i += 4) {
-    data[i] = fill[0]; data[i + 1] = fill[1]; data[i + 2] = fill[2]; data[i + 3] = fill[3];
+    data[i] = fill[0];
+    data[i + 1] = fill[1];
+    data[i + 2] = fill[2];
+    data[i + 3] = fill[3];
   }
   return { width, height, data, colorSpace: 'srgb' } as ImageData;
 }
@@ -31,8 +38,8 @@ describe('encodeTiff', () => {
     // Pixel data offset = ifdEnd + BPS(6) + Xres(8) + Yres(8)
     const pixelOffset = 8 + 2 + 12 * 12 + 4 + 6 + 8 + 8;
     const view = new DataView(tiff.buffer);
-    expect(view.getUint16(pixelOffset,     true)).toBe(255 * 257); // R → 65535
-    expect(view.getUint16(pixelOffset + 2, true)).toBe(0);         // G → 0
+    expect(view.getUint16(pixelOffset, true)).toBe(255 * 257); // R → 65535
+    expect(view.getUint16(pixelOffset + 2, true)).toBe(0); // G → 0
     expect(view.getUint16(pixelOffset + 4, true)).toBe(128 * 257); // B → 32896
   });
 

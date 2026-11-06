@@ -78,4 +78,7 @@ sign into on both the laptop and the iPad.
   originals to Cloudflare R2 (no egress fees) and keep Supabase for auth+metadata.
 - To reach it from the iPad over the internet (not just your LAN), host the built
   app on Netlify/Vercel/Cloudflare Pages and open that URL on the iPad.
+
+```
+
 ```

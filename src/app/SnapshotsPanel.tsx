@@ -33,12 +33,7 @@ export function SnapshotsPanel() {
 
   return (
     <div className={styles.snapshotsPanel}>
-      <button
-        type="button"
-        className={styles.textButton}
-        onClick={handleAdd}
-        disabled={!hasImage}
-      >
+      <button type="button" className={styles.textButton} onClick={handleAdd} disabled={!hasImage}>
         + Add snapshot
       </button>
       {versions.length === 0 ? (
@@ -67,7 +62,9 @@ export function SnapshotsPanel() {
               <button
                 type="button"
                 className={styles.snapshotAction}
-                onClick={() => { if (window.confirm(`Delete "${v.name}"?`)) remove(v.id); }}
+                onClick={() => {
+                  if (window.confirm(`Delete "${v.name}"?`)) remove(v.id);
+                }}
                 title="Delete"
               >
                 ✕

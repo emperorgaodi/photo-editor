@@ -110,5 +110,10 @@ export function dragCornerLocked(
     height = maxHeight;
     width = height * targetWH;
   }
-  return { x: isWest ? anchorX - width : anchorX, y: isNorth ? anchorY - height : anchorY, width, height };
+  return {
+    x: isWest ? anchorX - width : anchorX,
+    y: isNorth ? anchorY - height : anchorY,
+    width,
+    height,
+  };
 }

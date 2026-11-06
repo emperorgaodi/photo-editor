@@ -21,7 +21,10 @@
   font-size: var(--fs-xs, 0.68rem);
   font-family: var(--font-ui);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s;
   white-space: nowrap;
   line-height: 1.2;
 }
@@ -113,7 +116,9 @@
   border: none;
   cursor: pointer;
   line-height: 1;
-  transition: color 0.1s, background 0.1s;
+  transition:
+    color 0.1s,
+    background 0.1s;
 }
 
 .iconBtn:hover {
@@ -227,7 +232,9 @@
   color: var(--c-text-muted);
   cursor: pointer;
   text-align: center;
-  transition: background 0.1s, color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s;
 }
 
 .typeOption:hover {
@@ -244,7 +251,10 @@
   font-size: var(--fs-xs, 0.68rem);
   color: var(--c-text-faint);
   cursor: pointer;
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s,
+    border-color 0.1s;
   text-align: center;
 }
 

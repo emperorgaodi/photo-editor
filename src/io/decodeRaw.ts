@@ -61,15 +61,25 @@ export async function decodeRaw(
     const pixels =
       imgData.data instanceof Uint16Array
         ? imgData.data
-        : new Uint16Array(imgData.data.buffer, imgData.data.byteOffset, imgData.data.byteLength / 2);
+        : new Uint16Array(
+            imgData.data.buffer,
+            imgData.data.byteOffset,
+            imgData.data.byteLength / 2,
+          );
 
     // cam_xyz is a 4×3 matrix; take the first 3 rows (R, G, B channels).
     const camXyz = meta?.color_data?.cam_xyz;
     const colorMatrix = camXyz
       ? new Float64Array([
-          camXyz[0]![0]!, camXyz[0]![1]!, camXyz[0]![2]!,
-          camXyz[1]![0]!, camXyz[1]![1]!, camXyz[1]![2]!,
-          camXyz[2]![0]!, camXyz[2]![1]!, camXyz[2]![2]!,
+          camXyz[0]![0]!,
+          camXyz[0]![1]!,
+          camXyz[0]![2]!,
+          camXyz[1]![0]!,
+          camXyz[1]![1]!,
+          camXyz[1]![2]!,
+          camXyz[2]![0]!,
+          camXyz[2]![1]!,
+          camXyz[2]![2]!,
         ])
       : IDENTITY_3X3.slice();
 

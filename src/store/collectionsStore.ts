@@ -25,13 +25,20 @@ export interface Collection {
 }
 
 /** Returns the IDs of photos that match a smart album's criteria. Pure. */
-export function smartAlbumMembers(photos: readonly LibraryPhoto[], criteria: SmartCriteria): string[] {
+export function smartAlbumMembers(
+  photos: readonly LibraryPhoto[],
+  criteria: SmartCriteria,
+): string[] {
   return photos
     .filter((p) => {
       if (criteria.minRating !== undefined && (p.rating ?? 0) < criteria.minRating) return false;
       if (criteria.flag !== undefined && p.flag !== criteria.flag) return false;
       if (criteria.label !== undefined && p.label !== criteria.label) return false;
-      if (criteria.format !== undefined && (p.format ?? '').toLowerCase() !== criteria.format.toLowerCase()) return false;
+      if (
+        criteria.format !== undefined &&
+        (p.format ?? '').toLowerCase() !== criteria.format.toLowerCase()
+      )
+        return false;
       return true;
     })
     .map((p) => p.id);
@@ -57,10 +64,7 @@ export const useCollectionsStore = create<CollectionsState>()(
       activeCollectionId: null,
       createCollection: (name) =>
         set((state) => ({
-          collections: [
-            ...state.collections,
-            { id: `col_${Date.now()}`, name, photoIds: [] },
-          ],
+          collections: [...state.collections, { id: `col_${Date.now()}`, name, photoIds: [] }],
         })),
       createSmartAlbum: (name, criteria) =>
         set((state) => ({

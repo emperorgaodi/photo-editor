@@ -37,7 +37,12 @@ function soften(coverage: Float32Array, width: number, height: number, passes = 
 }
 
 /** Flood fill from `seeds` over pixels where `allowed` is true; returns 0/1 coverage. */
-function flood(width: number, height: number, seeds: number[], allowed: (i: number) => boolean): Float32Array {
+function flood(
+  width: number,
+  height: number,
+  seeds: number[],
+  allowed: (i: number) => boolean,
+): Float32Array {
   const out = new Float32Array(width * height);
   const stack = seeds.filter(allowed);
   for (const s of stack) out[s] = 1;
@@ -54,7 +59,8 @@ function flood(width: number, height: number, seeds: number[], allowed: (i: numb
   return out;
 }
 
-const rgb = (s: Sample, i: number) => [s.data[i * 4]! / 255, s.data[i * 4 + 1]! / 255, s.data[i * 4 + 2]! / 255] as const;
+const rgb = (s: Sample, i: number) =>
+  [s.data[i * 4]! / 255, s.data[i * 4 + 1]! / 255, s.data[i * 4 + 2]! / 255] as const;
 
 /** Sky: bright, blue-ish or near-neutral pixels connected to the top edge. */
 export function skyCoverage(sample: Sample): Float32Array {
@@ -76,7 +82,8 @@ export function subjectCoverage(sample: Sample): Float32Array {
   const margin = Math.max(1, Math.round(Math.min(width, height) * 0.06));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (x < margin || y < margin || x >= width - margin || y >= height - margin) border.push(y * width + x);
+      if (x < margin || y < margin || x >= width - margin || y >= height - margin)
+        border.push(y * width + x);
     }
   }
   const mean = [0, 0, 0];
@@ -102,5 +109,9 @@ export function subjectCoverage(sample: Sample): Float32Array {
     }
   }
   if (seed < 0 || best < threshold) return new Float32Array(width * height);
-  return soften(flood(width, height, [seed], (i) => distance[i]! >= threshold), width, height);
+  return soften(
+    flood(width, height, [seed], (i) => distance[i]! >= threshold),
+    width,
+    height,
+  );
 }

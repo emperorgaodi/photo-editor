@@ -37,7 +37,14 @@ describe('computeLayout', () => {
   });
 
   test('per-side mm borders with fill crops the source to the remaining area', () => {
-    const border = { unit: 'mm', uniform: false, top: MM_PER_IN, right: 0, bottom: 0, left: 0 } as const;
+    const border = {
+      unit: 'mm',
+      uniform: false,
+      top: MM_PER_IN,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    } as const;
     const layout = computeLayout(settings({ border, aspect: 'fill' }), 3000, 2000)!;
     expect(layout.photoRect).toEqual({ x: 0, y: 300, w: 1800, h: 900 });
     expect(layout.cropRect).toEqual({ x: 0, y: 250, w: 3000, h: 1500 });

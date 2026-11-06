@@ -232,6 +232,7 @@ export function wheelZoomFactor(
         : 1;
   const sensitivity = isTrackpadPinch ? TRACKPAD_PINCH_ZOOM_PER_PX : WHEEL_ZOOM_PER_PX;
   // ponytail: clamp pixel-mode delta to prevent Windows/Tauri oversized wheel events (~300-500/notch)
-  const effectiveDelta = deltaMode === 0 ? clamp(deltaY, -WHEEL_DELTA_CLAMP, WHEEL_DELTA_CLAMP) : deltaY;
+  const effectiveDelta =
+    deltaMode === 0 ? clamp(deltaY, -WHEEL_DELTA_CLAMP, WHEEL_DELTA_CLAMP) : deltaY;
   return Math.exp(-effectiveDelta * unit * sensitivity);
 }

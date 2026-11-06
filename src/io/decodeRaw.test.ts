@@ -29,9 +29,15 @@ const mockLibRawState = vi.hoisted(() => ({
 
 vi.mock('libraw-wasm', () => {
   class MockLibRaw {
-    open() { return Promise.resolve(undefined); }
-    metadata() { return Promise.resolve(mockLibRawState.metadata); }
-    imageData() { return Promise.resolve(mockLibRawState.imageData); }
+    open() {
+      return Promise.resolve(undefined);
+    }
+    metadata() {
+      return Promise.resolve(mockLibRawState.metadata);
+    }
+    imageData() {
+      return Promise.resolve(mockLibRawState.imageData);
+    }
     dispose() {}
   }
   return { default: MockLibRaw };
@@ -62,7 +68,14 @@ describe('decodeRaw', () => {
     const prev = mockLibRawState.metadata;
     mockLibRawState.metadata = { camera_make: 'Unknown', camera_model: '' };
     const prevImg = mockLibRawState.imageData;
-    mockLibRawState.imageData = { width: 1, height: 1, colors: 3, bits: 16, dataSize: 6, data: new Uint16Array([0, 0, 0]) };
+    mockLibRawState.imageData = {
+      width: 1,
+      height: 1,
+      colors: 3,
+      bits: 16,
+      dataSize: 6,
+      data: new Uint16Array([0, 0, 0]),
+    };
     try {
       const result = await decodeRaw(new ArrayBuffer(8));
       expect(result.colorMatrix).toEqual(new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]));

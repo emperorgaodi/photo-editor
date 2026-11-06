@@ -94,7 +94,8 @@ const SIGNATURES: readonly FormatSignature[] = [
     label: 'CR2',
     mimeType: 'image/x-canon-cr2',
     strategy: 'raw',
-    matches: (header) => hasBytesAt(header, TIFF_LE_MAGIC) && hasBytesAt(header, CR2_MAGIC, CR2_OFFSET),
+    matches: (header) =>
+      hasBytesAt(header, TIFF_LE_MAGIC) && hasBytesAt(header, CR2_MAGIC, CR2_OFFSET),
   },
   {
     // CR3 (Canon): ISO-BMFF container with "crx " ftyp brand — must precede the HEIC entry.
@@ -103,7 +104,8 @@ const SIGNATURES: readonly FormatSignature[] = [
     mimeType: 'image/x-canon-cr3',
     strategy: 'raw',
     matches: (header) =>
-      hasBytesAt(header, FTYP_MAGIC, FTYP_OFFSET) && fourCharAt(header, FTYP_BRAND_OFFSET) === CR3_BRAND,
+      hasBytesAt(header, FTYP_MAGIC, FTYP_OFFSET) &&
+      fourCharAt(header, FTYP_BRAND_OFFSET) === CR3_BRAND,
   },
   {
     // RAF (Fujifilm): unique 8-byte "FUJIFILM" magic.

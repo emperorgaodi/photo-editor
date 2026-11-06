@@ -60,7 +60,10 @@
   line-height: 1;
   flex-shrink: 0;
 }
-.closeBtn:hover { color: var(--c-text); background: var(--c-surface); }
+.closeBtn:hover {
+  color: var(--c-text);
+  background: var(--c-surface);
+}
 
 .steps {
   display: flex;
@@ -126,4 +129,6 @@
   font-weight: 600;
   font-size: var(--fs-base);
 }
-.gotIt:hover { opacity: 0.9; }
+.gotIt:hover {
+  opacity: 0.9;
+}

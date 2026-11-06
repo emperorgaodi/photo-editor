@@ -38,7 +38,8 @@ const photoInput = (page: Page) => page.locator('input[type="file"][accept*="ima
 test.beforeEach(async ({ page }) => {
   // Skip the first-visit tutorial dialogs so they don't cover the editor.
   await page.addInitScript(() => {
-    for (const m of ['library', 'cull', 'develop']) localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
+    for (const m of ['library', 'cull', 'develop'])
+      localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
   });
   await page.goto('/?app');
   // The editor chunk is lazy-loaded; a cold first load (notably WebKit) can exceed the 5s default.

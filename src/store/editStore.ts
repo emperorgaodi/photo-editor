@@ -42,7 +42,10 @@ const INITIAL_PARAMS = createDefaultEdits(false);
 /** The mutable edit fields carried by a snapshot, for undo/redo/jump to restore. */
 function snapshotState(
   snapshot: EditSnapshot,
-): Pick<EditSnapshot, 'params' | 'geometry' | 'curve' | 'locals' | 'retouch' | 'patches' | 'redEye'> {
+): Pick<
+  EditSnapshot,
+  'params' | 'geometry' | 'curve' | 'locals' | 'retouch' | 'patches' | 'redEye'
+> {
   return {
     params: snapshot.params,
     geometry: snapshot.geometry,
@@ -112,7 +115,12 @@ interface EditState {
   /** Flips a local's inside/outside coverage, as one undo step. */
   toggleLocalInvert: (id: string) => void;
   /** Adds a retouch spot from a destination disc and source point, as one undo step. */
-  addRetouch: (kind: 'heal' | 'clone', dst: RetouchDisc, src: RetouchPoint, feather?: number) => void;
+  addRetouch: (
+    kind: 'heal' | 'clone',
+    dst: RetouchDisc,
+    src: RetouchPoint,
+    feather?: number,
+  ) => void;
   /** Patches a retouch spot's fields (drag dst/src, feather/opacity). Live; commit on release. */
   updateRetouch: (id: string, patch: Partial<Omit<RetouchSpot, 'id'>>) => void;
   /** Removes a retouch spot by id, as one undo step. */
@@ -235,7 +243,10 @@ export const useEditStore = create<EditState>()((set) => ({
     set((state) => ({
       locals: mapLocal(state.locals, id, (local) =>
         componentId
-          ? { ...local, components: local.components?.map((c) => (c.id === componentId ? { ...c, mask } : c)) }
+          ? {
+              ...local,
+              components: local.components?.map((c) => (c.id === componentId ? { ...c, mask } : c)),
+            }
           : { ...local, mask },
       ),
     })),
@@ -247,7 +258,13 @@ export const useEditStore = create<EditState>()((set) => ({
       }));
       return {
         locals,
-        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Add to mask', null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), locals },
+          'Add to mask',
+          null,
+          Date.now(),
+        ),
       };
     }),
   removeLocalComponent: (id, componentId) =>
@@ -258,7 +275,13 @@ export const useEditStore = create<EditState>()((set) => ({
       }));
       return {
         locals,
-        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Remove from mask', null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), locals },
+          'Remove from mask',
+          null,
+          Date.now(),
+        ),
       };
     }),
   renameLocal: (id, name) =>
@@ -271,7 +294,13 @@ export const useEditStore = create<EditState>()((set) => ({
       });
       return {
         locals,
-        history: pushHistory(state.history, { ...snapshotState(state), locals }, 'Rename mask', null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), locals },
+          'Rename mask',
+          null,
+          Date.now(),
+        ),
       };
     }),
   setLocalParam: (id, key, value) =>
@@ -332,7 +361,13 @@ export const useEditStore = create<EditState>()((set) => ({
       const redEye = [...state.redEye, makeRedEyeSpot(x, y, radius)];
       return {
         redEye,
-        history: pushHistory(state.history, { ...snapshotState(state), redEye }, 'Red eye', null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), redEye },
+          'Red eye',
+          null,
+          Date.now(),
+        ),
       };
     }),
   updateRedEye: (id, patch) =>
@@ -344,7 +379,13 @@ export const useEditStore = create<EditState>()((set) => ({
       const redEye = state.redEye.filter((spot) => spot.id !== id);
       return {
         redEye,
-        history: pushHistory(state.history, { ...snapshotState(state), redEye }, 'Delete red eye', null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), redEye },
+          'Delete red eye',
+          null,
+          Date.now(),
+        ),
       };
     }),
   addPatch: (patch) =>
@@ -414,7 +455,13 @@ export const useEditStore = create<EditState>()((set) => ({
       const next = { params: { ...state.params, ...patch } };
       return {
         params: next.params,
-        history: pushHistory(state.history, { ...snapshotState(state), ...next }, `Reset group`, null, Date.now()),
+        history: pushHistory(
+          state.history,
+          { ...snapshotState(state), ...next },
+          `Reset group`,
+          null,
+          Date.now(),
+        ),
       };
     }),
   clipboard: null,

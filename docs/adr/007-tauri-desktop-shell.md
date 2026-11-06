@@ -16,6 +16,7 @@ desktop shell. The two mainstream options are Tauri 2 and Electron.
 Use **Tauri 2** (Rust back-end, system webview front-end).
 
 **WebGL2 availability:**
+
 - macOS (WebKit/WKWebView 616+): WebGL2 available; Display-P3 canvas works.
 - Windows (WebView2/Edge 106+): WebGL2 available; P3 canvas available on
   Win 11 22H2+ with colour-managed displays.
@@ -29,12 +30,14 @@ Tauri sidecar) would halve decode time but doubles the Rust build complexity
 and platform CI surface. Defer until perf profiling shows WASM is a bottleneck.
 
 **File system access:**
+
 - Tauri's `fs` plugin replaces the `<input type="file">` flow for drag-and-drop
   and file associations; the web-side `File` API still works for manual picks.
 - The app registers `.cr3`, `.nef`, `.arw`, `.dng`, `.raf`, `.rw2` file
   associations in `tauri.conf.json`.
 
 **Signing and notarisation:**
+
 - macOS: Apple Developer ID certificate; notarised via `xcrun notarytool`.
 - Windows: EV code-signing certificate; submitted to Microsoft SmartScreen
   portal after first release.

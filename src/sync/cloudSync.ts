@@ -88,7 +88,9 @@ export async function signOut(): Promise<void> {
 export function subscribeToAuthState(callback: (user: User | null) => void): () => void {
   const supabase = getClient();
   if (!supabase) return () => {};
-  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user ?? null);
   });
   return () => subscription.unsubscribe();

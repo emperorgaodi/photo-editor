@@ -13,6 +13,7 @@ open-source RAW library; `libraw-wasm` ships it as a WebAssembly module that
 can be loaded from npm.
 
 Key constraints:
+
 - The main thread must stay responsive during decode (up to ~20 MP images).
 - The WASM module is large (~2 MB gzipped); it should not be in the initial bundle.
 - The output must be 16-bit linear camera RGB so the pipeline can apply a
@@ -35,6 +36,7 @@ returned alongside the pixel data so the pipeline can select the matching DCP
 profile (issue #65).
 
 Lazy-load strategy:
+
 1. `decodeRaw(file: File): Promise<RawDecodeResult>` in `src/io/decodeRaw.ts`
    checks the file extension; if RAW, it starts the worker via dynamic import.
 2. The worker module-side `import()` fetches `libraw-wasm` only once; subsequent
@@ -43,6 +45,7 @@ Lazy-load strategy:
    WASM heap.
 
 Decode time benchmarks (Apple M3, Chrome 125):
+
 - Sony ARW 24 MP (A7 IV): ~320 ms decode, ~140 MB peak memory
 - Canon CR3 20 MP (R6): ~290 ms decode, ~130 MB peak
 - Nikon NEF 45 MP (Z7 II): ~540 ms, ~220 MB peak
@@ -71,7 +74,7 @@ so the UI can handle it uniformly.
 - Adds ~2 MB (gzipped) to the lazy-loaded worker bundle; no impact on initial
   load.
 - The `RawDecodeResult` type (`{ pixels: Uint16Array; width: number; height:
-  number; cameraMake: string; cameraModel: string; colorMatrix: Float64Array }`)
+number; cameraMake: string; cameraModel: string; colorMatrix: Float64Array }`)
   becomes a shared contract between `decodeRaw.ts` and the pipeline's
   `setRawImage` method (issue #43).
 - DCP profile lookup (issue #65) keys on `cameraMake + cameraModel` from this

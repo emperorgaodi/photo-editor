@@ -85,7 +85,8 @@ export function CropTool() {
 
   // Picking a preset in CropPanel reshapes the rectangle to it.
   useEffect(() => {
-    if (pixelRatio > 0) setLocalCrop((current) => applyAspectRatio(current, pixelRatio, imageAspect));
+    if (pixelRatio > 0)
+      setLocalCrop((current) => applyAspectRatio(current, pixelRatio, imageAspect));
   }, [pixelRatio, imageAspect]);
 
   // On open: remember the current crop, fit the view and show the whole image.
@@ -158,7 +159,10 @@ export function CropTool() {
   };
   const angleAt = (event: React.PointerEvent) =>
     imageBox
-      ? (Math.atan2(event.clientY - (imageBox.top + imageBox.height / 2), event.clientX - (imageBox.left + imageBox.width / 2)) *
+      ? (Math.atan2(
+          event.clientY - (imageBox.top + imageBox.height / 2),
+          event.clientX - (imageBox.left + imageBox.width / 2),
+        ) *
           180) /
         Math.PI
       : 0;
@@ -187,7 +191,12 @@ export function CropTool() {
     if (state.target === 'rotate') {
       const range = EDIT_RANGES.perspRotate;
       const next = state.startRotate + (angleAt(event) - state.startAngle);
-      useEditStore.getState().setParam('perspRotate', Math.round(Math.min(range.max, Math.max(range.min, next)) * 10) / 10);
+      useEditStore
+        .getState()
+        .setParam(
+          'perspRotate',
+          Math.round(Math.min(range.max, Math.max(range.min, next)) * 10) / 10,
+        );
       return;
     }
     const dx = (event.clientX - state.x) / imageBox.width;
@@ -267,9 +276,28 @@ export function CropTool() {
             </>
           )}
           {overlayMode === 'diagonal' && (
-            <svg className={styles.diagOverlay} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
-              <line x1="0" y1="100" x2="100" y2="0" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
+            <svg
+              className={styles.diagOverlay}
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="100"
+                y2="100"
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="0.5"
+              />
+              <line
+                x1="0"
+                y1="100"
+                x2="100"
+                y2="0"
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="0.5"
+              />
             </svg>
           )}
           {CORNERS.map((corner) => (

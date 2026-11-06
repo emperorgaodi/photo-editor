@@ -72,7 +72,9 @@ export function RetouchPanel() {
       />
 
       {isRetouching && (
-        <p className={styles.panelNote}>Press on a spot, drag to a clean area to sample from. Scroll to resize the brush.</p>
+        <p className={styles.panelNote}>
+          Press on a spot, drag to a clean area to sample from. Scroll to resize the brush.
+        </p>
       )}
       {retouch.length === 0 && <p className={styles.panelNote}>No retouch spots yet.</p>}
 

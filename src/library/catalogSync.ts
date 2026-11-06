@@ -7,7 +7,13 @@
  * synced — they are large and already live in the user's photo folder. Only the
  * edit records (params, curve, masks, metadata) travel via the catalog.
  */
-import { getAllPhotos, getPhotoRecord, getSyncFolder, putPhotoRecord, type PhotoRecord } from './db';
+import {
+  getAllPhotos,
+  getPhotoRecord,
+  getSyncFolder,
+  putPhotoRecord,
+  type PhotoRecord,
+} from './db';
 import { migrate } from '@/edits/migrate';
 
 // `queryPermission` / `requestPermission` are File System Access API extensions

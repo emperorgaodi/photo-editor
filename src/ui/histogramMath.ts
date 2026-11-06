@@ -59,7 +59,12 @@ const REGIONS: ReadonlyArray<readonly [number, HistogramRegion, string]> = [
   [1, 'whites', 'Whites'],
 ];
 
-export function histogramRegion(fx: number): { key: HistogramRegion; label: string; start: number; end: number } {
+export function histogramRegion(fx: number): {
+  key: HistogramRegion;
+  label: string;
+  start: number;
+  end: number;
+} {
   const found = REGIONS.findIndex(([end]) => fx < end);
   const index = found < 0 ? REGIONS.length - 1 : found;
   const [end, key, label] = REGIONS[index]!;

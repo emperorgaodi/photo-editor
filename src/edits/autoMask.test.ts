@@ -2,7 +2,11 @@
 import { describe, expect, test } from 'vitest';
 import { skyCoverage, subjectCoverage } from '@/edits/autoMask';
 
-function image(width: number, height: number, paint: (x: number, y: number) => [number, number, number]) {
+function image(
+  width: number,
+  height: number,
+  paint: (x: number, y: number) => [number, number, number],
+) {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -22,7 +26,9 @@ describe('autoMask', () => {
   });
 
   test('subject covers a distinct central object and not the background', () => {
-    const sample = image(30, 30, (x, y) => (x > 10 && x < 20 && y > 10 && y < 20 ? [220, 40, 40] : [60, 80, 60]));
+    const sample = image(30, 30, (x, y) =>
+      x > 10 && x < 20 && y > 10 && y < 20 ? [220, 40, 40] : [60, 80, 60],
+    );
     const cov = subjectCoverage(sample);
     expect(cov[15 * 30 + 15]).toBeGreaterThan(0.9);
     expect(cov[2 * 30 + 2]).toBeLessThan(0.1);

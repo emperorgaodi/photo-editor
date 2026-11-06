@@ -118,8 +118,12 @@ describe('attachViewInput', () => {
 
   test('ctrl+= and ctrl+- zoom in and out', () => {
     const { actions } = setup();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '=', ctrlKey: true, cancelable: true }));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true, cancelable: true }));
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '=', ctrlKey: true, cancelable: true }),
+    );
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '-', ctrlKey: true, cancelable: true }),
+    );
     expect(actions.zoomAt.mock.calls[0]?.[0]).toBeGreaterThan(1);
     expect(actions.zoomAt.mock.calls[1]?.[0]).toBeLessThan(1);
   });

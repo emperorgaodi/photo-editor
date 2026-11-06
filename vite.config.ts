@@ -72,7 +72,8 @@ export default defineConfig({
       'Cross-Origin-Embedder-Policy': 'require-corp',
       // Dev server allows 'unsafe-inline' scripts because vitest browser mode
       // injects inline test orchestration scripts into the iframe.
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
       'X-Content-Type-Options': 'nosniff',
     },
   },
@@ -81,7 +82,8 @@ export default defineConfig({
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
       // Production build: stricter CSP (no inline scripts needed, no vitest).
-      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
     },
@@ -94,8 +96,10 @@ export default defineConfig({
           if (id.includes('onnxruntime-web')) return 'vendor-onnx';
           if (id.includes('@vladmandic/face-api')) return 'vendor-face';
           if (id.includes('@supabase')) return 'vendor-supabase';
-          if (id.includes('ag-psd') || id.includes('utif') || id.includes('libraw-wasm')) return 'vendor-io';
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react';
+          if (id.includes('ag-psd') || id.includes('utif') || id.includes('libraw-wasm'))
+            return 'vendor-io';
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom'))
+            return 'vendor-react';
         },
       },
     },

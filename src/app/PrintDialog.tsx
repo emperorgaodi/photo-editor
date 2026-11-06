@@ -91,7 +91,11 @@ function loadPrefs(): PrintPrefs {
 }
 
 function savePrefs(prefs: PrintPrefs): void {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* ignore */
+  }
 }
 
 function toSettings(p: PrintPrefs): PrintSettings {
@@ -113,7 +117,12 @@ function readSource(renderer: ExportRenderer) {
   try {
     const s = useEditStore.getState();
     const image = renderer.readImage(
-      s.params, s.geometry, s.curve, useLutStore.getState().cube, s.locals, s.retouch,
+      s.params,
+      s.geometry,
+      s.curve,
+      useLutStore.getState().cube,
+      s.locals,
+      s.retouch,
     );
     const full = imageDataToCanvas(image);
     const scale = Math.min(1, PREVIEW_SOURCE_SIDE / Math.max(full.width, full.height));
@@ -123,7 +132,11 @@ function readSource(renderer: ExportRenderer) {
     small.getContext('2d')?.drawImage(full, 0, 0, small.width, small.height);
     return { full, small, error: null };
   } catch (caught) {
-    return { full: null, small: null, error: caught instanceof Error ? caught.message : 'The photo could not be read.' };
+    return {
+      full: null,
+      small: null,
+      error: caught instanceof Error ? caught.message : 'The photo could not be read.',
+    };
   }
 }
 
@@ -133,7 +146,9 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 /** Keeps the physical size when the unit changes, so 10 mm doesn't become 10 in. */
 function convertLength(v: number, from: BorderUnit, to: BorderUnit, shortEdgeIn: number): number {
   const inches = from === 'mm' ? v / MM_PER_IN : from === 'in' ? v : (v / 100) * shortEdgeIn;
-  return round2(to === 'mm' ? inches * MM_PER_IN : to === 'in' ? inches : (inches / shortEdgeIn) * 100);
+  return round2(
+    to === 'mm' ? inches * MM_PER_IN : to === 'in' ? inches : (inches / shortEdgeIn) * 100,
+  );
 }
 
 export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
@@ -149,7 +164,8 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
     setPrefs((p) => ({ ...p, border: { ...p.border, ...patch } }));
 
   const layout = useMemo(
-    () => (source.full ? computeLayout(toSettings(prefs), source.full.width, source.full.height) : null),
+    () =>
+      source.full ? computeLayout(toSettings(prefs), source.full.width, source.full.height) : null,
     [prefs, source.full],
   );
 
@@ -179,7 +195,10 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
         const ctx = page.getContext('2d')!;
         const data = ctx.getImageData(0, 0, page.width, page.height);
         const blob = await encodeImage(data, { format: prefs.fileFormat, quality: 0.95 });
-        const name = exportFileName(fileName ?? 'photo', prefs.fileFormat).replace(/(\.\w+)$/, '_print$1');
+        const name = exportFileName(fileName ?? 'photo', prefs.fileFormat).replace(
+          /(\.\w+)$/,
+          '_print$1',
+        );
         downloadBlob(blob, name);
       }
     } catch (caught) {
@@ -201,7 +220,13 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
 
   function changeBorderUnit(to: BorderUnit): void {
     const c = (v: number) => convertLength(v, b.unit, to, shortEdgeIn);
-    updateBorder({ unit: to, top: c(b.top), right: c(b.right), bottom: c(b.bottom), left: c(b.left) });
+    updateBorder({
+      unit: to,
+      top: c(b.top),
+      right: c(b.right),
+      bottom: c(b.bottom),
+      left: c(b.left),
+    });
   }
   const lowPpi = layout && layout.effectivePpi < layout.dpi;
 
@@ -214,29 +239,66 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
         aria-modal="true"
         aria-labelledby={TITLE_ID}
         tabIndex={-1}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !isBusy) onClose(); }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !isBusy) onClose();
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={ex.titleBar}>
-          <h2 id={TITLE_ID} className={ex.title}>Print</h2>
+          <h2 id={TITLE_ID} className={ex.title}>
+            Print
+          </h2>
         </div>
 
         <div className={styles.body}>
           <div className={styles.controls}>
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-paper">Paper:</label>
-              <select id="print-paper" className={ex.sel} value={isCustomPaper ? 'custom' : prefs.paperId} onChange={(e) => update({ paperId: e.target.value })}>
-                {PAPER_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              <label className={ex.rowKey} htmlFor="print-paper">
+                Paper:
+              </label>
+              <select
+                id="print-paper"
+                className={ex.sel}
+                value={isCustomPaper ? 'custom' : prefs.paperId}
+                onChange={(e) => update({ paperId: e.target.value })}
+              >
+                {PAPER_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
                 <option value="custom">Custom…</option>
               </select>
             </div>
             {isCustomPaper && (
               <div className={ex.formRow}>
                 <span className={ex.rowKey}>Size:</span>
-                <input type="number" aria-label="Paper width" className={ex.numBox} min={0.5} step={0.1} value={prefs.customW} onChange={(e) => update({ customW: num(e.target.value) })} />
+                <input
+                  type="number"
+                  aria-label="Paper width"
+                  className={ex.numBox}
+                  min={0.5}
+                  step={0.1}
+                  value={prefs.customW}
+                  onChange={(e) => update({ customW: num(e.target.value) })}
+                />
                 <span className={styles.times}>×</span>
-                <input type="number" aria-label="Paper height" className={ex.numBox} min={0.5} step={0.1} value={prefs.customH} onChange={(e) => update({ customH: num(e.target.value) })} />
-                <select aria-label="Paper unit" className={ex.sel} style={{ minWidth: 0 }} value={prefs.customUnit} onChange={(e) => changePaperUnit(e.target.value as 'in' | 'mm')}>
+                <input
+                  type="number"
+                  aria-label="Paper height"
+                  className={ex.numBox}
+                  min={0.5}
+                  step={0.1}
+                  value={prefs.customH}
+                  onChange={(e) => update({ customH: num(e.target.value) })}
+                />
+                <select
+                  aria-label="Paper unit"
+                  className={ex.sel}
+                  style={{ minWidth: 0 }}
+                  value={prefs.customUnit}
+                  onChange={(e) => changePaperUnit(e.target.value as 'in' | 'mm')}
+                >
                   <option value="in">in</option>
                   <option value="mm">mm</option>
                 </select>
@@ -244,8 +306,15 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
             )}
 
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-orientation">Orientation:</label>
-              <select id="print-orientation" className={ex.sel} value={prefs.orientation} onChange={(e) => update({ orientation: e.target.value as Orientation })}>
+              <label className={ex.rowKey} htmlFor="print-orientation">
+                Orientation:
+              </label>
+              <select
+                id="print-orientation"
+                className={ex.sel}
+                value={prefs.orientation}
+                onChange={(e) => update({ orientation: e.target.value as Orientation })}
+              >
                 <option value="auto">Auto (match photo)</option>
                 <option value="portrait">Portrait</option>
                 <option value="landscape">Landscape</option>
@@ -253,19 +322,37 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
             </div>
 
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-dpi">Resolution:</label>
+              <label className={ex.rowKey} htmlFor="print-dpi">
+                Resolution:
+              </label>
               <select
                 id="print-dpi"
                 className={ex.sel}
                 value={prefs.dpiCustom ? 'custom' : String(prefs.dpi)}
-                onChange={(e) => (e.target.value === 'custom' ? update({ dpiCustom: true }) : update({ dpiCustom: false, dpi: num(e.target.value) }))}
+                onChange={(e) =>
+                  e.target.value === 'custom'
+                    ? update({ dpiCustom: true })
+                    : update({ dpiCustom: false, dpi: num(e.target.value) })
+                }
               >
-                {DPI_PRESETS.map((d) => <option key={d} value={d}>{d} DPI</option>)}
+                {DPI_PRESETS.map((d) => (
+                  <option key={d} value={d}>
+                    {d} DPI
+                  </option>
+                ))}
                 <option value="custom">Custom…</option>
               </select>
               {prefs.dpiCustom && (
                 <>
-                  <input type="number" aria-label="Custom DPI" className={ex.numBox} min={36} max={1200} value={prefs.dpi} onChange={(e) => update({ dpi: num(e.target.value) })} />
+                  <input
+                    type="number"
+                    aria-label="Custom DPI"
+                    className={ex.numBox}
+                    min={36}
+                    max={1200}
+                    value={prefs.dpi}
+                    onChange={(e) => update({ dpi: num(e.target.value) })}
+                  />
                   <span className={ex.unit}>DPI</span>
                 </>
               )}
@@ -274,9 +361,23 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
             <div className={ex.formRow}>
               <span className={ex.rowKey}>Border:</span>
               {b.uniform && (
-                <input type="number" aria-label="Border size" className={ex.numBox} min={0} step={b.unit === 'in' ? 0.05 : 1} value={b.top} onChange={(e) => updateBorder({ top: num(e.target.value) })} />
+                <input
+                  type="number"
+                  aria-label="Border size"
+                  className={ex.numBox}
+                  min={0}
+                  step={b.unit === 'in' ? 0.05 : 1}
+                  value={b.top}
+                  onChange={(e) => updateBorder({ top: num(e.target.value) })}
+                />
               )}
-              <select aria-label="Border unit" className={ex.sel} style={{ minWidth: 0 }} value={b.unit} onChange={(e) => changeBorderUnit(e.target.value as BorderUnit)}>
+              <select
+                aria-label="Border unit"
+                className={ex.sel}
+                style={{ minWidth: 0 }}
+                value={b.unit}
+                onChange={(e) => changeBorderUnit(e.target.value as BorderUnit)}
+              >
                 <option value="mm">mm</option>
                 <option value="in">in</option>
                 <option value="percent">% of short edge</option>
@@ -288,9 +389,13 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
                 <input
                   type="checkbox"
                   checked={!b.uniform}
-                  onChange={(e) => updateBorder(e.target.checked
-                    ? { uniform: false, right: b.top, bottom: b.top, left: b.top }
-                    : { uniform: true })}
+                  onChange={(e) =>
+                    updateBorder(
+                      e.target.checked
+                        ? { uniform: false, right: b.top, bottom: b.top, left: b.top }
+                        : { uniform: true },
+                    )
+                  }
                 />
                 Different per side
               </label>
@@ -301,33 +406,80 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
                 {(['top', 'right', 'bottom', 'left'] as const).map((sideKey) => (
                   <label key={sideKey} className={styles.sideLabel}>
                     {sideKey[0]!.toUpperCase()}{' '}
-                    <input type="number" aria-label={`Border ${sideKey}`} className={`${ex.numBox} ${styles.sideBox}`} min={0} step={b.unit === 'in' ? 0.05 : 1} value={b[sideKey]} onChange={(e) => updateBorder({ [sideKey]: num(e.target.value) })} />
+                    <input
+                      type="number"
+                      aria-label={`Border ${sideKey}`}
+                      className={`${ex.numBox} ${styles.sideBox}`}
+                      min={0}
+                      step={b.unit === 'in' ? 0.05 : 1}
+                      value={b[sideKey]}
+                      onChange={(e) => updateBorder({ [sideKey]: num(e.target.value) })}
+                    />
                   </label>
                 ))}
               </div>
             )}
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-border-color">Border colour:</label>
-              <input id="print-border-color" type="color" value={prefs.borderColor} onChange={(e) => update({ borderColor: e.target.value })} />
+              <label className={ex.rowKey} htmlFor="print-border-color">
+                Border colour:
+              </label>
+              <input
+                id="print-border-color"
+                type="color"
+                value={prefs.borderColor}
+                onChange={(e) => update({ borderColor: e.target.value })}
+              />
             </div>
 
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-aspect">Photo shape:</label>
-              <select id="print-aspect" className={ex.sel} value={prefs.aspect} onChange={(e) => update({ aspect: e.target.value })}>
-                {ASPECTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              <label className={ex.rowKey} htmlFor="print-aspect">
+                Photo shape:
+              </label>
+              <select
+                id="print-aspect"
+                className={ex.sel}
+                value={prefs.aspect}
+                onChange={(e) => update({ aspect: e.target.value })}
+              >
+                {ASPECTS.map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
               </select>
               {prefs.aspect === 'custom' && (
                 <>
-                  <input type="number" aria-label="Aspect width" className={`${ex.numBox} ${styles.sideBox}`} min={1} value={prefs.customAspectW} onChange={(e) => update({ customAspectW: num(e.target.value) })} />
+                  <input
+                    type="number"
+                    aria-label="Aspect width"
+                    className={`${ex.numBox} ${styles.sideBox}`}
+                    min={1}
+                    value={prefs.customAspectW}
+                    onChange={(e) => update({ customAspectW: num(e.target.value) })}
+                  />
                   <span className={styles.times}>:</span>
-                  <input type="number" aria-label="Aspect height" className={`${ex.numBox} ${styles.sideBox}`} min={1} value={prefs.customAspectH} onChange={(e) => update({ customAspectH: num(e.target.value) })} />
+                  <input
+                    type="number"
+                    aria-label="Aspect height"
+                    className={`${ex.numBox} ${styles.sideBox}`}
+                    min={1}
+                    value={prefs.customAspectH}
+                    onChange={(e) => update({ customAspectH: num(e.target.value) })}
+                  />
                 </>
               )}
             </div>
 
             <div className={ex.formRow}>
-              <label className={ex.rowKey} htmlFor="print-format">Save as:</label>
-              <select id="print-format" className={ex.sel} value={prefs.fileFormat} onChange={(e) => update({ fileFormat: e.target.value as FileFormat })}>
+              <label className={ex.rowKey} htmlFor="print-format">
+                Save as:
+              </label>
+              <select
+                id="print-format"
+                className={ex.sel}
+                value={prefs.fileFormat}
+                onChange={(e) => update({ fileFormat: e.target.value as FileFormat })}
+              >
                 <option value="jpeg">JPEG</option>
                 <option value="png">PNG</option>
                 <option value="tiff">TIFF</option>
@@ -340,26 +492,58 @@ export function PrintDialog({ renderer, fileName, onClose }: PrintDialogProps) {
               <>
                 <canvas ref={previewRef} className={styles.preview} aria-label="Print preview" />
                 <p className={styles.info}>
-                  {layout.canvasW} × {layout.canvasH} px at {layout.dpi} DPI ·{' '}
-                  photo {(layout.photoRect.w / layout.dpi).toFixed(2)} × {(layout.photoRect.h / layout.dpi).toFixed(2)} in
+                  {layout.canvasW} × {layout.canvasH} px at {layout.dpi} DPI · photo{' '}
+                  {(layout.photoRect.w / layout.dpi).toFixed(2)} ×{' '}
+                  {(layout.photoRect.h / layout.dpi).toFixed(2)} in
                 </p>
-                {layout.clamped && <p className={styles.warn}>Reduced to {layout.dpi} DPI — the browser can't draw a page this large.</p>}
-                {lowPpi && <p className={styles.warn}>Photo is upscaled ({Math.round(layout.effectivePpi)} ppi) and may look soft up close.</p>}
+                {layout.clamped && (
+                  <p className={styles.warn}>
+                    Reduced to {layout.dpi} DPI — the browser can't draw a page this large.
+                  </p>
+                )}
+                {lowPpi && (
+                  <p className={styles.warn}>
+                    Photo is upscaled ({Math.round(layout.effectivePpi)} ppi) and may look soft up
+                    close.
+                  </p>
+                )}
               </>
             ) : (
-              <p className={styles.warn}>{source.full ? 'Borders leave no room for the photo — check the sizes.' : 'No photo to print.'}</p>
+              <p className={styles.warn}>
+                {source.full
+                  ? 'Borders leave no room for the photo — check the sizes.'
+                  : 'No photo to print.'}
+              </p>
             )}
           </div>
         </div>
 
-        {error && <p className={ex.error} role="alert">{error}</p>}
+        {error && (
+          <p className={ex.error} role="alert">
+            {error}
+          </p>
+        )}
 
         <div className={ex.footer}>
           <span />
           <div className={ex.footerRight}>
-            <button type="button" className={ex.secondary} onClick={onClose} disabled={isBusy}>Cancel</button>
-            <button type="button" className={ex.secondary} onClick={() => void run('save')} disabled={isBusy || !layout}>Save file</button>
-            <button type="button" className={ex.primary} onClick={() => void run('print')} disabled={isBusy || !layout}>
+            <button type="button" className={ex.secondary} onClick={onClose} disabled={isBusy}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={ex.secondary}
+              onClick={() => void run('save')}
+              disabled={isBusy || !layout}
+            >
+              Save file
+            </button>
+            <button
+              type="button"
+              className={ex.primary}
+              onClick={() => void run('print')}
+              disabled={isBusy || !layout}
+            >
               {isBusy ? 'Preparing…' : 'Print…'}
             </button>
           </div>

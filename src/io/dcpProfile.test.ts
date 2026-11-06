@@ -57,11 +57,7 @@ const IDENTITY_COL_MAJOR = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 // Non-symmetric test matrix (row-major)
 const TEST_MATRIX_ROW = [0.7, 0.2, 0.1, 0.05, 0.85, 0.1, 0.02, 0.08, 0.9];
 // Transposed to column-major: col[c*3+r] = row[r*3+c]
-const TEST_MATRIX_COL = new Float32Array([
-  0.7, 0.05, 0.02,
-  0.2, 0.85, 0.08,
-  0.1, 0.1, 0.9,
-]);
+const TEST_MATRIX_COL = new Float32Array([0.7, 0.05, 0.02, 0.2, 0.85, 0.08, 0.1, 0.1, 0.9]);
 
 describe('parseDcp', () => {
   test('reads ForwardMatrix2 when present', () => {
@@ -91,9 +87,15 @@ describe('parseDcp', () => {
     expect(result.source).toBe('blended');
     const blendedRow = IDENTITY_ROW_MAJOR.map((v, i) => (v + TEST_MATRIX_ROW[i]!) / 2);
     const expectedCol = new Float32Array([
-      blendedRow[0]!, blendedRow[3]!, blendedRow[6]!,
-      blendedRow[1]!, blendedRow[4]!, blendedRow[7]!,
-      blendedRow[2]!, blendedRow[5]!, blendedRow[8]!,
+      blendedRow[0]!,
+      blendedRow[3]!,
+      blendedRow[6]!,
+      blendedRow[1]!,
+      blendedRow[4]!,
+      blendedRow[7]!,
+      blendedRow[2]!,
+      blendedRow[5]!,
+      blendedRow[8]!,
     ]);
     result.forwardMatrix.forEach((v, i) => {
       expect(v).toBeCloseTo(expectedCol[i]!, 3);

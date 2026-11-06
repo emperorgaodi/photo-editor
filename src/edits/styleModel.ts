@@ -90,10 +90,16 @@ export async function applyMyStyle(sourcePixels?: ImageData): Promise<EditParams
   const model = await loadModel();
 
   const centroid: Partial<EditParams> = model?.presetCentroid ?? {
-    temperature: 3, tint: 10,
-    highlights: -53, shadows: 40, whites: -44, blacks: 38,
-    clarity: -2, dehaze: -3,
-    vibrance: 13, saturation: 14,
+    temperature: 3,
+    tint: 10,
+    highlights: -53,
+    shadows: 40,
+    whites: -44,
+    blacks: 38,
+    clarity: -2,
+    dehaze: -3,
+    vibrance: 13,
+    saturation: 14,
   };
 
   const result = { ...base, ...centroid };
@@ -104,16 +110,24 @@ export async function applyMyStyle(sourcePixels?: ImageData): Promise<EditParams
     const scale = 200;
 
     if (model.regressors['highlights']?.r2 && model.regressors['highlights'].r2 > 0.05) {
-      result.highlights = Math.round((centroid.highlights ?? 0) + predict(model.regressors['highlights'], features) * scale);
+      result.highlights = Math.round(
+        (centroid.highlights ?? 0) + predict(model.regressors['highlights'], features) * scale,
+      );
     }
     if (model.regressors['shadows']?.r2 && model.regressors['shadows'].r2 > 0.05) {
-      result.shadows = Math.round((centroid.shadows ?? 0) + predict(model.regressors['shadows'], features) * scale);
+      result.shadows = Math.round(
+        (centroid.shadows ?? 0) + predict(model.regressors['shadows'], features) * scale,
+      );
     }
     if (model.regressors['lights']?.r2 && model.regressors['lights'].r2 > 0.05) {
-      result.whites = Math.round((centroid.whites ?? 0) + predict(model.regressors['lights'], features) * scale);
+      result.whites = Math.round(
+        (centroid.whites ?? 0) + predict(model.regressors['lights'], features) * scale,
+      );
     }
     if (model.regressors['darks']?.r2 && model.regressors['darks'].r2 > 0.05) {
-      result.blacks = Math.round((centroid.blacks ?? 0) + predict(model.regressors['darks'], features) * scale);
+      result.blacks = Math.round(
+        (centroid.blacks ?? 0) + predict(model.regressors['darks'], features) * scale,
+      );
     }
     if (model.regressors['wb_proxy']?.r2 && model.regressors['wb_proxy'].r2 > 0.05) {
       const wbDelta = predict(model.regressors['wb_proxy'], features) * 100;

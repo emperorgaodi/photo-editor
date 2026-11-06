@@ -181,7 +181,9 @@ export function visiblePhotos(
   else if (sort === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   else if (sort === 'sharpness') sorted.sort((a, b) => (b.blurScore ?? 0) - (a.blurScore ?? 0));
   else if (sort === 'custom')
-    sorted.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name));
+    sorted.sort(
+      (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name),
+    );
   else sorted.sort((a, b) => b.updatedAt - a.updatedAt); // newest
   return sorted;
 }
@@ -222,7 +224,9 @@ interface LibraryState {
   setActiveFolder: (folder: string | null) => void;
   /** Selected photo ids, shared by the grid and the filmstrip. */
   selectedIds: ReadonlySet<string>;
-  setSelectedIds: (next: ReadonlySet<string> | ((prev: ReadonlySet<string>) => ReadonlySet<string>)) => void;
+  setSelectedIds: (
+    next: ReadonlySet<string> | ((prev: ReadonlySet<string>) => ReadonlySet<string>),
+  ) => void;
   /** Sets rating/flag/label on a photo (persisted + reflected locally). */
   setAttributes: (id: string, patch: PhotoAttributes) => void;
   setSort: (sort: LibrarySort) => void;
@@ -258,8 +262,18 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   refresh: async () => {
     const [records, deleted] = await Promise.all([getAllPhotos(), getDeletedPhotos()]);
     const toGrid = (r: Awaited<ReturnType<typeof getAllPhotos>>[number]) => ({
-      id: r.id, name: r.name, updatedAt: r.updatedAt, rating: r.rating, flag: r.flag,
-      folder: r.folder, order: r.order, label: r.label, blurScore: r.blurScore, dHash: r.dHash, format: r.format, faces: r.faces,
+      id: r.id,
+      name: r.name,
+      updatedAt: r.updatedAt,
+      rating: r.rating,
+      flag: r.flag,
+      folder: r.folder,
+      order: r.order,
+      label: r.label,
+      blurScore: r.blurScore,
+      dHash: r.dHash,
+      format: r.format,
+      faces: r.faces,
     });
     set({ photos: records.map(toGrid), deletedPhotos: deleted.map(toGrid) });
   },
@@ -325,10 +339,14 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     const jobs = useJobStore.getState();
     const jobId = jobs.start({ kind: 'import', label: `Importing ${files.length} photos` });
     try {
-      const result = await runImport(files, (done, total) => {
-        set({ progress: { done, total } });
-        jobs.update(jobId, { progress: total > 0 ? done / total : 0 });
-      }, folder);
+      const result = await runImport(
+        files,
+        (done, total) => {
+          set({ progress: { done, total } });
+          jobs.update(jobId, { progress: total > 0 ? done / total : 0 });
+        },
+        folder,
+      );
       await get().refresh();
       jobs.finish(jobId, 'done');
       return result;

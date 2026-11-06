@@ -11,13 +11,14 @@ import styles from '@/app/AppShell.module.css';
 import { openStoredPhoto } from '@/app/editPersistence';
 import { isEditableTarget } from '@/app/viewInput';
 import type { PhotoLoader } from '@/app/photoLoader';
-import { PHOTO_DRAG_TYPE, useLibraryStore, visiblePhotos, type LibraryPhoto } from '@/store/libraryStore';
-import { useThumbnailStore } from '@/store/thumbnailStore';
 import {
-  FILMSTRIP_MIN_HEIGHT,
-  FILMSTRIP_MAX_HEIGHT,
-  useUiStore,
-} from '@/store/uiStore';
+  PHOTO_DRAG_TYPE,
+  useLibraryStore,
+  visiblePhotos,
+  type LibraryPhoto,
+} from '@/store/libraryStore';
+import { useThumbnailStore } from '@/store/thumbnailStore';
+import { FILMSTRIP_MIN_HEIGHT, FILMSTRIP_MAX_HEIGHT, useUiStore } from '@/store/uiStore';
 
 interface Props {
   loader: PhotoLoader;
@@ -79,7 +80,10 @@ export function Filmstrip({ loader }: Props) {
   const sort = useLibraryStore((state) => state.sort);
   const reorder = useLibraryStore((state) => state.reorder);
   const photos = useMemo(() => {
-    const inFolder = activeFolder === null ? allPhotos : allPhotos.filter((p) => (p.folder ?? '') === activeFolder);
+    const inFolder =
+      activeFolder === null
+        ? allPhotos
+        : allPhotos.filter((p) => (p.folder ?? '') === activeFolder);
     return visiblePhotos(inFolder, filter, sort);
   }, [allPhotos, activeFolder, filter, sort]);
   const refresh = useLibraryStore((state) => state.refresh);
@@ -103,7 +107,8 @@ export function Filmstrip({ loader }: Props) {
     if (isToggle) {
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        if (next.has(id)) next.delete(id); else next.add(id);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
         return next;
       });
       return;
@@ -120,10 +125,15 @@ export function Filmstrip({ loader }: Props) {
       if (isEditableTarget(event.target)) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const ids = photos.map((p) => p.id);
-      const start = ids.indexOf(cursor.current ?? [...useLibraryStore.getState().selectedIds][0] ?? '');
+      const start = ids.indexOf(
+        cursor.current ?? [...useLibraryStore.getState().selectedIds][0] ?? '',
+      );
       if (start < 0) return;
       event.preventDefault();
-      const nextIdx = Math.min(ids.length - 1, Math.max(0, start + (event.key === 'ArrowRight' ? 1 : -1)));
+      const nextIdx = Math.min(
+        ids.length - 1,
+        Math.max(0, start + (event.key === 'ArrowRight' ? 1 : -1)),
+      );
       const nextId = ids[nextIdx]!;
       cursor.current = nextId;
       if (event.shiftKey) {
@@ -148,7 +158,11 @@ export function Filmstrip({ loader }: Props) {
   function onHandlePointerDown(event: PointerEvent<HTMLDivElement>): void {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { pointerId: event.pointerId, startY: event.clientY, startHeight: filmstripHeight };
+    drag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startHeight: filmstripHeight,
+    };
   }
 
   function onHandlePointerMove(event: PointerEvent<HTMLDivElement>): void {
@@ -165,25 +179,30 @@ export function Filmstrip({ loader }: Props) {
     drag.current = null;
   }
 
-  const content = photos.length === 0
-    ? <span className={styles.panelNote}>No photos in the library yet.</span>
-    : photos.map((photo) => (
+  const content =
+    photos.length === 0 ? (
+      <span className={styles.panelNote}>No photos in the library yet.</span>
+    ) : (
+      photos.map((photo) => (
         <FilmstripItem
           key={photo.id}
           photo={photo}
           isSelected={selectedIds.has(photo.id)}
           onSelect={(isToggle) => selectPhoto(photo.id, isToggle)}
           onActivate={() => activatePhoto(photo.id)}
-          onDropPhoto={(dragged) => reorder(dragged, photo.id, photos.map((p) => p.id))}
+          onDropPhoto={(dragged) =>
+            reorder(
+              dragged,
+              photo.id,
+              photos.map((p) => p.id),
+            )
+          }
         />
-      ));
+      ))
+    );
 
   return (
-    <footer
-      className={styles.filmstrip}
-      aria-label="Filmstrip"
-      style={{ height: filmstripHeight }}
-    >
+    <footer className={styles.filmstrip} aria-label="Filmstrip" style={{ height: filmstripHeight }}>
       <div
         className={styles.filmstripResizeHandle}
         role="separator"
@@ -195,8 +214,14 @@ export function Filmstrip({ loader }: Props) {
         onPointerUp={onHandlePointerUp}
         onPointerCancel={onHandlePointerUp}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowUp') { e.preventDefault(); setFilmstripHeight(filmstripHeight + 8); }
-          if (e.key === 'ArrowDown') { e.preventDefault(); setFilmstripHeight(filmstripHeight - 8); }
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setFilmstripHeight(filmstripHeight + 8);
+          }
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setFilmstripHeight(filmstripHeight - 8);
+          }
         }}
       />
       {content}

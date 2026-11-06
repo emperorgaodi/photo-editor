@@ -16,7 +16,10 @@ function validateResponse(raw: unknown): Partial<EditParams> {
     const range = EDIT_RANGES[rangeKey];
     if (range === undefined) continue;
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-    (diff as Record<keyof EditParams, number>)[rangeKey] = Math.min(range.max, Math.max(range.min, v));
+    (diff as Record<keyof EditParams, number>)[rangeKey] = Math.min(
+      range.max,
+      Math.max(range.min, v),
+    );
   }
   return diff;
 }

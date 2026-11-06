@@ -81,8 +81,10 @@ export function MaskOverlay() {
       else if (drag.current === 'p1') set({ ...mask, p1: p });
     } else if (mask.kind === 'radial') {
       if (drag.current === 'center') set({ ...mask, center: p });
-      else if (drag.current === 'radiusX') set({ ...mask, radiusX: Math.max(0.02, Math.abs(p.x - mask.center.x)) });
-      else if (drag.current === 'radiusY') set({ ...mask, radiusY: Math.max(0.02, Math.abs(p.y - mask.center.y)) });
+      else if (drag.current === 'radiusX')
+        set({ ...mask, radiusX: Math.max(0.02, Math.abs(p.x - mask.center.x)) });
+      else if (drag.current === 'radiusY')
+        set({ ...mask, radiusY: Math.max(0.02, Math.abs(p.y - mask.center.y)) });
     }
   }
 

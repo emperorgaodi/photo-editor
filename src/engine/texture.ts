@@ -113,9 +113,9 @@ export function uploadRaw16(
   for (let i = 0; i < n; i++) {
     const src = i * 3;
     const dst = i * 4;
-    rgba[dst]     = (pixels[src]!     / 65535);
-    rgba[dst + 1] = (pixels[src + 1]! / 65535);
-    rgba[dst + 2] = (pixels[src + 2]! / 65535);
+    rgba[dst] = pixels[src]! / 65535;
+    rgba[dst + 1] = pixels[src + 1]! / 65535;
+    rgba[dst + 2] = pixels[src + 2]! / 65535;
     rgba[dst + 3] = 1;
   }
 

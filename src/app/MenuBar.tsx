@@ -57,7 +57,12 @@ function MenuItem({ item, onClose }: { item: MenuItemDef; onClose: () => void })
   );
 }
 
-function Menu({ def, isOpen, onOpen, onClose }: {
+function Menu({
+  def,
+  isOpen,
+  onOpen,
+  onClose,
+}: {
   def: MenuDef;
   isOpen: boolean;
   onOpen: () => void;
@@ -70,8 +75,10 @@ function Menu({ def, isOpen, onOpen, onClose }: {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
       if (
-        btnRef.current && !btnRef.current.contains(e.target as Node) &&
-        panelRef.current && !panelRef.current.contains(e.target as Node)
+        btnRef.current &&
+        !btnRef.current.contains(e.target as Node) &&
+        panelRef.current &&
+        !panelRef.current.contains(e.target as Node)
       ) {
         onClose();
       }
@@ -111,11 +118,16 @@ export function MenuBar() {
 
   const {
     setModule,
-    theme, toggleTheme,
-    isLeftPanelOpen, toggleLeftPanel,
-    isRightPanelOpen, toggleRightPanel,
-    isFilmstripOpen, toggleFilmstrip,
-    softProofing, toggleSoftProofing,
+    theme,
+    toggleTheme,
+    isLeftPanelOpen,
+    toggleLeftPanel,
+    isRightPanelOpen,
+    toggleRightPanel,
+    isFilmstripOpen,
+    toggleFilmstrip,
+    softProofing,
+    toggleSoftProofing,
   } = useUiStore();
 
   const { undo, redo, copySettings, reset, clipboard, rotateBy, toggleFlipH } = useEditStore();
@@ -227,7 +239,9 @@ export function MenuBar() {
           action: () => {
             const s = useEditStore.getState();
             const cur = s.params.exposure ?? 0;
-            useEditStore.setState(st => ({ params: { ...st.params, exposure: Math.min(5, cur + 0.1) } }));
+            useEditStore.setState((st) => ({
+              params: { ...st.params, exposure: Math.min(5, cur + 0.1) },
+            }));
             s.commit('exposure up');
           },
         },
@@ -239,7 +253,9 @@ export function MenuBar() {
           action: () => {
             const s = useEditStore.getState();
             const cur = s.params.exposure ?? 0;
-            useEditStore.setState(st => ({ params: { ...st.params, exposure: Math.max(-5, cur - 0.1) } }));
+            useEditStore.setState((st) => ({
+              params: { ...st.params, exposure: Math.max(-5, cur - 0.1) },
+            }));
             s.commit('exposure down');
           },
         },
@@ -261,14 +277,16 @@ export function MenuBar() {
           label: 'Previous Photo',
           shortcut: '←',
           disabled: !hasImage,
-          action: () => document.dispatchEvent(new CustomEvent('lumina:navigatePhoto', { detail: -1 })),
+          action: () =>
+            document.dispatchEvent(new CustomEvent('lumina:navigatePhoto', { detail: -1 })),
         },
         {
           kind: 'action',
           label: 'Next Photo',
           shortcut: '→',
           disabled: !hasImage,
-          action: () => document.dispatchEvent(new CustomEvent('lumina:navigatePhoto', { detail: 1 })),
+          action: () =>
+            document.dispatchEvent(new CustomEvent('lumina:navigatePhoto', { detail: 1 })),
         },
         { kind: 'separator' },
         {
@@ -283,12 +301,13 @@ export function MenuBar() {
           label: 'Flag as Reject',
           shortcut: 'X',
           disabled: !hasImage,
-          action: () => document.dispatchEvent(new CustomEvent('lumina:flag', { detail: 'reject' })),
+          action: () =>
+            document.dispatchEvent(new CustomEvent('lumina:flag', { detail: 'reject' })),
         },
         {
           kind: 'submenu',
           label: 'Set Rating',
-          items: [1, 2, 3, 4, 5].map(n => ({
+          items: [1, 2, 3, 4, 5].map((n) => ({
             kind: 'action' as const,
             label: `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`,
             shortcut: String(n),
@@ -361,7 +380,8 @@ export function MenuBar() {
           label: 'Red Eye Correction',
           shortcut: 'R',
           disabled: !hasImage,
-          action: () => document.dispatchEvent(new CustomEvent('lumina:tool', { detail: 'redEye' })),
+          action: () =>
+            document.dispatchEvent(new CustomEvent('lumina:tool', { detail: 'redEye' })),
         },
         { kind: 'separator' },
         {
@@ -479,7 +499,8 @@ export function MenuBar() {
         {
           kind: 'action',
           label: 'About Lumina',
-          action: () => alert('Lumina — non-destructive photo editor\nBuilt with Tauri · React · WebGL'),
+          action: () =>
+            alert('Lumina — non-destructive photo editor\nBuilt with Tauri · React · WebGL'),
         },
       ],
     },

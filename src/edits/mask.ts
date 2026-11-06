@@ -143,7 +143,11 @@ export function maskOf(local: LocalAdjustment, componentId: string | null): Mask
 
 /** A fresh component of `kind` combined with `mode`. */
 export function makeMaskComponent(kind: Mask['kind'], mode: MaskComponent['mode']): MaskComponent {
-  return { id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, mask: defaultMask(kind), mode };
+  return {
+    id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    mask: defaultMask(kind),
+    mode,
+  };
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));

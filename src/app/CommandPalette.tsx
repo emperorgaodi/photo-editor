@@ -49,21 +49,29 @@ export function CommandPalette({ onClose, onOpenCheatSheet }: Props) {
       id: `shortcut:${s.label}`,
       label: s.label,
       detail: s.keys,
-      action: () => { onClose(); },
+      action: () => {
+        onClose();
+      },
     }));
     for (const p of photos) {
       result.push({
         id: `photo:${p.id}`,
         label: p.name,
         detail: 'Open in Library',
-        action: () => { setModule('library'); onClose(); },
+        action: () => {
+          setModule('library');
+          onClose();
+        },
       });
     }
     result.push({
       id: 'shortcut:cheatsheet',
       label: 'Show keyboard shortcuts',
       detail: '?',
-      action: () => { onClose(); onOpenCheatSheet(); },
+      action: () => {
+        onClose();
+        onOpenCheatSheet();
+      },
     });
     return result;
   }, [photos, setModule, onClose, onOpenCheatSheet]);
@@ -78,12 +86,17 @@ export function CommandPalette({ onClose, onOpenCheatSheet }: Props) {
       .map(({ item }) => item);
   }, [query, items]);
 
-  useEffect(() => { setActiveIndex(0); }, [filtered]);
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [filtered]);
 
   useEffect(() => {
     inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -110,14 +123,11 @@ export function CommandPalette({ onClose, onOpenCheatSheet }: Props) {
   return (
     <div
       className={styles.backdrop}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        className={styles.palette}
-        role="combobox"
-        aria-expanded="true"
-        aria-haspopup="listbox"
-      >
+      <div className={styles.palette} role="combobox" aria-expanded="true" aria-haspopup="listbox">
         <input
           ref={inputRef}
           type="text"
@@ -128,9 +138,7 @@ export function CommandPalette({ onClose, onOpenCheatSheet }: Props) {
           onKeyDown={handleKeyDown}
           aria-autocomplete="list"
           aria-controls="palette-list"
-          aria-activedescendant={
-            filtered[activeIndex] ? `palette-item-${activeIndex}` : undefined
-          }
+          aria-activedescendant={filtered[activeIndex] ? `palette-item-${activeIndex}` : undefined}
         />
         <ul
           id="palette-list"

@@ -75,9 +75,9 @@ export async function decodeWithStrategy(
       const { pixels, width, height } = await decodeRaw(buffer, { userQual });
       const rgba = new Uint8ClampedArray(width * height * 4);
       for (let i = 0; i < width * height; i++) {
-        rgba[i * 4] = (pixels[i * 3]!) >> 8;
-        rgba[i * 4 + 1] = (pixels[i * 3 + 1]!) >> 8;
-        rgba[i * 4 + 2] = (pixels[i * 3 + 2]!) >> 8;
+        rgba[i * 4] = pixels[i * 3]! >> 8;
+        rgba[i * 4 + 1] = pixels[i * 3 + 1]! >> 8;
+        rgba[i * 4 + 2] = pixels[i * 3 + 2]! >> 8;
         rgba[i * 4 + 3] = 255;
       }
       return new ImageData(rgba, width, height);

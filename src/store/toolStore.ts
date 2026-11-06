@@ -86,7 +86,10 @@ export const useToolStore = create<ToolState>()((set) => ({
   setCropRatio: (cropRatio) => set({ cropRatio }),
   cropOverlay: 'thirds',
   cycleCropOverlay: () =>
-    set((s) => ({ cropOverlay: CROP_OVERLAYS[(CROP_OVERLAYS.indexOf(s.cropOverlay) + 1) % CROP_OVERLAYS.length]! })),
+    set((s) => ({
+      cropOverlay:
+        CROP_OVERLAYS[(CROP_OVERLAYS.indexOf(s.cropOverlay) + 1) % CROP_OVERLAYS.length]!,
+    })),
   // Cropping and the eyedroppers are mutually exclusive canvas tools.
   startCrop: () =>
     set({

@@ -6,9 +6,7 @@ import { LandingPage } from '@/app/LandingPage';
 import '@/app/theme.css';
 
 // Lazy-load AppShell so the heavy editor chunk doesn't block LandingPage paint.
-const AppShell = lazy(() =>
-  import('@/app/AppShell').then((m) => ({ default: m.AppShell })),
-);
+const AppShell = lazy(() => import('@/app/AppShell').then((m) => ({ default: m.AppShell })));
 
 const container = document.getElementById('root');
 if (!container) {

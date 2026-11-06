@@ -67,7 +67,9 @@ export function suggestWhiteBalance(pixels: ImageData): { temperature: number; t
   const { data, width, height } = pixels;
   const n = width * height;
 
-  let sumR = 0, sumG = 0, sumB = 0;
+  let sumR = 0,
+    sumG = 0,
+    sumB = 0;
   for (let i = 0; i < n; i++) {
     const off = i * 4;
     sumR += toLinear(data[off]!);

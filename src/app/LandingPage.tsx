@@ -43,12 +43,13 @@ export function LandingPage({ onEnter }: { onEnter: () => void }) {
       <section className={styles.hero}>
         <p className={styles.eyebrow}>Browser-based RAW editor</p>
         <h1 className={styles.headline}>
-          Edit with<br />
+          Edit with
+          <br />
           <span className={styles.accent}>clarity.</span>
         </h1>
         <p className={styles.sub}>
-          Non-destructive RAW photo editing — GPU-accelerated, AI-assisted, and completely
-          local. Nothing leaves your device.
+          Non-destructive RAW photo editing — GPU-accelerated, AI-assisted, and completely local.
+          Nothing leaves your device.
         </p>
         <div className={styles.cta}>
           <button className={styles.btnPrimary} onClick={onEnter}>

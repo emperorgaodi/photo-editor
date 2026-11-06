@@ -71,7 +71,11 @@ const CLIP_FRACTION = 0.0005;
 function hasClipping(bins: HistogramBins, edge: 0 | 255): boolean {
   const total = bins.r.reduce((sum, n) => sum + n, 0);
   const limit = total * CLIP_FRACTION;
-  return (bins.r[edge] as number) > limit || (bins.g[edge] as number) > limit || (bins.b[edge] as number) > limit;
+  return (
+    (bins.r[edge] as number) > limit ||
+    (bins.g[edge] as number) > limit ||
+    (bins.b[edge] as number) > limit
+  );
 }
 
 export function Histogram({ renderer }: HistogramProps) {
@@ -90,7 +94,12 @@ export function Histogram({ renderer }: HistogramProps) {
   const retouch = useEditStore((state) => state.retouch);
   const metadata = useMetadataStore((state) => state.metadata);
   const [hover, setHover] = useState<ReturnType<typeof histogramRegion> | null>(null);
-  const drag = useRef<{ key: HistogramRegion; label: string; startX: number; startValue: number } | null>(null);
+  const drag = useRef<{
+    key: HistogramRegion;
+    label: string;
+    startX: number;
+    startValue: number;
+  } | null>(null);
 
   const regionAt = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -100,7 +109,12 @@ export function Histogram({ renderer }: HistogramProps) {
     if (!image) return;
     const region = regionAt(event);
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { key: region.key, label: region.label, startX: event.clientX, startValue: useEditStore.getState().params[region.key] };
+    drag.current = {
+      key: region.key,
+      label: region.label,
+      startX: event.clientX,
+      startValue: useEditStore.getState().params[region.key],
+    };
     setHover(region);
   }
   function handlePointerMove(event: PointerEvent<HTMLDivElement>): void {
@@ -112,8 +126,12 @@ export function Histogram({ renderer }: HistogramProps) {
     const range = EDIT_RANGES[active.key];
     // Dragging full width sweeps 1/4 of the slider range for precise control.
     // No step-snapping during drag — raw float for smooth feel; snap happens on commit.
-    const delta = ((event.clientX - active.startX) / event.currentTarget.clientWidth) * ((range.max - range.min) / 4);
-    useEditStore.getState().setParam(active.key, Math.min(range.max, Math.max(range.min, active.startValue + delta)));
+    const delta =
+      ((event.clientX - active.startX) / event.currentTarget.clientWidth) *
+      ((range.max - range.min) / 4);
+    useEditStore
+      .getState()
+      .setParam(active.key, Math.min(range.max, Math.max(range.min, active.startValue + delta)));
   }
   function handlePointerUp(): void {
     const active = drag.current;
@@ -128,7 +146,9 @@ export function Histogram({ renderer }: HistogramProps) {
   }
 
   const settings = metadata
-    ? [metadata.iso, metadata.focalLength, metadata.aperture, metadata.shutter].filter((v): v is string => v !== null)
+    ? [metadata.iso, metadata.focalLength, metadata.aperture, metadata.shutter].filter(
+        (v): v is string => v !== null,
+      )
     : [];
 
   useEffect(() => {
@@ -168,7 +188,9 @@ export function Histogram({ renderer }: HistogramProps) {
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onPointerLeave={() => { if (!drag.current) setHover(null); }}
+        onPointerLeave={() => {
+          if (!drag.current) setHover(null);
+        }}
       >
         {hover && image && (
           <span
@@ -199,7 +221,13 @@ export function Histogram({ renderer }: HistogramProps) {
           aria-label={clipRight ? 'Highlight clipping' : 'No highlight clipping'}
         />
       </div>
-      {settings.length > 0 && <p className={styles.cameraLine}>{settings.map((s) => <span key={s}>{s}</span>)}</p>}
+      {settings.length > 0 && (
+        <p className={styles.cameraLine}>
+          {settings.map((s) => (
+            <span key={s}>{s}</span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

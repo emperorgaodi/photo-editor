@@ -168,7 +168,11 @@ export class PhotoLoader {
     const generation = ++this.generation;
     this.decoder ??= this.deps.createDecoder();
 
-    const { bitmap: decoded } = await this.decoder.decode(file, controller.signal, this.lastUserQual);
+    const { bitmap: decoded } = await this.decoder.decode(
+      file,
+      controller.signal,
+      this.lastUserQual,
+    );
     const fitted = await this.fitToGpu(decoded);
     // Bake any current patches onto the base before upload (fill parity for export).
     const composited = await composeSource(fitted, this.patches);

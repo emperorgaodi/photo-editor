@@ -321,7 +321,9 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const pressure = event.pressure > 0 && event.pressure < 1 ? event.pressure : 1;
       const radius = useToolStore.getState().brushRadius * (0.5 + 0.5 * pressure);
       const dab = { x: uv.x, y: uv.y, radius, erase: event.altKey };
-      useEditStore.getState().setLocalMask(local.id, { ...mask, dabs: [...mask.dabs, dab] }, componentId);
+      useEditStore
+        .getState()
+        .setLocalMask(local.id, { ...mask, dabs: [...mask.dabs, dab] }, componentId);
     };
 
     let painting = false;
@@ -459,7 +461,9 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const rgb = renderer.readSourcePixel(uv.x, uv.y);
       if (!rgb) return;
       const [r, g, b] = rgb;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      const max = Math.max(r, g, b),
+        min = Math.min(r, g, b),
+        d = max - min;
       if (d < 0.03) return; // near-grey, no well-defined hue
       let h = 0;
       if (max === r) h = ((g - b) / d + 6) % 6;
@@ -468,18 +472,27 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       h = h * 60; // 0..360
       // Map hue to the HSL band name used in EDIT_RANGES
       const band =
-        h < 15 || h >= 345 ? 'Red' :
-        h < 45 ? 'Orange' :
-        h < 75 ? 'Yellow' :
-        h < 165 ? 'Green' :
-        h < 195 ? 'Aqua' :
-        h < 255 ? 'Blue' :
-        h < 315 ? 'Purple' : 'Magenta';
+        h < 15 || h >= 345
+          ? 'Red'
+          : h < 45
+            ? 'Orange'
+            : h < 75
+              ? 'Yellow'
+              : h < 165
+                ? 'Green'
+                : h < 195
+                  ? 'Aqua'
+                  : h < 255
+                    ? 'Blue'
+                    : h < 315
+                      ? 'Purple'
+                      : 'Magenta';
       const { tatMode } = useToolStore.getState();
       const channel = tatMode === 'hue' ? 'Hue' : tatMode === 'sat' ? 'Sat' : 'Lum';
       targetKey = `hsl${channel}${band}` as string;
       startY = event.clientY;
-      startValue = (useEditStore.getState().params as unknown as Record<string, number>)[targetKey] ?? 0;
+      startValue =
+        (useEditStore.getState().params as unknown as Record<string, number>)[targetKey] ?? 0;
       canvas.setPointerCapture(event.pointerId);
     };
 
@@ -536,7 +549,13 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         data-has-image={hasImage}
         data-dragging={isDragging}
         data-picking={
-          isPickingWhiteBalance || isPickingMaskColor || isBrushingMask || isRetouching || isRedEyeing || isFilling || isTAT
+          isPickingWhiteBalance ||
+          isPickingMaskColor ||
+          isBrushingMask ||
+          isRetouching ||
+          isRedEyeing ||
+          isFilling ||
+          isTAT
         }
         aria-label="Photo"
         role="img"

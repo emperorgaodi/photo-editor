@@ -337,9 +337,11 @@ function validateRedEye(raw: unknown): RedEyeSpot[] {
   const spots: RedEyeSpot[] = [];
   for (const entry of raw) {
     if (
-      entry && typeof entry === 'object' &&
+      entry &&
+      typeof entry === 'object' &&
       typeof entry.id === 'string' &&
-      typeof entry.x === 'number' && typeof entry.y === 'number' &&
+      typeof entry.x === 'number' &&
+      typeof entry.y === 'number' &&
       typeof entry.radius === 'number'
     ) {
       spots.push({

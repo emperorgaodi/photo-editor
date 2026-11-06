@@ -29,12 +29,18 @@ export function ImportPickerDialog({ folder, files, onImport, onCancel }: Props)
   const toggle = (file: File) =>
     setChosen((prev) => {
       const next = new Set(prev);
-      if (next.has(file)) next.delete(file); else next.add(file);
+      if (next.has(file)) next.delete(file);
+      else next.add(file);
       return next;
     });
 
   return createPortal(
-    <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label={`Import from ${folder}`}>
+    <div
+      className={styles.dialogOverlay}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Import from ${folder}`}
+    >
       <div className={styles.importGridDialog}>
         {/* Header */}
         <div className={styles.importGridHeader}>
@@ -42,11 +48,15 @@ export function ImportPickerDialog({ folder, files, onImport, onCancel }: Props)
             <input
               type="checkbox"
               checked={allChosen}
-              ref={(el) => { if (el) el.indeterminate = someChosen; }}
+              ref={(el) => {
+                if (el) el.indeterminate = someChosen;
+              }}
               onChange={() => setChosen(allChosen ? new Set() : new Set(images))}
             />
             <span className={styles.importGridTitle}>Import from "{folder}"</span>
-            <span className={styles.importGridCount}>{chosen.size} / {images.length} selected</span>
+            <span className={styles.importGridCount}>
+              {chosen.size} / {images.length} selected
+            </span>
           </label>
         </div>
 

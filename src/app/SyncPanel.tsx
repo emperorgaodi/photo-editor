@@ -18,12 +18,7 @@ import {
   syncFolderPermissionState,
   writeCatalog,
 } from '@/library/catalogSync';
-import {
-  addWatchedFolder,
-  clearSyncFolder,
-  getSyncFolder,
-  setSyncFolder,
-} from '@/library/db';
+import { addWatchedFolder, clearSyncFolder, getSyncFolder, setSyncFolder } from '@/library/db';
 import {
   isSyncConfigured,
   resetPassword,
@@ -56,7 +51,9 @@ function FolderSyncSection() {
   useEffect(() => {
     void refresh();
     intervalRef.current = setInterval(() => setLastSync(getLastSyncAt()), 10_000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, []);
 
   const connectFolder = async () => {
@@ -103,8 +100,8 @@ function FolderSyncSection() {
     return (
       <div>
         <p className={styles.panelNote}>
-          Pick your Google Drive, Dropbox, or any synced folder. Lumina writes
-          your edits there; your sync app handles the rest.
+          Pick your Google Drive, Dropbox, or any synced folder. Lumina writes your edits there;
+          your sync app handles the rest.
         </p>
         <button type="button" className={styles.geoButton} onClick={() => void connectFolder()}>
           Connect sync folder
@@ -168,7 +165,12 @@ function SupabaseSyncSection() {
   // Auth state listener — no polling.
   useEffect(() => subscribeToAuthState((u) => setUserEmail(u?.email ?? null)), []);
 
-  const clearForm = () => { setEmail(''); setPassword(''); setConfirm(''); setMessage(null); };
+  const clearForm = () => {
+    setEmail('');
+    setPassword('');
+    setConfirm('');
+    setMessage(null);
+  };
 
   const handleSubmit = async () => {
     setMessage(null);
@@ -190,7 +192,10 @@ function SupabaseSyncSection() {
       } else if (mode === 'signup') {
         await signUp(email, password);
         clearForm();
-        setMessage({ text: 'Account created — check your email to verify, then sign in.', ok: true });
+        setMessage({
+          text: 'Account created — check your email to verify, then sign in.',
+          ok: true,
+        });
         setMode('signin');
       } else {
         await resetPassword(email);
@@ -198,7 +203,10 @@ function SupabaseSyncSection() {
         setMode('signin');
       }
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : 'Something went wrong.', ok: false });
+      setMessage({
+        text: error instanceof Error ? error.message : 'Something went wrong.',
+        ok: false,
+      });
     } finally {
       setBusy(false);
     }
@@ -228,16 +236,33 @@ function SupabaseSyncSection() {
   if (userEmail) {
     return (
       <div>
-        <p className={styles.panelNote} style={{ fontWeight: 600 }}>Cloud sync</p>
+        <p className={styles.panelNote} style={{ fontWeight: 600 }}>
+          Cloud sync
+        </p>
         <p className={styles.panelNote}>{userEmail}</p>
-        <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSync()}>
+        <button
+          type="button"
+          className={styles.geoButton}
+          disabled={busy}
+          onClick={() => void handleSync()}
+        >
           {busy ? 'Syncing…' : 'Sync now'}
         </button>
-        <button type="button" className={styles.geoButton} onClick={() => { void signOut(); clearForm(); }}>
+        <button
+          type="button"
+          className={styles.geoButton}
+          onClick={() => {
+            void signOut();
+            clearForm();
+          }}
+        >
           Sign out
         </button>
         {message && (
-          <p className={styles.panelNote} style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}>
+          <p
+            className={styles.panelNote}
+            style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}
+          >
             {message.text}
           </p>
         )}
@@ -279,27 +304,62 @@ function SupabaseSyncSection() {
           className={styles.barSelect}
         />
       )}
-      <button type="button" className={styles.geoButton} disabled={busy} onClick={() => void handleSubmit()}>
-        {busy ? '…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset email'}
+      <button
+        type="button"
+        className={styles.geoButton}
+        disabled={busy}
+        onClick={() => void handleSubmit()}
+      >
+        {busy
+          ? '…'
+          : mode === 'signin'
+            ? 'Sign in'
+            : mode === 'signup'
+              ? 'Create account'
+              : 'Send reset email'}
       </button>
       {message && (
-        <p className={styles.panelNote} style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}>
+        <p
+          className={styles.panelNote}
+          style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}
+        >
           {message.text}
         </p>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
         {mode !== 'signin' && (
-          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('signin'); }}>
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => {
+              clearForm();
+              setMode('signin');
+            }}
+          >
             Sign in
           </button>
         )}
         {mode !== 'signup' && (
-          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('signup'); }}>
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => {
+              clearForm();
+              setMode('signup');
+            }}
+          >
             Create account
           </button>
         )}
         {mode !== 'reset' && (
-          <button type="button" className={styles.textButton} onClick={() => { clearForm(); setMode('reset'); }}>
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => {
+              clearForm();
+              setMode('reset');
+            }}
+          >
             Forgot password?
           </button>
         )}
@@ -328,7 +388,9 @@ export function SyncPanel() {
           <FolderSyncSection />
           {isSyncConfigured() && (
             <>
-              <hr style={{ border: 'none', borderTop: '1px solid var(--c-border)', margin: '8px 0' }} />
+              <hr
+                style={{ border: 'none', borderTop: '1px solid var(--c-border)', margin: '8px 0' }}
+              />
               <SupabaseSyncSection />
             </>
           )}

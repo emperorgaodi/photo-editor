@@ -36,11 +36,29 @@ const KIND_ICON: Record<MaskKind, string> = {
   colorRange: '◈',
 };
 
-const CREATE_KINDS: MaskKind[] = ['subject', 'sky', 'brush', 'linear', 'radial', 'luminance', 'colorRange'];
+const CREATE_KINDS: MaskKind[] = [
+  'subject',
+  'sky',
+  'brush',
+  'linear',
+  'radial',
+  'luminance',
+  'colorRange',
+];
 
 const LOCAL_FIELDS: readonly EditKey[] = [
-  'exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks',
-  'texture', 'clarity', 'dehaze', 'saturation', 'temperature', 'tint',
+  'exposure',
+  'contrast',
+  'highlights',
+  'shadows',
+  'whites',
+  'blacks',
+  'texture',
+  'clarity',
+  'dehaze',
+  'saturation',
+  'temperature',
+  'tint',
 ];
 
 const FIELD_META = new Map(EDIT_GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
@@ -78,7 +96,9 @@ export function MasksPanel() {
     if (isBrushingMask && selected?.mask.kind !== 'brush') stopBrushMask();
   }, [isBrushingMask, selected, stopBrushMask]);
 
-  useEffect(() => { setAddingMode(null); }, [selectedId]);
+  useEffect(() => {
+    setAddingMode(null);
+  }, [selectedId]);
 
   function createMask(kind: MaskKind) {
     addLocal(kind);
@@ -102,7 +122,9 @@ export function MasksPanel() {
 
   return (
     <section className={appStyles.panelSection} aria-labelledby="masks-heading">
-      <h2 id="masks-heading" className={appStyles.panelHeading}>Masks</h2>
+      <h2 id="masks-heading" className={appStyles.panelHeading}>
+        Masks
+      </h2>
 
       {/* ── New mask toolbar ── */}
       <div className={styles.createBar} role="group" aria-label="Create new mask">
@@ -114,15 +136,15 @@ export function MasksPanel() {
             onClick={() => createMask(kind)}
             title={`New ${KIND_LABEL[kind]} mask`}
           >
-            <span className={styles.createIcon} aria-hidden="true">{KIND_ICON[kind]}</span>
+            <span className={styles.createIcon} aria-hidden="true">
+              {KIND_ICON[kind]}
+            </span>
             {KIND_LABEL[kind]}
           </button>
         ))}
       </div>
 
-      {locals.length === 0 && (
-        <p className={styles.noMasks}>No masks yet. Create one above.</p>
-      )}
+      {locals.length === 0 && <p className={styles.noMasks}>No masks yet. Create one above.</p>}
 
       {/* ── Mask list ── */}
       <div className={styles.list}>
@@ -143,7 +165,10 @@ export function MasksPanel() {
                 <button
                   type="button"
                   className={styles.iconBtn}
-                  onClick={(e) => { e.stopPropagation(); toggleLocalInvert(local.id); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleLocalInvert(local.id);
+                  }}
                   title="Invert mask"
                   aria-label={`Invert ${label}`}
                 >
@@ -177,10 +202,14 @@ export function MasksPanel() {
                         onClick={() => selectComponent(isCompSelected ? null : comp.id)}
                         aria-pressed={isCompSelected}
                       >
-                        <span className={`${styles.componentMode} ${comp.mode === 'add' ? styles.modeAdd : styles.modeSubtract}`}>
+                        <span
+                          className={`${styles.componentMode} ${comp.mode === 'add' ? styles.modeAdd : styles.modeSubtract}`}
+                        >
                           {comp.mode === 'add' ? 'Add' : 'Sub'}
                         </span>
-                        <span className={`${styles.componentName} ${isCompSelected ? styles.componentNameSelected : ''}`}>
+                        <span
+                          className={`${styles.componentName} ${isCompSelected ? styles.componentNameSelected : ''}`}
+                        >
                           {KIND_LABEL[comp.mask.kind]}
                         </span>
                         <button
@@ -202,10 +231,18 @@ export function MasksPanel() {
 
                   {addingMode === null ? (
                     <div className={styles.addComponentBar}>
-                      <button type="button" className={`${styles.addDashedBtn} ${styles.addBtnAdd}`} onClick={() => setAddingMode('add')}>
+                      <button
+                        type="button"
+                        className={`${styles.addDashedBtn} ${styles.addBtnAdd}`}
+                        onClick={() => setAddingMode('add')}
+                      >
                         + Add
                       </button>
-                      <button type="button" className={`${styles.addDashedBtn} ${styles.addBtnSubtract}`} onClick={() => setAddingMode('subtract')}>
+                      <button
+                        type="button"
+                        className={`${styles.addDashedBtn} ${styles.addBtnSubtract}`}
+                        onClick={() => setAddingMode('subtract')}
+                      >
                         − Subtract
                       </button>
                     </div>
@@ -216,11 +253,20 @@ export function MasksPanel() {
                       </p>
                       <div className={styles.typePickerGrid}>
                         {CREATE_KINDS.map((kind) => (
-                          <button key={kind} type="button" className={styles.typeOption} onClick={() => pickComponent(kind)}>
+                          <button
+                            key={kind}
+                            type="button"
+                            className={styles.typeOption}
+                            onClick={() => pickComponent(kind)}
+                          >
                             {KIND_ICON[kind]} {KIND_LABEL[kind]}
                           </button>
                         ))}
-                        <button type="button" className={styles.typeOption} onClick={() => setAddingMode(null)}>
+                        <button
+                          type="button"
+                          className={styles.typeOption}
+                          onClick={() => setAddingMode(null)}
+                        >
                           Cancel
                         </button>
                       </div>
@@ -238,66 +284,189 @@ export function MasksPanel() {
         <div className={styles.adjustments}>
           {editingKind === 'luminance' && editingMask?.kind === 'luminance' && (
             <>
-              <Slider label="Range low" value={Math.round(editingMask.range[0] * 100)} min={0} max={100} step={1} defaultValue={25}
-                onChange={(v) => { if (editingMask.kind !== 'luminance') return; setLocalMask(selected.id, { ...editingMask, range: [Math.min(v / 100, editingMask.range[1]), editingMask.range[1]] }, componentId); }}
-                onCommit={() => commit('Local: Range low')} format={(v) => `${v}`} />
-              <Slider label="Range high" value={Math.round(editingMask.range[1] * 100)} min={0} max={100} step={1} defaultValue={75}
-                onChange={(v) => { if (editingMask.kind !== 'luminance') return; setLocalMask(selected.id, { ...editingMask, range: [editingMask.range[0], Math.max(v / 100, editingMask.range[0])] }, componentId); }}
-                onCommit={() => commit('Local: Range high')} format={(v) => `${v}`} />
-              <Slider label="Feather" value={Math.round(editingMask.feather * 100)} min={0} max={100} step={1} defaultValue={15}
-                onChange={(v) => setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)}
-                onCommit={() => commit('Local: Feather')} format={(v) => `${v}`} />
+              <Slider
+                label="Range low"
+                value={Math.round(editingMask.range[0] * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={25}
+                onChange={(v) => {
+                  if (editingMask.kind !== 'luminance') return;
+                  setLocalMask(
+                    selected.id,
+                    {
+                      ...editingMask,
+                      range: [Math.min(v / 100, editingMask.range[1]), editingMask.range[1]],
+                    },
+                    componentId,
+                  );
+                }}
+                onCommit={() => commit('Local: Range low')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Range high"
+                value={Math.round(editingMask.range[1] * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={75}
+                onChange={(v) => {
+                  if (editingMask.kind !== 'luminance') return;
+                  setLocalMask(
+                    selected.id,
+                    {
+                      ...editingMask,
+                      range: [editingMask.range[0], Math.max(v / 100, editingMask.range[0])],
+                    },
+                    componentId,
+                  );
+                }}
+                onCommit={() => commit('Local: Range high')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(editingMask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={15}
+                onChange={(v) =>
+                  setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)
+                }
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
             </>
           )}
           {editingKind === 'colorRange' && editingMask?.kind === 'colorRange' && (
             <>
               <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
-                <button type="button" className={appStyles.textButton} onClick={startMaskColorPick} style={{ flex: 1 }}>Pick colour…</button>
-                <span aria-label="Target colour" style={{
-                  width: 28, borderRadius: 'var(--radius)', border: '1px solid var(--c-border-strong)',
-                  background: `rgb(${([0,1,2] as const).map((i) => Math.round(Math.min(1,Math.max(0,editingMask.color[i]!))**(1/2.2)*255)).join(',')})`,
-                }} />
+                <button
+                  type="button"
+                  className={appStyles.textButton}
+                  onClick={startMaskColorPick}
+                  style={{ flex: 1 }}
+                >
+                  Pick colour…
+                </button>
+                <span
+                  aria-label="Target colour"
+                  style={{
+                    width: 28,
+                    borderRadius: 'var(--radius)',
+                    border: '1px solid var(--c-border-strong)',
+                    background: `rgb(${([0, 1, 2] as const).map((i) => Math.round(Math.min(1, Math.max(0, editingMask.color[i]!)) ** (1 / 2.2) * 255)).join(',')})`,
+                  }}
+                />
               </div>
-              <Slider label="Tolerance" value={Math.round(editingMask.tolerance * 100)} min={0} max={100} step={1} defaultValue={30}
-                onChange={(v) => setLocalMask(selected.id, { ...editingMask, tolerance: v / 100 }, componentId)}
-                onCommit={() => commit('Local: Tolerance')} format={(v) => `${v}`} />
-              <Slider label="Feather" value={Math.round(editingMask.feather * 100)} min={0} max={100} step={1} defaultValue={15}
-                onChange={(v) => setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)}
-                onCommit={() => commit('Local: Feather')} format={(v) => `${v}`} />
+              <Slider
+                label="Tolerance"
+                value={Math.round(editingMask.tolerance * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={30}
+                onChange={(v) =>
+                  setLocalMask(selected.id, { ...editingMask, tolerance: v / 100 }, componentId)
+                }
+                onCommit={() => commit('Local: Tolerance')}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(editingMask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={15}
+                onChange={(v) =>
+                  setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)
+                }
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
             </>
           )}
           {editingKind === 'brush' && editingMask?.kind === 'brush' && (
             <>
               <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
-                <button type="button" className={appStyles.textButton} aria-pressed={isBrushingMask}
-                  onClick={() => (isBrushingMask ? stopBrushMask() : startBrushMask())} style={{ flex: 1 }}>
+                <button
+                  type="button"
+                  className={appStyles.textButton}
+                  aria-pressed={isBrushingMask}
+                  onClick={() => (isBrushingMask ? stopBrushMask() : startBrushMask())}
+                  style={{ flex: 1 }}
+                >
                   {isBrushingMask ? 'Painting… (Alt = erase)' : 'Paint'}
                 </button>
-                <button type="button" className={appStyles.textButton}
-                  onClick={() => { if (editingMask.kind !== 'brush') return; setLocalMask(selected.id, { ...editingMask, dabs: [] }, componentId); commit('Clear brush'); }}>
+                <button
+                  type="button"
+                  className={appStyles.textButton}
+                  onClick={() => {
+                    if (editingMask.kind !== 'brush') return;
+                    setLocalMask(selected.id, { ...editingMask, dabs: [] }, componentId);
+                    commit('Clear brush');
+                  }}
+                >
                   Clear
                 </button>
               </div>
-              <Slider label="Size" value={Math.round(brushRadius * 100)} min={1} max={50} step={1} defaultValue={5}
-                onChange={(v) => setBrushRadius(v / 100)} format={(v) => `${v}`} />
-              <Slider label="Feather" value={Math.round(editingMask.feather * 100)} min={0} max={100} step={1} defaultValue={50}
-                onChange={(v) => setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)}
-                onCommit={() => commit('Local: Feather')} format={(v) => `${v}`} />
+              <Slider
+                label="Size"
+                value={Math.round(brushRadius * 100)}
+                min={1}
+                max={50}
+                step={1}
+                defaultValue={5}
+                onChange={(v) => setBrushRadius(v / 100)}
+                format={(v) => `${v}`}
+              />
+              <Slider
+                label="Feather"
+                value={Math.round(editingMask.feather * 100)}
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={50}
+                onChange={(v) =>
+                  setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)
+                }
+                onCommit={() => commit('Local: Feather')}
+                format={(v) => `${v}`}
+              />
             </>
           )}
           {editingKind === 'radial' && editingMask?.kind === 'radial' && (
-            <Slider label="Feather" value={Math.round(editingMask.feather * 100)} min={0} max={100} step={1} defaultValue={50}
-              onChange={(v) => setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)}
-              onCommit={() => commit('Local: Feather')} format={(v) => `${v}`} />
+            <Slider
+              label="Feather"
+              value={Math.round(editingMask.feather * 100)}
+              min={0}
+              max={100}
+              step={1}
+              defaultValue={50}
+              onChange={(v) =>
+                setLocalMask(selected.id, { ...editingMask, feather: v / 100 }, componentId)
+              }
+              onCommit={() => commit('Local: Feather')}
+              format={(v) => `${v}`}
+            />
           )}
 
           {LOCAL_FIELDS.map((key) => {
             const range = EDIT_RANGES[key];
             const meta = FIELD_META.get(key);
             return (
-              <Slider key={key} label={meta?.label ?? key}
+              <Slider
+                key={key}
+                label={meta?.label ?? key}
                 value={selected.params[key] ?? 0}
-                min={range.min} max={range.max} step={range.step} defaultValue={0}
+                min={range.min}
+                max={range.max}
+                step={range.step}
+                defaultValue={0}
                 onChange={(v) => setLocalParam(selected.id, key, v)}
                 onCommit={() => commit(`Local: ${meta?.label ?? key}`)}
                 format={meta?.format}

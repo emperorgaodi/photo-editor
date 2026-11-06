@@ -4,7 +4,14 @@
  */
 import { describe, expect, test } from 'vitest';
 import { FULL_CROP } from '@/edits/geometry';
-import { applyAspectRatio, clampCrop, dragCorner, dragCornerLocked, MIN_CROP_SIZE, moveCrop } from '@/edits/cropMath';
+import {
+  applyAspectRatio,
+  clampCrop,
+  dragCorner,
+  dragCornerLocked,
+  MIN_CROP_SIZE,
+  moveCrop,
+} from '@/edits/cropMath';
 
 /** Pixel aspect of a crop given the source image's aspect. */
 const pixelAspect = (crop: { width: number; height: number }, imageAspect: number): number =>

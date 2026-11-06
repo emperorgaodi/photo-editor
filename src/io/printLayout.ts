@@ -111,8 +111,7 @@ export function computeLayout(
 
   const shortEdge = Math.min(paper.w, paper.h);
   const longEdge = Math.max(paper.w, paper.h);
-  const isLandscape =
-    orientation === 'landscape' || (orientation === 'auto' && sourceW > sourceH);
+  const isLandscape = orientation === 'landscape' || (orientation === 'auto' && sourceW > sourceH);
   const pageW = isLandscape ? longEdge : shortEdge;
   const pageH = isLandscape ? shortEdge : longEdge;
 
@@ -200,14 +199,24 @@ export function renderPrintCanvas(
   const { cropRect: c, photoRect: p } = layout;
   ctx.drawImage(
     source,
-    c.x * k, c.y * k, c.w * k, c.h * k,
-    p.x * scale, p.y * scale, p.w * scale, p.h * scale,
+    c.x * k,
+    c.y * k,
+    c.w * k,
+    c.h * k,
+    p.x * scale,
+    p.y * scale,
+    p.w * scale,
+    p.h * scale,
   );
   return target;
 }
 
 /** Opens the OS print dialog for the rendered page at its physical size. */
-export function printCanvas(canvas: HTMLCanvasElement, pageW: number, pageH: number): Promise<void> {
+export function printCanvas(
+  canvas: HTMLCanvasElement,
+  pageW: number,
+  pageH: number,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob) {
@@ -217,7 +226,8 @@ export function printCanvas(canvas: HTMLCanvasElement, pageW: number, pageH: num
       const url = URL.createObjectURL(blob);
       const iframe = document.createElement('iframe');
       iframe.setAttribute('aria-hidden', 'true');
-      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      iframe.style.cssText =
+        'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
       const w = pageW.toFixed(3);
       const h = pageH.toFixed(3);
       iframe.srcdoc =

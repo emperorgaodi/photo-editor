@@ -12,17 +12,28 @@ function getInitial(id: string, defaultOpen: boolean): boolean {
   try {
     const v = localStorage.getItem(`panel.${id}`);
     if (v !== null) return v === '1';
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   return defaultOpen;
 }
 
-export function CollapsibleSection({ id, label, children, defaultOpen = true }: CollapsibleSectionProps) {
+export function CollapsibleSection({
+  id,
+  label,
+  children,
+  defaultOpen = true,
+}: CollapsibleSectionProps) {
   const [open, setOpen] = useState(() => getInitial(id, defaultOpen));
 
   function toggle() {
     const next = !open;
     setOpen(next);
-    try { localStorage.setItem(`panel.${id}`, next ? '1' : '0'); } catch { /* noop */ }
+    try {
+      localStorage.setItem(`panel.${id}`, next ? '1' : '0');
+    } catch {
+      /* noop */
+    }
   }
 
   return (
@@ -35,7 +46,10 @@ export function CollapsibleSection({ id, label, children, defaultOpen = true }: 
         onClick={toggle}
       >
         <span className={styles.collapsibleLabel}>{label}</span>
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
+        <span
+          className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}
+          aria-hidden="true"
+        />
       </button>
       {open && children}
     </div>

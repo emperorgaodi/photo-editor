@@ -9,6 +9,7 @@
 The AI features (denoise, subject/sky masks, auto-grade) require an inference
 runtime that can execute ONNX models in the browser without a server round-trip.
 Key constraints:
+
 - No server dependency; the app is fully client-side.
 - Model weights should not bloat the initial bundle.
 - WebGPU is preferred for throughput; WASM must be the fallback on Safari/Firefox.
@@ -22,17 +23,20 @@ lazily in a dedicated `ai.worker.ts`; the worker is instantiated via Vite's
 `?worker&url` on first use.
 
 **Execution provider selection** (tried in order, first that succeeds wins):
+
 1. `webgpu` — uses the GPU command queue; fastest; available Chrome 113+.
 2. `wasm` with `numThreads: navigator.hardwareConcurrency` — multithreaded WASM
    SIMD; ~4× slower than WebGPU but works everywhere.
 
 **Model hosting:**
+
 - Models live under `public/models/` as `.onnx` files, served from the same
   origin so there are no CORS issues and the browser can cache them.
 - A model is fetched only on first use of that feature, not at app start.
 - Model files are Git LFS tracked and excluded from the npm bundle.
 
 **Inference timings** (onnxruntime-web 1.18, Chrome 125, MacBook Air M2):
+
 - `sam2-tiny` segmentation, 1024×768 input: ~480 ms WebGPU, ~1800 ms WASM
 - Denoise U-Net (custom, 512×512 tile): ~220 ms WebGPU, ~850 ms WASM
 

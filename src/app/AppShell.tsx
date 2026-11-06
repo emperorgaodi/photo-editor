@@ -6,7 +6,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import { AiPanel, BasicPanel, DcpProfilePicker, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
+import {
+  AiPanel,
+  BasicPanel,
+  DcpProfilePicker,
+  HslColorPanel,
+  TreatmentToggle,
+} from '@/app/BasicPanel';
 import { BubbleSection } from '@/ui/BubbleSection';
 import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropPanel } from '@/app/CropPanel';
@@ -29,7 +35,11 @@ import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
-import { restoreLastPhoto, startEditAutosave, pasteSettingsToSelection } from '@/app/editPersistence';
+import {
+  restoreLastPhoto,
+  startEditAutosave,
+  pasteSettingsToSelection,
+} from '@/app/editPersistence';
 import { PhotoLoader } from '@/app/photoLoader';
 import { PresetsPanel } from '@/app/PresetsPanel';
 import { PhotoOpener } from '@/app/PhotoOpener';
@@ -71,7 +81,13 @@ import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
 import { MenuBar } from '@/app/MenuBar';
 
 /** Small Export dropdown: quick re-export or open the full dialog. */
-function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, onOpenPrint, hasPreviousPrefs }: {
+function ExportDropdown({
+  hasImage,
+  onOpenDialog,
+  onExportPrevious,
+  onOpenPrint,
+  hasPreviousPrefs,
+}: {
   hasImage: boolean;
   onOpenDialog: () => void;
   onExportPrevious: () => void;
@@ -100,20 +116,32 @@ function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, onOpenPrint,
       </button>
       {open && (
         <div className={styles.exportDropdownMenu}>
-          <button type="button" onClick={() => { setOpen(false); onOpenDialog(); }}>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onOpenDialog();
+            }}
+          >
             Export…
           </button>
           <button
             type="button"
             disabled={!hasPreviousPrefs}
-            onClick={() => { setOpen(false); onExportPrevious(); }}
+            onClick={() => {
+              setOpen(false);
+              onExportPrevious();
+            }}
             title="Export with previous settings (⌘⇧E)"
           >
             Export with previous
           </button>
           <button
             type="button"
-            onClick={() => { setOpen(false); onOpenPrint(); }}
+            onClick={() => {
+              setOpen(false);
+              onOpenPrint();
+            }}
             title="Print (⌘P)"
           >
             Print…
@@ -136,9 +164,30 @@ function UprightPresets() {
   return (
     <div className={styles.uprightRow}>
       <span className={styles.panelLabel}>Upright</span>
-      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Level', 0, 0)} title="Zero vertical + horizontal distortion">Level</button>
-      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Vertical', 0, useEditStore.getState().params.perspH)} title="Zero vertical only">Vertical</button>
-      <button type="button" className={styles.uprightBtn} onClick={() => apply('Upright: Full', 0, 0)} title="Zero all perspective">Full</button>
+      <button
+        type="button"
+        className={styles.uprightBtn}
+        onClick={() => apply('Upright: Level', 0, 0)}
+        title="Zero vertical + horizontal distortion"
+      >
+        Level
+      </button>
+      <button
+        type="button"
+        className={styles.uprightBtn}
+        onClick={() => apply('Upright: Vertical', 0, useEditStore.getState().params.perspH)}
+        title="Zero vertical only"
+      >
+        Vertical
+      </button>
+      <button
+        type="button"
+        className={styles.uprightBtn}
+        onClick={() => apply('Upright: Full', 0, 0)}
+        title="Zero all perspective"
+      >
+        Full
+      </button>
     </div>
   );
 }
@@ -242,11 +291,19 @@ export function AppShell() {
     const opts = prefs ?? DEFAULT_EXPORT_OPTIONS;
     const editState = useEditStore.getState();
     const image = renderer.readImage(
-      editState.params, editState.geometry, editState.curve,
-      useLutStore.getState().cube, editState.locals, editState.retouch,
+      editState.params,
+      editState.geometry,
+      editState.curve,
+      useLutStore.getState().cube,
+      editState.locals,
+      editState.retouch,
     );
     const sized = prefs?.longEdge ? resizeImageData(image, prefs.longEdge) : image;
-    const blob = await encodeImage(sized, { format: opts.format, quality: opts.quality, colorSpace: prefs?.colorSpace });
+    const blob = await encodeImage(sized, {
+      format: opts.format,
+      quality: opts.quality,
+      colorSpace: prefs?.colorSpace,
+    });
     downloadBlob(blob, exportFileName(fileName ?? 'photo', opts.format));
   }
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
@@ -366,7 +423,8 @@ export function AppShell() {
       } else if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
       } else if (key === '\\') {
-        if (useViewStore.getState().image !== null) useViewStore.getState().setShowingBefore(true); return;
+        if (useViewStore.getState().image !== null) useViewStore.getState().setShowingBefore(true);
+        return;
       } else if (key === 'y') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleSplit();
       } else if (key === 'r') {
@@ -404,8 +462,12 @@ export function AppShell() {
       'lumina:cheatSheet': () => setIsCheatSheetOpen((v) => !v),
       'lumina:tutorial': () => tutorial.show(),
       'lumina:commandPalette': () => setIsCommandPaletteOpen((v) => !v),
-      'lumina:exportDialog': () => { if (hasImage) setIsExportOpen(true); },
-      'lumina:exportPrevious': () => { void exportWithPrevious(); },
+      'lumina:exportDialog': () => {
+        if (hasImage) setIsExportOpen(true);
+      },
+      'lumina:exportPrevious': () => {
+        void exportWithPrevious();
+      },
       'lumina:import': () => {
         document.querySelector<HTMLInputElement>('input[type="file"][accept]')?.click();
       },
@@ -413,27 +475,47 @@ export function AppShell() {
     const toolHandler = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail;
       const tool = useToolStore.getState();
-      if (detail === 'crop') { if (hasImage) tool.startCrop(); }
-      else if (detail === 'redEye') { if (hasImage) { if (tool.isRedEyeing) tool.stopRedEye(); else tool.startRedEye(); } }
-      else if (detail === 'brush') { if (hasImage) { if (tool.isBrushingMask) tool.stopBrushMask(); else tool.startBrushMask(); } }
-      else if (detail === 'fill') { if (hasImage) { if (tool.isFilling) tool.stopFill(); else tool.startFill(); } }
-      else if (detail === 'wb') { if (hasImage) { if (tool.isPickingWhiteBalance) tool.stopWhiteBalancePick(); else tool.startWhiteBalancePick(); } }
+      if (detail === 'crop') {
+        if (hasImage) tool.startCrop();
+      } else if (detail === 'redEye') {
+        if (hasImage) {
+          if (tool.isRedEyeing) tool.stopRedEye();
+          else tool.startRedEye();
+        }
+      } else if (detail === 'brush') {
+        if (hasImage) {
+          if (tool.isBrushingMask) tool.stopBrushMask();
+          else tool.startBrushMask();
+        }
+      } else if (detail === 'fill') {
+        if (hasImage) {
+          if (tool.isFilling) tool.stopFill();
+          else tool.startFill();
+        }
+      } else if (detail === 'wb') {
+        if (hasImage) {
+          if (tool.isPickingWhiteBalance) tool.stopWhiteBalancePick();
+          else tool.startWhiteBalancePick();
+        }
+      }
     };
     const navigateHandler = (e: Event) => {
       const delta = (e as CustomEvent<number>).detail;
       const { photos } = useLibraryStore.getState();
       const curName = usePhotoStore.getState().fileName;
-      const idx = photos.findIndex(p => p.name === curName);
+      const idx = photos.findIndex((p) => p.name === curName);
       if (idx < 0) return;
       const next = photos[idx + delta];
       if (!next) return;
-      void openStoredPhoto((file) => photoLoader.open(file), next.id).then(() => useUiStore.getState().setModule('develop'));
+      void openStoredPhoto((file) => photoLoader.open(file), next.id).then(() =>
+        useUiStore.getState().setModule('develop'),
+      );
     };
     const flagHandler = (e: Event) => {
       const flag = (e as CustomEvent<'pick' | 'reject'>).detail;
       const { photos, setAttributes } = useLibraryStore.getState();
       const curName = usePhotoStore.getState().fileName;
-      const photo = photos.find(p => p.name === curName);
+      const photo = photos.find((p) => p.name === curName);
       if (!photo) return;
       setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
     };
@@ -441,7 +523,7 @@ export function AppShell() {
       const value = (e as CustomEvent<number>).detail;
       const { photos, setAttributes } = useLibraryStore.getState();
       const curName = usePhotoStore.getState().fileName;
-      const photo = photos.find(p => p.name === curName);
+      const photo = photos.find((p) => p.name === curName);
       if (!photo) return;
       setAttributes(photo.id, { rating: (photo.rating === value ? 0 : value) || undefined });
     };
@@ -477,52 +559,68 @@ export function AppShell() {
   }
 
   return (
-    <div className={styles.shell} data-theme={theme} data-module={module} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
-      <a href="#main-content" className={styles.skipLink}>Skip to content</a>
+    <div
+      className={styles.shell}
+      data-theme={theme}
+      data-module={module}
+      style={
+        {
+          '--left-panel-w': `${leftPanelWidth}px`,
+          '--right-panel-w': `${rightPanelWidth}px`,
+        } as object
+      }
+    >
+      <a href="#main-content" className={styles.skipLink}>
+        Skip to content
+      </a>
       <header className={styles.topbar}>
-        <div className={styles.menuRow}><MenuBar /></div>
+        <div className={styles.menuRow}>
+          <MenuBar />
+        </div>
         <div className={styles.toolRow}>
-        <div className={styles.topbarLeft}><span className={styles.brand}>Lumina</span></div>
-        <div className={styles.topbarCenter}>
-          <ModuleSwitch />
-        </div>
-        <div className={styles.topbarRight}>
-        <VersionsPopover />
-        <SyncPanel />
-        <JobsPill />
-        <button
-          type="button"
-          className={styles.helpBtn}
-          onClick={() => tutorial.show()}
-          aria-label="Show tutorial"
-          title="Help / tutorial"
-        >
-          ?
-        </button>
-        <button
-          type="button"
-          className={styles.textButton}
-          onClick={() => {
-            const el = document.documentElement;
-            el.classList.add('theme-fade');
-            toggleTheme();
-            window.setTimeout(() => el.classList.remove('theme-fade'), 450);
-          }}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        >
-          {theme === 'dark' ? '☀' : '🌙'}
-        </button>
-        {module === 'develop' && (
-          <ExportDropdown
-            hasImage={hasImage}
-            onOpenDialog={() => setIsExportOpen(true)}
-            onExportPrevious={() => void exportWithPrevious()}
-            onOpenPrint={() => setIsPrintOpen(true)}
-            hasPreviousPrefs={!!loadExportPrefs()}
-          />
-        )}
-        </div>
+          <div className={styles.topbarLeft}>
+            <span className={styles.brand}>Lumina</span>
+          </div>
+          <div className={styles.topbarCenter}>
+            <ModuleSwitch />
+          </div>
+          <div className={styles.topbarRight}>
+            <VersionsPopover />
+            <SyncPanel />
+            <JobsPill />
+            <button
+              type="button"
+              className={styles.helpBtn}
+              onClick={() => tutorial.show()}
+              aria-label="Show tutorial"
+              title="Help / tutorial"
+            >
+              ?
+            </button>
+            <button
+              type="button"
+              className={styles.textButton}
+              onClick={() => {
+                const el = document.documentElement;
+                el.classList.add('theme-fade');
+                toggleTheme();
+                window.setTimeout(() => el.classList.remove('theme-fade'), 450);
+              }}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            >
+              {theme === 'dark' ? '☀' : '🌙'}
+            </button>
+            {module === 'develop' && (
+              <ExportDropdown
+                hasImage={hasImage}
+                onOpenDialog={() => setIsExportOpen(true)}
+                onExportPrevious={() => void exportWithPrevious()}
+                onOpenPrint={() => setIsPrintOpen(true)}
+                hasPreviousPrefs={!!loadExportPrefs()}
+              />
+            )}
+          </div>
         </div>
       </header>
 
@@ -537,7 +635,11 @@ export function AppShell() {
         </>
       )}
 
-      <main id="main-content" className={`${styles.center} ${module !== 'develop' ? styles.centerFill : ''}`} aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}>
+      <main
+        id="main-content"
+        className={`${styles.center} ${module !== 'develop' ? styles.centerFill : ''}`}
+        aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}
+      >
         {module === 'develop' ? (
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
@@ -577,7 +679,12 @@ export function AppShell() {
                   className={`${styles.quickToolBtn} ${isCropping ? styles.quickToolBtnActive : ''}`}
                   title="Crop (R)"
                   disabled={!hasImage}
-                  onClick={() => { if (hasImage) { if (isCropping) useToolStore.getState().stopCrop(); else useToolStore.getState().startCrop(); } }}
+                  onClick={() => {
+                    if (hasImage) {
+                      if (isCropping) useToolStore.getState().stopCrop();
+                      else useToolStore.getState().startCrop();
+                    }
+                  }}
                 >
                   ⊡ Crop
                 </button>
@@ -586,7 +693,13 @@ export function AppShell() {
                   className={`${styles.quickToolBtn} ${isRetouching ? styles.quickToolBtnActive : ''}`}
                   title="Spot correction (H)"
                   disabled={!hasImage}
-                  onClick={() => { if (hasImage) { const t = useToolStore.getState(); if (t.isRetouching) t.stopRetouch(); else t.startRetouch(); } }}
+                  onClick={() => {
+                    if (hasImage) {
+                      const t = useToolStore.getState();
+                      if (t.isRetouching) t.stopRetouch();
+                      else t.startRetouch();
+                    }
+                  }}
                 >
                   ✦ Spot
                 </button>
@@ -595,7 +708,13 @@ export function AppShell() {
                   className={`${styles.quickToolBtn} ${isBrushingMask ? styles.quickToolBtnActive : ''}`}
                   title="Mask brush"
                   disabled={!hasImage}
-                  onClick={() => { if (hasImage) { const t = useToolStore.getState(); if (t.isBrushingMask) t.stopBrushMask(); else t.startBrushMask(); } }}
+                  onClick={() => {
+                    if (hasImage) {
+                      const t = useToolStore.getState();
+                      if (t.isBrushingMask) t.stopBrushMask();
+                      else t.startBrushMask();
+                    }
+                  }}
                 >
                   ◎ Mask
                 </button>
@@ -624,14 +743,31 @@ export function AppShell() {
 
             <BubbleSection id="hsl" label="HSL / Color">
               <div className={styles.tabBar}>
-                <button type="button" className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('hsl')}>HSL</button>
-                <button type="button" className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`} onClick={() => setHslView('color')}>Color</button>
+                <button
+                  type="button"
+                  className={`${styles.tabBtn} ${hslView === 'hsl' ? styles.tabBtnActive : ''}`}
+                  onClick={() => setHslView('hsl')}
+                >
+                  HSL
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.tabBtn} ${hslView === 'color' ? styles.tabBtnActive : ''}`}
+                  onClick={() => setHslView('color')}
+                >
+                  Color
+                </button>
               </div>
               {hslView === 'hsl' ? (
                 <>
                   <div className={styles.tabBar} style={{ marginTop: 2 }}>
                     {(['hue', 'sat', 'lum', 'all'] as const).map((t) => (
-                      <button key={t} type="button" className={`${styles.tabBtn} ${hslSubTab === t ? styles.tabBtnActive : ''}`} onClick={() => setHslSubTab(t)}>
+                      <button
+                        key={t}
+                        type="button"
+                        className={`${styles.tabBtn} ${hslSubTab === t ? styles.tabBtnActive : ''}`}
+                        onClick={() => setHslSubTab(t)}
+                      >
                         {t === 'hue' ? 'Hue' : t === 'sat' ? 'Sat' : t === 'lum' ? 'Lum' : 'All'}
                       </button>
                     ))}
@@ -641,16 +777,29 @@ export function AppShell() {
                       title="Targeted Adjustment Tool: click on the photo to pick a colour, drag up/down to adjust"
                       onClick={() => {
                         if (isTAT) useToolStore.getState().stopTAT();
-                        else useToolStore.getState().startTAT(hslSubTab === 'all' ? 'sat' : hslSubTab as 'hue'|'sat'|'lum');
+                        else
+                          useToolStore
+                            .getState()
+                            .startTAT(
+                              hslSubTab === 'all' ? 'sat' : (hslSubTab as 'hue' | 'sat' | 'lum'),
+                            );
                       }}
-                    >⊕ TAT{isTAT ? ` (${tatMode})` : ''}</button>
+                    >
+                      ⊕ TAT{isTAT ? ` (${tatMode})` : ''}
+                    </button>
                   </div>
-                  <BasicPanel renderer={renderer} include={
-                    hslSubTab === 'hue' ? ['hslHue'] :
-                    hslSubTab === 'sat' ? ['hslSat'] :
-                    hslSubTab === 'lum' ? ['hslLum'] :
-                    ['hslHue', 'hslSat', 'hslLum']
-                  } />
+                  <BasicPanel
+                    renderer={renderer}
+                    include={
+                      hslSubTab === 'hue'
+                        ? ['hslHue']
+                        : hslSubTab === 'sat'
+                          ? ['hslSat']
+                          : hslSubTab === 'lum'
+                            ? ['hslLum']
+                            : ['hslHue', 'hslSat', 'hslLum']
+                    }
+                  />
                 </>
               ) : (
                 <HslColorPanel />
@@ -664,7 +813,10 @@ export function AppShell() {
             )}
 
             <BubbleSection id="grading" label="Color Grading" defaultOpen={false}>
-              <BasicPanel renderer={renderer} include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']} />
+              <BasicPanel
+                renderer={renderer}
+                include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']}
+              />
             </BubbleSection>
 
             <BubbleSection id="detail" label="Detail" defaultOpen={false}>
@@ -723,9 +875,7 @@ export function AppShell() {
         />
       )}
 
-      {isCheatSheetOpen && (
-        <CheatSheet onClose={() => setIsCheatSheetOpen(false)} />
-      )}
+      {isCheatSheetOpen && <CheatSheet onClose={() => setIsCheatSheetOpen(false)} />}
 
       {isCommandPaletteOpen && (
         <CommandPalette
@@ -734,9 +884,7 @@ export function AppShell() {
         />
       )}
 
-      {tutorial.open && (
-        <TutorialOverlay module={module} onClose={tutorial.dismiss} />
-      )}
+      {tutorial.open && <TutorialOverlay module={module} onClose={tutorial.dismiss} />}
     </div>
   );
 }

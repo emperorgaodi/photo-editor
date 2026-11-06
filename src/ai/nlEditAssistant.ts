@@ -97,7 +97,10 @@ export async function describeEdit(
   }
 
   // Strip any accidental markdown code fences.
-  const cleaned = responseText.replace(/^```[a-z]*\n?/m, '').replace(/\n?```$/m, '').trim();
+  const cleaned = responseText
+    .replace(/^```[a-z]*\n?/m, '')
+    .replace(/\n?```$/m, '')
+    .trim();
 
   let parsed: unknown;
   try {
@@ -117,7 +120,10 @@ export async function describeEdit(
     const range = EDIT_RANGES[rangeKey];
     if (range === undefined) continue;
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-    (diff as Record<keyof EditParams, number>)[rangeKey] = Math.min(range.max, Math.max(range.min, v));
+    (diff as Record<keyof EditParams, number>)[rangeKey] = Math.min(
+      range.max,
+      Math.max(range.min, v),
+    );
   }
 
   return diff;

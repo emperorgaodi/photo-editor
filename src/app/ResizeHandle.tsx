@@ -2,8 +2,10 @@ import { useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import styles from '@/app/AppShell.module.css';
 import {
-  LEFT_PANEL_MAX_WIDTH, LEFT_PANEL_MIN_WIDTH,
-  RIGHT_PANEL_MAX_WIDTH, RIGHT_PANEL_MIN_WIDTH,
+  LEFT_PANEL_MAX_WIDTH,
+  LEFT_PANEL_MIN_WIDTH,
+  RIGHT_PANEL_MAX_WIDTH,
+  RIGHT_PANEL_MIN_WIDTH,
   useUiStore,
 } from '@/store/uiStore';
 
@@ -22,10 +24,12 @@ interface ResizeHandleProps {
 }
 
 export function ResizeHandle({ side = 'right' }: ResizeHandleProps) {
-  const width = useUiStore((s) => side === 'left' ? s.leftPanelWidth : s.rightPanelWidth);
-  const setWidth = useUiStore((s) => side === 'left' ? s.setLeftPanelWidth : s.setRightPanelWidth);
-  const togglePanel = useUiStore((s) => side === 'left' ? s.toggleLeftPanel : s.toggleRightPanel);
-  const isOpen = useUiStore((s) => side === 'left' ? s.isLeftPanelOpen : s.isRightPanelOpen);
+  const width = useUiStore((s) => (side === 'left' ? s.leftPanelWidth : s.rightPanelWidth));
+  const setWidth = useUiStore((s) =>
+    side === 'left' ? s.setLeftPanelWidth : s.setRightPanelWidth,
+  );
+  const togglePanel = useUiStore((s) => (side === 'left' ? s.toggleLeftPanel : s.toggleRightPanel));
+  const isOpen = useUiStore((s) => (side === 'left' ? s.isLeftPanelOpen : s.isRightPanelOpen));
   const drag = useRef<DragState | null>(null);
 
   const min = side === 'left' ? LEFT_PANEL_MIN_WIDTH : RIGHT_PANEL_MIN_WIDTH;
@@ -88,8 +92,12 @@ export function ResizeHandle({ side = 'right' }: ResizeHandleProps) {
   }
 
   const className = isOpen
-    ? (side === 'left' ? styles.resizeHandleLeft : styles.resizeHandle)
-    : (side === 'left' ? styles.edgeHandleLeft : styles.edgeHandleRight);
+    ? side === 'left'
+      ? styles.resizeHandleLeft
+      : styles.resizeHandle
+    : side === 'left'
+      ? styles.edgeHandleLeft
+      : styles.edgeHandleRight;
 
   return (
     <div

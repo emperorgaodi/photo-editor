@@ -43,11 +43,13 @@ import { useUiStore } from '@/store/uiStore';
 /** Recursively collects every File under a directory handle. */
 async function collectDirFiles(dir: FileSystemDirectoryHandle): Promise<File[]> {
   const files: File[] = [];
-  for await (const entry of (dir as unknown as { values: () => AsyncIterable<FileSystemHandle> }).values()) {
+  for await (const entry of (
+    dir as unknown as { values: () => AsyncIterable<FileSystemHandle> }
+  ).values()) {
     if (entry.kind === 'file') {
       files.push(await (entry as FileSystemFileHandle).getFile());
     } else {
-      files.push(...await collectDirFiles(entry as FileSystemDirectoryHandle));
+      files.push(...(await collectDirFiles(entry as FileSystemDirectoryHandle)));
     }
   }
   return files;
@@ -81,14 +83,20 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
 
   const onWatchFolder = () => {
     setOpen(false);
-    const picker = (window as unknown as { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;
+    const picker = (
+      window as unknown as { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }
+    ).showDirectoryPicker;
     if (!picker) return;
-    void picker().then(async (handle) => {
-      const entry = await addWatchedFolder(handle);
-      onWatchAdded?.(entry);
-      const files = await collectDirFiles(handle);
-      if (files.length > 0) setPicked({ name: handle.name, files });
-    }).catch(() => { /* user cancelled */ });
+    void picker()
+      .then(async (handle) => {
+        const entry = await addWatchedFolder(handle);
+        onWatchAdded?.(entry);
+        const files = await collectDirFiles(handle);
+        if (files.length > 0) setPicked({ name: handle.name, files });
+      })
+      .catch(() => {
+        /* user cancelled */
+      });
   };
 
   // Close on outside click
@@ -124,12 +132,18 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
       </button>
       {open && (
         <div className={styles.importDropdownMenu}>
-          <button type="button" onClick={() => inputRef.current?.click()}>Files</button>
+          <button type="button" onClick={() => inputRef.current?.click()}>
+            Files
+          </button>
           {isDirectoryPickerSupported() && (
-            <button type="button" onClick={onFolder}>Folder</button>
+            <button type="button" onClick={onFolder}>
+              Folder
+            </button>
           )}
           {isDirectoryPickerSupported() && (
-            <button type="button" onClick={onWatchFolder}>Watch Folder</button>
+            <button type="button" onClick={onWatchFolder}>
+              Watch Folder
+            </button>
           )}
         </div>
       )}
@@ -217,9 +231,14 @@ function LibraryTile({
               type="button"
               className={styles.tileStar}
               data-on={String((photo.rating ?? 0) >= n)}
-              onClick={(e) => { e.stopPropagation(); onRate(photo.rating === n ? 0 : n); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRate(photo.rating === n ? 0 : n);
+              }}
               aria-label={`Rate ${n} star${n > 1 ? 's' : ''}`}
-            >★</button>
+            >
+              ★
+            </button>
           ))}
         </div>
         <div className={styles.tileFlags}>
@@ -228,17 +247,27 @@ function LibraryTile({
             className={styles.tileFlag}
             data-active={String(photo.flag === 'pick')}
             data-kind="pick"
-            onClick={(e) => { e.stopPropagation(); onFlag(photo.flag === 'pick' ? undefined : 'pick'); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFlag(photo.flag === 'pick' ? undefined : 'pick');
+            }}
             aria-label="Pick"
-          >P</button>
+          >
+            P
+          </button>
           <button
             type="button"
             className={styles.tileFlag}
             data-active={String(photo.flag === 'reject')}
             data-kind="reject"
-            onClick={(e) => { e.stopPropagation(); onFlag(photo.flag === 'reject' ? undefined : 'reject'); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFlag(photo.flag === 'reject' ? undefined : 'reject');
+            }}
             aria-label="Reject"
-          >X</button>
+          >
+            X
+          </button>
         </div>
       </div>
     </div>
@@ -301,15 +330,20 @@ export function LibraryGrid({ loader }: Props) {
       const folders = await getWatchedFolders();
       for (const f of folders) {
         try {
-          const perm = await (f.handle as unknown as { requestPermission: (d: object) => Promise<string> })
-            .requestPermission({ mode: 'read' });
+          const perm = await (
+            f.handle as unknown as { requestPermission: (d: object) => Promise<string> }
+          ).requestPermission({ mode: 'read' });
           if (perm !== 'granted') continue;
           const files = await collectDirFiles(f.handle);
           if (files.length > 0) await importFiles(files, f.handle.name);
-        } catch { /* handle no longer accessible */ }
+        } catch {
+          /* handle no longer accessible */
+        }
       }
     };
-    const onVisible = () => { if (document.visibilityState === 'visible') void scan(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void scan();
+    };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
@@ -320,24 +354,35 @@ export function LibraryGrid({ loader }: Props) {
 
   const [mergeError, setMergeError] = useState<string | null>(null);
   const [watchedFolders, setWatchedFolders] = useState<WatchedFolder[]>([]);
-  useEffect(() => { void getWatchedFolders().then(setWatchedFolders); }, []);
+  useEffect(() => {
+    void getWatchedFolders().then(setWatchedFolders);
+  }, []);
 
   /** Decodes blobs for the given ids, runs the merge, imports the result. */
   const mergeSelectedPhotos = async (mode: 'hdr' | 'pano', ids: string[]) => {
     setMergeError(null);
     try {
-      const images = await Promise.all(ids.map(async (id) => {
-        const blob = await getBlob(id);
-        if (!blob) throw new Error(`Blob not found for ${id}`);
-        const bitmap = await createImageBitmap(blob);
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
-        return canvas.getContext('2d')!.getImageData(0, 0, bitmap.width, bitmap.height);
-      }));
+      const images = await Promise.all(
+        ids.map(async (id) => {
+          const blob = await getBlob(id);
+          if (!blob) throw new Error(`Blob not found for ${id}`);
+          const bitmap = await createImageBitmap(blob);
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+          return canvas.getContext('2d')!.getImageData(0, 0, bitmap.width, bitmap.height);
+        }),
+      );
       const merged = mode === 'hdr' ? mergeHdr(images) : stitchPanorama(images);
-      const outBlob = await encodeImage(merged, { format: 'jpeg', quality: 0.95, colorSpace: 'srgb' });
+      const outBlob = await encodeImage(merged, {
+        format: 'jpeg',
+        quality: 0.95,
+        colorSpace: 'srgb',
+      });
       const label = mode === 'hdr' ? 'HDR Merge' : 'Panorama';
-      const file = new File([outBlob], `${label} ${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+      const file = new File([outBlob], `${label} ${Date.now()}.jpg`, {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+      });
       await useLibraryStore.getState().importFiles([file]);
       setSelectedIds(new Set());
     } catch (err) {
@@ -373,7 +418,9 @@ export function LibraryGrid({ loader }: Props) {
   const [tileWidth, setTileWidth] = useState<number>(220);
   const [isBarExpanded, setIsBarExpanded] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [openFilter, setOpenFilter] = useState<'rating' | 'flag' | 'label' | 'sort' | 'search' | null>(null);
+  const [openFilter, setOpenFilter] = useState<
+    'rating' | 'flag' | 'label' | 'sort' | 'search' | null
+  >(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
@@ -382,7 +429,8 @@ export function LibraryGrid({ loader }: Props) {
       setSelectedIds((prev) => {
         if (!isToggle) return new Set([id]);
         const next = new Set(prev);
-        if (next.has(id)) next.delete(id); else next.add(id);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
         return next;
       });
     } else if (spray === 'pick' || spray === 'reject') {
@@ -409,35 +457,39 @@ export function LibraryGrid({ loader }: Props) {
   const setActiveCollection = useCollectionsStore((state) => state.setActive);
 
   const allShown = visiblePhotos(photos, filter, sort);
-  const collectionFiltered = activeCollectionId && activeCollection
-    ? (() => {
-        const ids = new Set(
-          activeCollection.criteria
-            ? smartAlbumMembers(photos, activeCollection.criteria)
-            : activeCollection.photoIds
-        );
-        return allShown.filter((p) => ids.has(p.id));
-      })()
-    : allShown;
-  const shown = searchText ? collectionFiltered.filter((p) => {
-    const terms = searchText.trim().split(/\s+/);
-    return terms.every((term) => {
-      const fieldMatch = term.match(/^(\w+):([><=]?)(\S+)$/);
-      if (fieldMatch) {
-        const [, field, op, val] = fieldMatch;
-        if (field === 'rating') {
-          const r = p.rating ?? 0;
-          const n = parseFloat(val ?? '0');
-          return op === '>' ? r > n : op === '<' ? r < n : r === n;
-        }
-        if (field === 'flag') return p.flag === val;
-        if (field === 'label') return p.label === val;
-        if (field === 'format') return (p.format ?? '').toLowerCase() === (val ?? '').toLowerCase();
-        if (field === 'date' && val) return p.name.includes(val);
-      }
-      return p.name.toLowerCase().includes(term.toLowerCase());
-    });
-  }) : collectionFiltered;
+  const collectionFiltered =
+    activeCollectionId && activeCollection
+      ? (() => {
+          const ids = new Set(
+            activeCollection.criteria
+              ? smartAlbumMembers(photos, activeCollection.criteria)
+              : activeCollection.photoIds,
+          );
+          return allShown.filter((p) => ids.has(p.id));
+        })()
+      : allShown;
+  const shown = searchText
+    ? collectionFiltered.filter((p) => {
+        const terms = searchText.trim().split(/\s+/);
+        return terms.every((term) => {
+          const fieldMatch = term.match(/^(\w+):([><=]?)(\S+)$/);
+          if (fieldMatch) {
+            const [, field, op, val] = fieldMatch;
+            if (field === 'rating') {
+              const r = p.rating ?? 0;
+              const n = parseFloat(val ?? '0');
+              return op === '>' ? r > n : op === '<' ? r < n : r === n;
+            }
+            if (field === 'flag') return p.flag === val;
+            if (field === 'label') return p.label === val;
+            if (field === 'format')
+              return (p.format ?? '').toLowerCase() === (val ?? '').toLowerCase();
+            if (field === 'date' && val) return p.name.includes(val);
+          }
+          return p.name.toLowerCase().includes(term.toLowerCase());
+        });
+      })
+    : collectionFiltered;
 
   const folders = useMemo(() => {
     const seen = new Set<string>();
@@ -545,10 +597,7 @@ export function LibraryGrid({ loader }: Props) {
         <div className={styles.libraryBody}>
           <nav className={styles.folderTree} aria-label="Folders">
             <ImportButton />
-            <button
-              type="button"
-              className={`${styles.folderItem} ${styles.folderItemActive}`}
-            >
+            <button type="button" className={`${styles.folderItem} ${styles.folderItemActive}`}>
               All Photos
             </button>
             <div className={styles.folderSectionLabel}>Collections</div>
@@ -557,20 +606,74 @@ export function LibraryGrid({ loader }: Props) {
           <div className={styles.gridViewport}>
             <p className={styles.centerHint}>No photos yet — import some to get started.</p>
             {showRecentlyDeleted && (
-              <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Recently Deleted">
+              <div
+                className={styles.dialogOverlay}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Recently Deleted"
+              >
                 <div className={styles.dialog} style={{ maxWidth: 480, width: '90vw' }}>
                   <p className={styles.dialogTitle}>Recently Deleted ({deletedPhotos.length})</p>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--s-3)', maxHeight: 280, overflowY: 'auto' }}>
+                  <ul
+                    style={{
+                      listStyle: 'none',
+                      padding: 0,
+                      margin: '0 0 var(--s-3)',
+                      maxHeight: 280,
+                      overflowY: 'auto',
+                    }}
+                  >
                     {deletedPhotos.map((p) => (
-                      <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', padding: 'var(--s-1) 0', borderBottom: '1px solid var(--c-border)' }}>
-                        <span style={{ flex: 1, fontSize: 'var(--fs-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                        <button type="button" className={styles.snapshotAction} onClick={() => void restorePhotos([p.id])}>Restore</button>
-                        <button type="button" className={styles.snapshotAction} style={{ color: 'var(--c-danger)' }} onClick={() => { if (window.confirm(`Permanently delete "${p.name}"?`)) void permanentlyDeletePhotos([p.id]); }}>Delete</button>
+                      <li
+                        key={p.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 'var(--s-2)',
+                          padding: 'var(--s-1) 0',
+                          borderBottom: '1px solid var(--c-border)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            flex: 1,
+                            fontSize: 'var(--fs-xs)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {p.name}
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.snapshotAction}
+                          onClick={() => void restorePhotos([p.id])}
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.snapshotAction}
+                          style={{ color: 'var(--c-danger)' }}
+                          onClick={() => {
+                            if (window.confirm(`Permanently delete "${p.name}"?`))
+                              void permanentlyDeletePhotos([p.id]);
+                          }}
+                        >
+                          Delete
+                        </button>
                       </li>
                     ))}
                   </ul>
                   <div className={styles.dialogActions}>
-                    <button type="button" className={styles.geoButton} onClick={() => setShowRecentlyDeleted(false)}>Close</button>
+                    <button
+                      type="button"
+                      className={styles.geoButton}
+                      onClick={() => setShowRecentlyDeleted(false)}
+                    >
+                      Close
+                    </button>
                   </div>
                 </div>
               </div>
@@ -589,73 +692,123 @@ export function LibraryGrid({ loader }: Props) {
           {activeCollectionId
             ? (activeCollection?.name ?? 'Collection')
             : activeFolder !== null
-              ? (activeFolder || 'Unsorted')
+              ? activeFolder || 'Unsorted'
               : 'All Photos'}
         </span>
         <span className={styles.filterCount}>
-          {displayedPhotos.length}{progress ? ` (${progress.done}/${progress.total})` : ''}
+          {displayedPhotos.length}
+          {progress ? ` (${progress.done}/${progress.total})` : ''}
         </span>
         <span style={{ flex: 1 }} />
         <div className={styles.filterIconGroup}>
           {/* Rating */}
           <div className={styles.filterIconWrap}>
-            <button type="button"
+            <button
+              type="button"
               className={`${styles.filterIconBtn} ${filter.minRating > 0 ? styles.filterIconBtnOn : ''}`}
               onClick={() => setOpenFilter(openFilter === 'rating' ? null : 'rating')}
               title="Filter by rating"
-            >★</button>
+            >
+              ★
+            </button>
             {openFilter === 'rating' && (
               <div className={styles.filterPopover}>
-                {([0,1,2,3,4,5] as const).map((r) => (
-                  <button key={r} type="button"
+                {([0, 1, 2, 3, 4, 5] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
                     className={`${styles.filterPopoverItem} ${filter.minRating === r ? styles.filterPopoverItemOn : ''}`}
-                    onClick={() => { setFilter({ minRating: r }); setOpenFilter(null); }}
-                  >{r === 0 ? 'Any rating' : '★'.repeat(r) + '+'}</button>
+                    onClick={() => {
+                      setFilter({ minRating: r });
+                      setOpenFilter(null);
+                    }}
+                  >
+                    {r === 0 ? 'Any rating' : '★'.repeat(r) + '+'}
+                  </button>
                 ))}
               </div>
             )}
           </div>
           {/* Flag */}
           <div className={styles.filterIconWrap}>
-            <button type="button"
+            <button
+              type="button"
               className={`${styles.filterIconBtn} ${filter.flag !== 'all' ? styles.filterIconBtnOn : ''}`}
               onClick={() => setOpenFilter(openFilter === 'flag' ? null : 'flag')}
               title="Filter by flag"
-            >⚑</button>
+            >
+              ⚑
+            </button>
             {openFilter === 'flag' && (
               <div className={styles.filterPopover}>
                 {(['all', 'pick', 'reject'] as const).map((f) => (
-                  <button key={f} type="button"
+                  <button
+                    key={f}
+                    type="button"
                     className={`${styles.filterPopoverItem} ${filter.flag === f ? styles.filterPopoverItemOn : ''}`}
-                    onClick={() => { setFilter({ flag: f }); setOpenFilter(null); }}
-                  >{f === 'all' ? 'All' : f === 'pick' ? '✓ Picks' : '✕ Rejects'}</button>
+                    onClick={() => {
+                      setFilter({ flag: f });
+                      setOpenFilter(null);
+                    }}
+                  >
+                    {f === 'all' ? 'All' : f === 'pick' ? '✓ Picks' : '✕ Rejects'}
+                  </button>
                 ))}
               </div>
             )}
           </div>
           {/* Label */}
           <div className={styles.filterIconWrap}>
-            <button type="button"
+            <button
+              type="button"
               className={`${styles.filterIconBtn} ${filter.label !== 'all' ? styles.filterIconBtnOn : ''}`}
               onClick={() => setOpenFilter(openFilter === 'label' ? null : 'label')}
               title="Filter by label"
-            >◉</button>
+            >
+              ◉
+            </button>
             {openFilter === 'label' && (
               <div className={styles.filterPopover}>
-                <button type="button"
+                <button
+                  type="button"
                   className={`${styles.filterPopoverItem} ${filter.label === 'all' ? styles.filterPopoverItemOn : ''}`}
-                  onClick={() => { setFilter({ label: 'all' }); setOpenFilter(null); }}
-                >All</button>
-                <button type="button"
+                  onClick={() => {
+                    setFilter({ label: 'all' });
+                    setOpenFilter(null);
+                  }}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
                   className={`${styles.filterPopoverItem} ${filter.label === 'none' ? styles.filterPopoverItemOn : ''}`}
-                  onClick={() => { setFilter({ label: 'none' }); setOpenFilter(null); }}
-                >None</button>
+                  onClick={() => {
+                    setFilter({ label: 'none' });
+                    setOpenFilter(null);
+                  }}
+                >
+                  None
+                </button>
                 {PHOTO_LABELS.map((lbl) => (
-                  <button key={lbl.name} type="button"
+                  <button
+                    key={lbl.name}
+                    type="button"
                     className={`${styles.filterPopoverItem} ${filter.label === lbl.name ? styles.filterPopoverItemOn : ''}`}
-                    onClick={() => { setFilter({ label: lbl.name }); setOpenFilter(null); }}
+                    onClick={() => {
+                      setFilter({ label: lbl.name });
+                      setOpenFilter(null);
+                    }}
                   >
-                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: lbl.color, marginRight: 4 }} />
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: lbl.color,
+                        marginRight: 4,
+                      }}
+                    />
                     {lbl.name}
                   </button>
                 ))}
@@ -664,29 +817,50 @@ export function LibraryGrid({ loader }: Props) {
           </div>
           {/* Sort */}
           <div className={styles.filterIconWrap}>
-            <button type="button"
+            <button
+              type="button"
               className={styles.filterIconBtn}
               onClick={() => setOpenFilter(openFilter === 'sort' ? null : 'sort')}
               title="Sort"
-            >⇅</button>
+            >
+              ⇅
+            </button>
             {openFilter === 'sort' && (
               <div className={styles.filterPopover}>
                 {(['custom', 'newest', 'name', 'rating', 'sharpness'] as LibrarySort[]).map((s) => (
-                  <button key={s} type="button"
+                  <button
+                    key={s}
+                    type="button"
                     className={`${styles.filterPopoverItem} ${sort === s ? styles.filterPopoverItemOn : ''}`}
-                    onClick={() => { setSort(s); setOpenFilter(null); }}
-                  >{s === 'custom' ? 'Custom order' : s === 'newest' ? 'Newest edited' : s === 'name' ? 'Name' : s === 'rating' ? 'Rating' : 'Sharpness'}</button>
+                    onClick={() => {
+                      setSort(s);
+                      setOpenFilter(null);
+                    }}
+                  >
+                    {s === 'custom'
+                      ? 'Custom order'
+                      : s === 'newest'
+                        ? 'Newest edited'
+                        : s === 'name'
+                          ? 'Name'
+                          : s === 'rating'
+                            ? 'Rating'
+                            : 'Sharpness'}
+                  </button>
                 ))}
               </div>
             )}
           </div>
           {/* Search */}
           <div className={styles.filterIconWrap}>
-            <button type="button"
+            <button
+              type="button"
               className={`${styles.filterIconBtn} ${searchText ? styles.filterIconBtnOn : ''}`}
               onClick={() => setOpenFilter(openFilter === 'search' ? null : 'search')}
               title="Search"
-            >⌕</button>
+            >
+              ⌕
+            </button>
             {openFilter === 'search' && (
               <div className={`${styles.filterPopover} ${styles.filterPopoverSearch}`}>
                 <input
@@ -696,19 +870,24 @@ export function LibraryGrid({ loader }: Props) {
                   value={searchText}
                   autoFocus
                   onChange={(e) => setSearchText(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Escape') setOpenFilter(null); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setOpenFilter(null);
+                  }}
                   aria-label="Search photos"
                 />
               </div>
             )}
           </div>
           {/* More / expanded */}
-          <button type="button"
+          <button
+            type="button"
             className={styles.filterIconBtn}
             onClick={() => setIsBarExpanded((v) => !v)}
             aria-expanded={isBarExpanded}
             title={isBarExpanded ? 'Collapse options' : 'More options'}
-          >{isBarExpanded ? '▴' : '⋯'}</button>
+          >
+            {isBarExpanded ? '▴' : '⋯'}
+          </button>
         </div>
       </div>
 
@@ -766,7 +945,9 @@ export function LibraryGrid({ loader }: Props) {
               <option value="all">All</option>
               <option value="none">None</option>
               {PHOTO_LABELS.map((label) => (
-                <option key={label.name} value={label.name}>{label.name}</option>
+                <option key={label.name} value={label.name}>
+                  {label.name}
+                </option>
               ))}
             </select>
           </label>
@@ -825,78 +1006,80 @@ export function LibraryGrid({ loader }: Props) {
               Export…
             </button>
           )}
-        {selectedIds.size > 0 && (
-          <>
-            <button
-              type="button"
-              className={styles.geoButton}
-              disabled={!!exportProgress}
-              onClick={() => runExport(Array.from(selectedIds))}
-              title={`Export ${selectedIds.size} selected photo(s)`}
-            >
-              Export {selectedIds.size}
-            </button>
-            <button
-              type="button"
-              className={styles.geoButton}
-              onClick={() => {
-                const colls = useCollectionsStore.getState().collections;
-                if (colls.length === 0) {
-                  window.alert('Create a collection first.');
-                  return;
-                }
-                const names = colls.map((c, i) => `${i + 1}. ${c.name}`).join('\n');
-                const input = window.prompt(`Add ${selectedIds.size} photo(s) to collection:\n${names}\n\nEnter number:`);
-                const idx = Number(input?.trim()) - 1;
-                const col = colls[idx];
-                if (!col) return;
-                for (const id of selectedIds) useCollectionsStore.getState().addPhoto(col.id, id);
-              }}
-              title="Add selected photos to a collection"
-            >
-              + Collection
-            </button>
-            {selectedIds.size === 1 && (
+          {selectedIds.size > 0 && (
+            <>
+              <button
+                type="button"
+                className={styles.geoButton}
+                disabled={!!exportProgress}
+                onClick={() => runExport(Array.from(selectedIds))}
+                title={`Export ${selectedIds.size} selected photo(s)`}
+              >
+                Export {selectedIds.size}
+              </button>
               <button
                 type="button"
                 className={styles.geoButton}
                 onClick={() => {
-                  const id = Array.from(selectedIds)[0]!;
-                  void createVirtualCopy(id);
-                  setSelectedIds(new Set());
+                  const colls = useCollectionsStore.getState().collections;
+                  if (colls.length === 0) {
+                    window.alert('Create a collection first.');
+                    return;
+                  }
+                  const names = colls.map((c, i) => `${i + 1}. ${c.name}`).join('\n');
+                  const input = window.prompt(
+                    `Add ${selectedIds.size} photo(s) to collection:\n${names}\n\nEnter number:`,
+                  );
+                  const idx = Number(input?.trim()) - 1;
+                  const col = colls[idx];
+                  if (!col) return;
+                  for (const id of selectedIds) useCollectionsStore.getState().addPhoto(col.id, id);
                 }}
-                title="Create a virtual copy with independent edits"
+                title="Add selected photos to a collection"
               >
-                Virtual Copy
+                + Collection
               </button>
-            )}
-            {selectedIds.size >= 2 && (
-              <button
-                type="button"
-                className={styles.geoButton}
-                title="Merge selected exposures into one HDR image"
-                onClick={() => void mergeSelectedPhotos('hdr', Array.from(selectedIds))}
-              >
-                Merge HDR
-              </button>
-            )}
-            {selectedIds.size >= 2 && (
-              <button
-                type="button"
-                className={styles.geoButton}
-                title="Stitch selected photos side by side into a panorama"
-                onClick={() => void mergeSelectedPhotos('pano', Array.from(selectedIds))}
-              >
-                Stitch Pano
-              </button>
-            )}
-          </>
-        )}
-        {mergeError && (
-          <p role="alert" style={{ color: 'var(--c-danger, red)', margin: 0, fontSize: '0.8em' }}>
-            {mergeError}
-          </p>
-        )}
+              {selectedIds.size === 1 && (
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  onClick={() => {
+                    const id = Array.from(selectedIds)[0]!;
+                    void createVirtualCopy(id);
+                    setSelectedIds(new Set());
+                  }}
+                  title="Create a virtual copy with independent edits"
+                >
+                  Virtual Copy
+                </button>
+              )}
+              {selectedIds.size >= 2 && (
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  title="Merge selected exposures into one HDR image"
+                  onClick={() => void mergeSelectedPhotos('hdr', Array.from(selectedIds))}
+                >
+                  Merge HDR
+                </button>
+              )}
+              {selectedIds.size >= 2 && (
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  title="Stitch selected photos side by side into a panorama"
+                  onClick={() => void mergeSelectedPhotos('pano', Array.from(selectedIds))}
+                >
+                  Stitch Pano
+                </button>
+              )}
+            </>
+          )}
+          {mergeError && (
+            <p role="alert" style={{ color: 'var(--c-danger, red)', margin: 0, fontSize: '0.8em' }}>
+              {mergeError}
+            </p>
+          )}
         </div>
       )}
 
@@ -907,7 +1090,10 @@ export function LibraryGrid({ loader }: Props) {
           <button
             type="button"
             className={`${styles.folderItem} ${activeFolder === null && activeCollectionId === null ? styles.folderItemActive : ''}`}
-            onClick={() => { setActiveFolder(null); setActiveCollection(null); }}
+            onClick={() => {
+              setActiveFolder(null);
+              setActiveCollection(null);
+            }}
           >
             All Photos
           </button>
@@ -949,62 +1135,103 @@ export function LibraryGrid({ loader }: Props) {
           )}
           {watchedFolders.length > 0 && (
             <>
-              <p style={{ padding: '4px 8px', opacity: 0.6, fontSize: '0.75em', margin: 0 }}>Watched</p>
+              <p style={{ padding: '4px 8px', opacity: 0.6, fontSize: '0.75em', margin: 0 }}>
+                Watched
+              </p>
               {watchedFolders.map((wf) => (
-                <div key={wf.id} style={{ display: 'flex', alignItems: 'center', padding: '2px 8px', gap: 4, fontSize: '0.8em' }}>
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📁 {wf.name}</span>
+                <div
+                  key={wf.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '2px 8px',
+                    gap: 4,
+                    fontSize: '0.8em',
+                  }}
+                >
+                  <span
+                    style={{
+                      flex: 1,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    📁 {wf.name}
+                  </span>
                   <button
                     type="button"
                     aria-label={`Remove watch on ${wf.name}`}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, fontSize: '1em' }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      opacity: 0.6,
+                      fontSize: '1em',
+                    }}
                     onClick={() => {
                       void removeWatchedFolder(wf.id);
                       setWatchedFolders((prev) => prev.filter((f) => f.id !== wf.id));
                     }}
-                  >✕</button>
+                  >
+                    ✕
+                  </button>
                 </div>
               ))}
             </>
           )}
         </nav>
         <div className={styles.gridViewport} ref={viewportRef}>
-        {displayedPhotos.length === 0 ? (
-          <p className={styles.centerHint}>No photos match the filter.</p>
-        ) : (
-          <div style={{ paddingTop: grid.topPad, paddingBottom: grid.bottomPad }}>
-            <ul
-              className={styles.libraryGrid}
-              aria-label="Photo grid"
-              style={{
-                gridTemplateColumns: `repeat(${grid.columns}, 1fr)`,
-                gridAutoRows: `${rowHeight}px`,
-              }}
-            >
-              {windowed.map((photo, localIndex) => (
-                <li
-                  key={photo.id}
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    const dragged = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
-                    if (dragged) reorder(dragged, photo.id, displayedPhotos.map((p) => p.id));
-                  }}
-                  style={selectedIds.has(photo.id) ? { outline: '2px solid var(--c-accent)', borderRadius: 'var(--radius)', outlineOffset: 2 } : undefined}
-                >
-                  <LibraryTile
-                    photo={photo}
-                    onOpen={(e) => handleTileClick(photo.id, e.ctrlKey || e.metaKey)}
-                    onActivate={() => openPhoto(photo.id)}
-                    onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
-                    onRate={(stars) => setAttributes(photo.id, { rating: stars || undefined })}
-                    onFlag={(flag) => setAttributes(photo.id, { flag })}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {displayedPhotos.length === 0 ? (
+            <p className={styles.centerHint}>No photos match the filter.</p>
+          ) : (
+            <div style={{ paddingTop: grid.topPad, paddingBottom: grid.bottomPad }}>
+              <ul
+                className={styles.libraryGrid}
+                aria-label="Photo grid"
+                style={{
+                  gridTemplateColumns: `repeat(${grid.columns}, 1fr)`,
+                  gridAutoRows: `${rowHeight}px`,
+                }}
+              >
+                {windowed.map((photo, localIndex) => (
+                  <li
+                    key={photo.id}
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const dragged = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+                      if (dragged)
+                        reorder(
+                          dragged,
+                          photo.id,
+                          displayedPhotos.map((p) => p.id),
+                        );
+                    }}
+                    style={
+                      selectedIds.has(photo.id)
+                        ? {
+                            outline: '2px solid var(--c-accent)',
+                            borderRadius: 'var(--radius)',
+                            outlineOffset: 2,
+                          }
+                        : undefined
+                    }
+                  >
+                    <LibraryTile
+                      photo={photo}
+                      onOpen={(e) => handleTileClick(photo.id, e.ctrlKey || e.metaKey)}
+                      onActivate={() => openPhoto(photo.id)}
+                      onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
+                      onRate={(stars) => setAttributes(photo.id, { rating: stars || undefined })}
+                      onFlag={(flag) => setAttributes(photo.id, { flag })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1012,16 +1239,26 @@ export function LibraryGrid({ loader }: Props) {
 
       {/* ── Delete confirm dialog ── */}
       {pendingDelete && (
-        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Remove photos from library">
+        <div
+          className={styles.dialogOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Remove photos from library"
+        >
           <div className={styles.dialog}>
             <p className={styles.dialogTitle}>
-              Remove {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'} from library?
+              Remove {pendingDelete.length} photo{pendingDelete.length === 1 ? '' : 's'} from
+              library?
             </p>
             <p className={styles.dialogBody}>
               Files on your device are not touched. You can restore them from Recently Deleted.
             </p>
             <div className={styles.dialogActions}>
-              <button type="button" className={styles.geoButton} onClick={() => setPendingDelete(null)}>
+              <button
+                type="button"
+                className={styles.geoButton}
+                onClick={() => setPendingDelete(null)}
+              >
                 Cancel
               </button>
               <button
@@ -1043,23 +1280,84 @@ export function LibraryGrid({ loader }: Props) {
 
       {/* ── Recently Deleted dialog ── */}
       {showRecentlyDeleted && (
-        <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-label="Recently Deleted">
+        <div
+          className={styles.dialogOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Recently Deleted"
+        >
           <div className={styles.dialog} style={{ maxWidth: 480, width: '90vw' }}>
             <p className={styles.dialogTitle}>Recently Deleted ({deletedPhotos.length})</p>
-            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--s-3)', maxHeight: 280, overflowY: 'auto' }}>
+            <ul
+              style={{
+                listStyle: 'none',
+                padding: 0,
+                margin: '0 0 var(--s-3)',
+                maxHeight: 280,
+                overflowY: 'auto',
+              }}
+            >
               {deletedPhotos.map((p) => (
-                <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', padding: 'var(--s-1) 0', borderBottom: '1px solid var(--c-border)' }}>
-                  <span style={{ flex: 1, fontSize: 'var(--fs-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                  <button type="button" className={styles.snapshotAction} onClick={() => void restorePhotos([p.id])}>Restore</button>
-                  <button type="button" className={styles.snapshotAction} style={{ color: 'var(--c-danger)' }} onClick={() => { if (window.confirm(`Permanently delete "${p.name}"?`)) void permanentlyDeletePhotos([p.id]); }}>Delete</button>
+                <li
+                  key={p.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--s-2)',
+                    padding: 'var(--s-1) 0',
+                    borderBottom: '1px solid var(--c-border)',
+                  }}
+                >
+                  <span
+                    style={{
+                      flex: 1,
+                      fontSize: 'var(--fs-xs)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {p.name}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.snapshotAction}
+                    onClick={() => void restorePhotos([p.id])}
+                  >
+                    Restore
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.snapshotAction}
+                    style={{ color: 'var(--c-danger)' }}
+                    onClick={() => {
+                      if (window.confirm(`Permanently delete "${p.name}"?`))
+                        void permanentlyDeletePhotos([p.id]);
+                    }}
+                  >
+                    Delete
+                  </button>
                 </li>
               ))}
             </ul>
             <div className={styles.dialogActions}>
-              <button type="button" className={styles.geoButton} onClick={() => setShowRecentlyDeleted(false)}>Close</button>
+              <button
+                type="button"
+                className={styles.geoButton}
+                onClick={() => setShowRecentlyDeleted(false)}
+              >
+                Close
+              </button>
               {deletedPhotos.length > 0 && (
-                <button type="button" className={styles.geoButton} style={{ color: 'var(--c-danger)' }}
-                  onClick={() => { if (window.confirm(`Permanently delete all ${deletedPhotos.length} photos?`)) void permanentlyDeletePhotos(deletedPhotos.map((p) => p.id)); }}>
+                <button
+                  type="button"
+                  className={styles.geoButton}
+                  style={{ color: 'var(--c-danger)' }}
+                  onClick={() => {
+                    if (window.confirm(`Permanently delete all ${deletedPhotos.length} photos?`))
+                      void permanentlyDeletePhotos(deletedPhotos.map((p) => p.id));
+                  }}
+                >
                   Delete All
                 </button>
               )}

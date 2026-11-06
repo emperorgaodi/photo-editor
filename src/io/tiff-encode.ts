@@ -44,9 +44,9 @@ export function encodeTiff(image: ImageData): Uint8Array {
   const ifdEnd = 8 + 2 + NUM_ENTRIES * 12 + 4;
 
   // Extra data referenced by IFD entries that don't fit in the 4-byte inline field
-  const bpsOffset = ifdEnd;           // BitsPerSample: 3 × SHORT = 6 bytes
-  const xresOffset = bpsOffset + 6;   // XResolution:   RATIONAL = 8 bytes
-  const yresOffset = xresOffset + 8;  // YResolution:   RATIONAL = 8 bytes
+  const bpsOffset = ifdEnd; // BitsPerSample: 3 × SHORT = 6 bytes
+  const xresOffset = bpsOffset + 6; // XResolution:   RATIONAL = 8 bytes
+  const yresOffset = xresOffset + 8; // YResolution:   RATIONAL = 8 bytes
   const pixelOffset = yresOffset + 8;
   const pixelBytes = width * height * 6; // 3 channels × 2 bytes
 
@@ -62,38 +62,41 @@ export function encodeTiff(image: ImageData): Uint8Array {
   // IFD
   view.setUint16(8, NUM_ENTRIES, true);
   let p = 10;
-  p = writeEntry(view, p, 256, LONG,     1, width);
-  p = writeEntry(view, p, 257, LONG,     1, height);
-  p = writeEntry(view, p, 258, SHORT,    3, bpsOffset);    // BitsPerSample → extra
-  p = writeEntry(view, p, 259, SHORT,    1, 1);            // Compression: none
-  p = writeEntry(view, p, 262, SHORT,    1, 2);            // PhotometricInterp: RGB
-  p = writeEntry(view, p, 273, LONG,     1, pixelOffset);  // StripOffsets
-  p = writeEntry(view, p, 277, SHORT,    1, 3);            // SamplesPerPixel
-  p = writeEntry(view, p, 278, LONG,     1, height);       // RowsPerStrip: all rows
-  p = writeEntry(view, p, 279, LONG,     1, pixelBytes);   // StripByteCounts
-  p = writeEntry(view, p, 282, RATIONAL, 1, xresOffset);   // XResolution → extra
-  p = writeEntry(view, p, 283, RATIONAL, 1, yresOffset);   // YResolution → extra
-  p = writeEntry(view, p, 296, SHORT,    1, 2);            // ResolutionUnit: inch
+  p = writeEntry(view, p, 256, LONG, 1, width);
+  p = writeEntry(view, p, 257, LONG, 1, height);
+  p = writeEntry(view, p, 258, SHORT, 3, bpsOffset); // BitsPerSample → extra
+  p = writeEntry(view, p, 259, SHORT, 1, 1); // Compression: none
+  p = writeEntry(view, p, 262, SHORT, 1, 2); // PhotometricInterp: RGB
+  p = writeEntry(view, p, 273, LONG, 1, pixelOffset); // StripOffsets
+  p = writeEntry(view, p, 277, SHORT, 1, 3); // SamplesPerPixel
+  p = writeEntry(view, p, 278, LONG, 1, height); // RowsPerStrip: all rows
+  p = writeEntry(view, p, 279, LONG, 1, pixelBytes); // StripByteCounts
+  p = writeEntry(view, p, 282, RATIONAL, 1, xresOffset); // XResolution → extra
+  p = writeEntry(view, p, 283, RATIONAL, 1, yresOffset); // YResolution → extra
+  p = writeEntry(view, p, 296, SHORT, 1, 2); // ResolutionUnit: inch
   view.setUint32(p, 0, true); // no next IFD
 
   // Extra data
   // BitsPerSample: 16, 16, 16
-  view.setUint16(bpsOffset,     16, true);
+  view.setUint16(bpsOffset, 16, true);
   view.setUint16(bpsOffset + 2, 16, true);
   view.setUint16(bpsOffset + 4, 16, true);
   // XResolution: 72/1
-  view.setUint32(xresOffset,      72, true);
-  view.setUint32(xresOffset + 4,   1, true);
+  view.setUint32(xresOffset, 72, true);
+  view.setUint32(xresOffset + 4, 1, true);
   // YResolution: 72/1
-  view.setUint32(yresOffset,      72, true);
-  view.setUint32(yresOffset + 4,   1, true);
+  view.setUint32(yresOffset, 72, true);
+  view.setUint32(yresOffset + 4, 1, true);
 
   // Pixel data: RGBA8 → RGB16 (scale 0-255 → 0-65535 via ×257, which is exact)
   let out = pixelOffset;
   for (let i = 0; i < data.length; i += 4) {
-    view.setUint16(out,     data[i]!       * 257, true); out += 2;
-    view.setUint16(out,     data[i + 1]!   * 257, true); out += 2;
-    view.setUint16(out,     data[i + 2]!   * 257, true); out += 2;
+    view.setUint16(out, data[i]! * 257, true);
+    out += 2;
+    view.setUint16(out, data[i + 1]! * 257, true);
+    out += 2;
+    view.setUint16(out, data[i + 2]! * 257, true);
+    out += 2;
   }
 
   return new Uint8Array(buf);

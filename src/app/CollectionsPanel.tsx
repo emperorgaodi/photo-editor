@@ -45,7 +45,10 @@ export function CollectionsPanel() {
   return (
     <div
       className={styles.collectionsPanel}
-      onContextMenu={(e) => { e.preventDefault(); handleCreate(); }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        handleCreate();
+      }}
     >
       {collections.length > 0 ? (
         <ul className={styles.collectionsList}>
@@ -78,7 +81,9 @@ export function CollectionsPanel() {
                 <button
                   type="button"
                   className={styles.snapshotAction}
-                  onClick={() => { if (window.confirm(`Delete "${col.name}"?`)) deleteCollection(col.id); }}
+                  onClick={() => {
+                    if (window.confirm(`Delete "${col.name}"?`)) deleteCollection(col.id);
+                  }}
                   title="Delete"
                 >
                   ✕
@@ -91,8 +96,22 @@ export function CollectionsPanel() {
         <p className={styles.collectionEmptyHint}>Right-click to create a collection</p>
       )}
       <div className={styles.collectionsFooter}>
-        <button type="button" className={styles.snapshotAction} onClick={handleCreate} title="New collection">+ Album</button>
-        <button type="button" className={styles.snapshotAction} onClick={handleCreateSmart} title="New smart album">+ Smart</button>
+        <button
+          type="button"
+          className={styles.snapshotAction}
+          onClick={handleCreate}
+          title="New collection"
+        >
+          + Album
+        </button>
+        <button
+          type="button"
+          className={styles.snapshotAction}
+          onClick={handleCreateSmart}
+          title="New smart album"
+        >
+          + Smart
+        </button>
       </div>
     </div>
   );
