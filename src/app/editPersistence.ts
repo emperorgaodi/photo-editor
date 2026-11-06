@@ -133,8 +133,15 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     redEye: [],
     patches: [],
   });
-  await putBlob(id, file);
-  await persistRecord(file);
+  try {
+    await putBlob(id, file);
+    await persistRecord(file);
+  } catch (error) {
+    // Some browsers (Safari private mode, WebKit on Windows) refuse to store Files in
+    // IndexedDB. The photo is already on screen, so keep it open but session-only.
+    if (latestOpenedId === id) currentPhotoId = null;
+    console.warn(`Could not save "${file.name}" to the library: ${String(error)}`);
+  }
 }
 
 async function saveCurrentEdits(): Promise<void> {
