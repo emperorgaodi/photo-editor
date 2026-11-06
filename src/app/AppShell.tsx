@@ -24,6 +24,7 @@ import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
 import { ExportDialog, loadExportPrefs } from '@/app/ExportDialog';
+import { PrintDialog } from '@/app/PrintDialog';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
@@ -70,10 +71,11 @@ import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
 import { MenuBar } from '@/app/MenuBar';
 
 /** Small Export dropdown: quick re-export or open the full dialog. */
-function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousPrefs }: {
+function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, onOpenPrint, hasPreviousPrefs }: {
   hasImage: boolean;
   onOpenDialog: () => void;
   onExportPrevious: () => void;
+  onOpenPrint: () => void;
   hasPreviousPrefs: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -108,6 +110,13 @@ function ExportDropdown({ hasImage, onOpenDialog, onExportPrevious, hasPreviousP
             title="Export with previous settings (⌘⇧E)"
           >
             Export with previous
+          </button>
+          <button
+            type="button"
+            onClick={() => { setOpen(false); onOpenPrint(); }}
+            title="Print (⌘P)"
+          >
+            Print…
           </button>
         </div>
       )}
@@ -225,6 +234,7 @@ export function AppShell() {
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isPrintOpen, setIsPrintOpen] = useState(false);
 
   async function exportWithPrevious(): Promise<void> {
     if (!renderer || !hasImage) return;
@@ -332,6 +342,11 @@ export function AppShell() {
       if (isModKey(event) && key === 'e') {
         event.preventDefault(); // Otherwise Ctrl/⌘+E can trigger a browser action.
         if (useViewStore.getState().image !== null) setIsExportOpen(true);
+        return;
+      }
+      if (isModKey(event) && key === 'p') {
+        event.preventDefault(); // Otherwise the browser prints the app UI.
+        if (useViewStore.getState().image !== null) setIsPrintOpen(true);
         return;
       }
       if (isModKey(event) && key === 'k') {
@@ -501,6 +516,7 @@ export function AppShell() {
             hasImage={hasImage}
             onOpenDialog={() => setIsExportOpen(true)}
             onExportPrevious={() => void exportWithPrevious()}
+            onOpenPrint={() => setIsPrintOpen(true)}
             hasPreviousPrefs={!!loadExportPrefs()}
           />
         )}
@@ -694,6 +710,13 @@ export function AppShell() {
           renderer={renderer}
           fileName={fileName}
           onClose={() => setIsExportOpen(false)}
+        />
+      )}
+      {isPrintOpen && renderer && hasImage && (
+        <PrintDialog
+          renderer={renderer}
+          fileName={fileName}
+          onClose={() => setIsPrintOpen(false)}
         />
       )}
 
