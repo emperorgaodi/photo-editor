@@ -5,7 +5,7 @@
     'left   center right'
     'film   film   film';
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto;
+  grid-template-rows: var(--header-h) minmax(0, 1fr) auto;
   height: 100%;
   background: var(--c-bg);
 }
@@ -32,15 +32,35 @@
 .topbar {
   grid-area: topbar;
   display: flex;
-  align-items: center;
-  gap: 0;
-  padding-inline: var(--s-3);
+  flex-direction: column;
   background: var(--c-topbar-bg);
   backdrop-filter: blur(var(--c-glass-blur));
   -webkit-backdrop-filter: blur(var(--c-glass-blur));
   border-bottom: 1px solid var(--c-border);
   min-width: 0;
   z-index: 100;
+}
+
+.menuRow {
+  display: flex;
+  flex: 0 0 var(--menubar-h);
+  padding-inline: var(--s-2);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  flex: 0 0 var(--topbar-h);
+  padding-inline: var(--s-3);
+  min-width: 0;
+}
+
+.brand {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-text);
 }
 
 .topbarLeft {
@@ -1666,7 +1686,7 @@
   .leftPanel,
   .rightPanel {
     position: fixed;
-    top: var(--topbar-h);
+    top: var(--header-h);
     bottom: 0;
     z-index: 10;
     width: min(85vw, 320px);
@@ -1691,7 +1711,7 @@
 
 .scrim {
   position: fixed;
-  inset: var(--topbar-h) 0 0;
+  inset: var(--header-h) 0 0;
   z-index: 9;
   background: rgb(0 0 0 / 45%);
   border: none;

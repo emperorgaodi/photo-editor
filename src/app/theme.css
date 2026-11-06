@@ -111,6 +111,8 @@
   --fs-lg: 14px;
 
   --topbar-h: 44px;
+  --menubar-h: 28px;
+  --header-h: calc(var(--menubar-h) + var(--topbar-h));
   --filmstrip-h: 96px;
   --left-panel-w: 220px;
 }

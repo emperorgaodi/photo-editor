@@ -480,7 +480,9 @@ export function AppShell() {
     <div className={styles.shell} data-theme={theme} data-module={module} style={{ '--left-panel-w': `${leftPanelWidth}px`, '--right-panel-w': `${rightPanelWidth}px` } as object}>
       <a href="#main-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.topbar}>
-        <div className={styles.topbarLeft}><MenuBar /></div>
+        <div className={styles.menuRow}><MenuBar /></div>
+        <div className={styles.toolRow}>
+        <div className={styles.topbarLeft}><span className={styles.brand}>Lumina</span></div>
         <div className={styles.topbarCenter}>
           <ModuleSwitch />
         </div>
@@ -520,6 +522,7 @@ export function AppShell() {
             hasPreviousPrefs={!!loadExportPrefs()}
           />
         )}
+        </div>
         </div>
       </header>
 
