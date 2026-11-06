@@ -17,6 +17,7 @@ describe('toEditState', () => {
       locals: [],
       retouch: [],
       patches: [],
+      redEye: [],
     });
   });
 

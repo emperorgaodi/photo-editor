@@ -11,7 +11,7 @@ test('imports only the checked photos and ignores non-images', () => {
   const onImport = vi.fn();
   render(<ImportPickerDialog folder="Trip" files={[a, b, notes]} onImport={onImport} onCancel={() => {}} />);
 
-  expect(screen.getByLabelText(/2 photos found/)).toBeTruthy();
+  expect(screen.getByLabelText(/2 \/ 2 selected/)).toBeTruthy();
   fireEvent.click(screen.getByLabelText('b.jpg'));
   fireEvent.click(screen.getByRole('button', { name: 'Import 1' }));
 

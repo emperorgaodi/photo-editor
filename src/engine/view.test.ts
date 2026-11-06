@@ -233,7 +233,8 @@ describe('wheelZoomFactor', () => {
 
   test('normalises line and page deltas to pixels', () => {
     expect(wheelZoomFactor(1, 1, false, 800)).toBeCloseTo(wheelZoomFactor(16, 0, false, 800), 12);
-    expect(wheelZoomFactor(1, 2, false, 800)).toBeCloseTo(wheelZoomFactor(800, 0, false, 800), 12);
+    // Page height stays under the pixel-mode clamp so both sides are unclamped.
+    expect(wheelZoomFactor(1, 2, false, 30)).toBeCloseTo(wheelZoomFactor(30, 0, false, 30), 12);
   });
 
   test('gives trackpad pinches more gain than mouse wheels', () => {

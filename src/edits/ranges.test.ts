@@ -14,7 +14,7 @@ import {
 
 describe('EDIT_RANGES / EDIT_GROUPS', () => {
   // Keys intentionally not shown as sliders (driven by their own control instead).
-  const NON_SLIDER_KEYS = ['look', 'gradingModel', 'demosaicQual'];
+  const NON_SLIDER_KEYS = ['look', 'gradingModel', 'demosaicQual', 'bwAmount'];
 
   test('every field is placed in exactly one group, and groups reference only real keys', () => {
     const grouped = EDIT_GROUPS.flatMap((group) => group.fields.map((field) => field.key));
