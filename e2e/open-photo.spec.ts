@@ -30,18 +30,25 @@ async function makeTestPng(page: Page): Promise<Buffer> {
   return Buffer.from(base64, 'base64');
 }
 
-const canvas = (page: Page) => page.getByRole('img', { name: 'Photo' });
+const canvas = (page: Page) => page.getByRole('img', { name: 'Photo', exact: true });
 const openButton = (page: Page) => page.getByRole('button', { name: 'Open photo…' });
+// The editor has several file inputs (presets, camera profiles); this is the photo one.
+const photoInput = (page: Page) => page.locator('input[type="file"][accept*="image/png"]');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-  await expect(openButton(page)).toBeVisible();
+  // Skip the first-visit tutorial dialogs so they don't cover the editor.
+  await page.addInitScript(() => {
+    for (const m of ['library', 'cull', 'develop']) localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
+  });
+  await page.goto('/?app');
+  // The editor chunk is lazy-loaded; a cold first load (notably WebKit) can exceed the 5s default.
+  await expect(openButton(page)).toBeVisible({ timeout: 15_000 });
 });
 
 test('opening a photo with the file picker renders it on the canvas', async ({ page }) => {
   const before = await canvas(page).screenshot();
 
-  await page.locator('input[type="file"]').setInputFiles({
+  await photoInput(page).setInputFiles({
     name: 'halves.png',
     mimeType: 'image/png',
     buffer: await makeTestPng(page),
@@ -71,7 +78,7 @@ test('dropping a photo anywhere on the app opens it', async ({ page }) => {
 });
 
 test('an unsupported file shows an error naming it and keeps the empty state', async ({ page }) => {
-  await page.locator('input[type="file"]').setInputFiles({
+  await photoInput(page).setInputFiles({
     name: 'notes.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.from('definitely not a jpeg'),

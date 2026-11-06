@@ -27,24 +27,31 @@ async function makeTestPng(page: Page): Promise<Buffer> {
   return Buffer.from(base64, 'base64');
 }
 
-const canvas = (page: Page) => page.getByRole('img', { name: 'Photo' });
+const canvas = (page: Page) => page.getByRole('img', { name: 'Photo', exact: true });
 
 test('exporting a photo downloads a file named after the source', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('input[type="file"]').setInputFiles({
+  // Skip the first-visit tutorial dialogs so they don't cover the editor.
+  await page.addInitScript(() => {
+    for (const m of ['library', 'cull', 'develop']) localStorage.setItem(`lumina_tutorial_seen_${m}`, '1');
+  });
+  await page.goto('/?app');
+  await page.locator('input[type="file"][accept*="image/png"]').setInputFiles({
     name: 'halves.png',
     mimeType: 'image/png',
     buffer: await makeTestPng(page),
   });
   await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
+  // The photo draws before its saved edits and name finish loading; wait for the open to complete.
+  await expect(page.getByText('Opening halves.png…')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Export' }).click();
-  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Export ▾' }).click();
+  await page.getByRole('button', { name: 'Export…', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export One File' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('radio', { name: 'PNG' }).check();
+  await dialog.locator('select', { has: page.locator('option[value="png"]') }).selectOption('png');
 
   const downloadPromise = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Export' }).click();
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
   const download = await downloadPromise;
 
   expect(download.suggestedFilename()).toBe('halves.png');
