@@ -67,3 +67,49 @@ inactivity.
   tensors.
 - Issues #48 (AI masks) and #49 (AI denoise) implement per-feature glue on top
   of this foundation.
+
+## Update 2026-11: what was actually built
+
+The decision above (onnxruntime-web, WebGPU then WASM, models under `public/models/`)
+stands. The details that changed while implementing issues #177-#189
+(`docs/plans/masks-and-remove.md`):
+
+- **Version and threading.** onnxruntime-web 1.30. There is no `ai.worker.ts`: the
+  runtime's own proxy worker (`ort.env.wasm.proxy = true`) keeps inference off the UI
+  thread. WASM runs on **one thread** (`numThreads = 1`): the multi-threaded pool never
+  finished starting in the production build (found by running the built app), and it
+  would need cross-origin isolation.
+- **Models are plain files, not Git LFS.** Three small, permissively licensed models are
+  committed under `public/models/` (about 57 MB; `.gitattributes` marks `*.onnx` binary):
+  U²-Netp (subject), Depth Anything V2 **Small** int8 (depth) and MI-GAN (remove).
+  `public/models/MODELS.md` lists source, pinned revision, licence, size, SHA-256 and the
+  verified tensor contracts. Never add a non-commercial model (Depth Anything Base/Large
+  are CC-BY-NC) or one over 50 MB.
+- **Model manager** (`src/ai/models.ts`): a registry of `ModelSpec`s, `ensureModel(id)` that
+  fetches, checks the SHA-256, keeps the verified bytes in Cache Storage (keyed by the
+  checksum) and reports progress. A missing file (a single-page app answers 404s with its
+  HTML shell) is reported as `ModelNotAvailableError`, a checksum mismatch as
+  `ModelIntegrityError`. `inferenceWorker.ts` addresses models by id.
+- **Safety vetting.** Models were pinned to exact Hugging Face revisions, checked against
+  the published checksums and structurally scanned (standard operators only, no custom
+  ops, no external data, parses to the last byte).
+- **WebGPU can fail at run time, not only at creation.** The WebGPU EP built a U²-Netp
+  session but lacked a MaxPool `ceil_mode` kernel. `runInference` therefore retries once
+  on WASM (inputs are copied first because the proxy worker transfers them) and
+  remembers that the model is WASM-only.
+- **CSP.** Compiling WebAssembly needs `'wasm-unsafe-eval'` in `script-src`; it does not
+  allow `eval()` or inline scripts. Set in `index.html` and in both header blocks of
+  `vite.config.ts`.
+- **Production build.** `/ort/` must contain the `.wasm` files **and** the matching
+  `ort-wasm-*.mjs` loaders (`copyOrtWasm` in `vite.config.ts`). Dev reads `node_modules`
+  directly, so a missing loader only shows up in the built app.
+- **Analysis maps.** Subject, sky and depth masks reference a per-photo 8-bit map
+  (`src/edits/analysis.ts`, stored in the `analysisMaps` IndexedDB store) instead of
+  storing pixels in the edit. Subject uses U²-Netp (falling back to the colour heuristic
+  if the model cannot load); depth uses Depth Anything (0 = near, 1 = far, no fallback);
+  sky stays a heuristic. Maps are local only and re-computed on another device.
+- **Remove.** `removeObject` crops a window around the painted mask, lets MI-GAN paint it
+  (mask byte 0 = hole, determined by running the real model), and stores a small cropped
+  `RasterPatch` (`rect`). If the model fails it falls back to the PatchMatch worker.
+- **Not done.** AI denoise (`aiDenoise.ts`) stays unwired (no model chosen). Multi-threaded
+  WASM and larger models (LaMa, BiRefNet) are possible later.
