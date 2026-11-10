@@ -3,11 +3,11 @@
 Small ONNX models run in the browser by onnxruntime-web (ADR-005). Each is verified
 against the SHA-256 below before use (`src/ai/models.ts`). Total about 57 MB.
 
-| Id | File | Used for | Size | SHA-256 |
-|---|---|---|---|---|
-| `u2netp` | `u2netp.onnx` | Subject mask | 4,574,861 B | `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` |
-| `depth-anything-v2-small` | `depth-anything-v2-small-int8.onnx` | Depth mask | 27,258,801 B | `01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001` |
-| `migan` | `migan_pipeline_v2.onnx` | Generative remove | 28,079,181 B | `6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b` |
+| Id                        | File                                | Used for          | Size         | SHA-256                                                            |
+| ------------------------- | ----------------------------------- | ----------------- | ------------ | ------------------------------------------------------------------ |
+| `u2netp`                  | `u2netp.onnx`                       | Subject mask      | 4,574,861 B  | `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` |
+| `depth-anything-v2-small` | `depth-anything-v2-small-int8.onnx` | Depth mask        | 27,258,801 B | `01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001` |
+| `migan`                   | `migan_pipeline_v2.onnx`            | Generative remove | 28,079,181 B | `6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b` |
 
 ## Sources and licences
 
@@ -19,7 +19,7 @@ The identical file (same SHA-256) is hosted by 14 independent Hugging Face uploa
 February 2023, so the content is corroborated across sources and predates the July 2026
 Hugging Face incident.
 
-**depth-anything-v2-small** - Depth Anything V2 *Small* by Lihe Yang et al., Apache-2.0
+**depth-anything-v2-small** - Depth Anything V2 _Small_ by Lihe Yang et al., Apache-2.0
 (<https://github.com/DepthAnything/Depth-Anything-V2>). Only the **Small** model is Apache-2.0;
 the Base and Large models are CC-BY-NC and must not be used. int8 ONNX export from
 `onnx-community/depth-anything-v2-small` on Hugging Face at revision
