@@ -48,6 +48,7 @@ const CREATE_KINDS: MaskKind[] = [
   'linear',
   'radial',
   'luminance',
+  'depth',
   'colorRange',
 ];
 
@@ -106,9 +107,10 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
     setAddingMode(null);
   }, [selectedId]);
 
-  /** Subject and sky masks need their analysis map; compute (or load) it in the background. */
+  /** Subject, sky and depth masks need their analysis map; compute (or load) it in the background. */
   function prepareAnalysis(kind: MaskKind) {
-    if (renderer && (kind === 'subject' || kind === 'sky')) void ensureAnalysis(kind, renderer);
+    if (renderer && (kind === 'subject' || kind === 'sky' || kind === 'depth'))
+      void ensureAnalysis(kind, renderer);
   }
 
   function createMask(kind: MaskKind) {
@@ -132,7 +134,10 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
     ? (componentId && selected.components?.find((c) => c.id === componentId)?.mask) || selected.mask
     : null;
   const editingKind = editingMask?.kind ?? null;
-  const analysisKind = editingKind === 'subject' || editingKind === 'sky' ? editingKind : null;
+  const analysisKind =
+    editingKind === 'subject' || editingKind === 'sky' || editingKind === 'depth'
+      ? editingKind
+      : null;
   const analysisPending = useAnalysisStore((s) =>
     analysisKind ? !!s.pending[analysisKind] : false,
   );
@@ -308,17 +313,16 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
               {analysisError}
             </p>
           )}
-          {editingKind === 'luminance' && editingMask?.kind === 'luminance' && (
+          {(editingMask?.kind === 'luminance' || editingMask?.kind === 'depth') && (
             <>
               <Slider
-                label="Range low"
+                label={editingMask.kind === 'depth' ? 'Near' : 'Range low'}
                 value={Math.round(editingMask.range[0] * 100)}
                 min={0}
                 max={100}
                 step={1}
-                defaultValue={25}
+                defaultValue={editingMask.kind === 'depth' ? 0 : 25}
                 onChange={(v) => {
-                  if (editingMask.kind !== 'luminance') return;
                   setLocalMask(
                     selected.id,
                     {
@@ -332,14 +336,13 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
                 format={(v) => `${v}`}
               />
               <Slider
-                label="Range high"
+                label={editingMask.kind === 'depth' ? 'Far' : 'Range high'}
                 value={Math.round(editingMask.range[1] * 100)}
                 min={0}
                 max={100}
                 step={1}
-                defaultValue={75}
+                defaultValue={editingMask.kind === 'depth' ? 50 : 75}
                 onChange={(v) => {
-                  if (editingMask.kind !== 'luminance') return;
                   setLocalMask(
                     selected.id,
                     {

@@ -1,10 +1,10 @@
 /**
  * Computes, stores and loads the per-photo analysis maps behind the Subject, Sky
- * and (later) Depth masks.
+ * and Depth masks.
  *
  * `analyse` reads a small copy of the untouched photo, builds the map (subject: the bundled
  * U²-Netp model, falling back to the colour/flood-fill heuristics in `edits/autoMask`
- * if it cannot load; sky: the heuristics), saves it to the library database so it
+ * if it cannot load; sky: the heuristics; depth: the bundled Depth Anything model, no fallback), saves it to the library database so it
  * survives a reload, and hands it to the renderer. `loadAnalysisMaps` does the
  * reverse when a photo is opened. Results for a photo the user has already left
  * are dropped.
@@ -57,13 +57,25 @@ export function heuristicMap(kind: 'subject' | 'sky', sample: PixelSample): Anal
 /** Shown when the AI model could not be used and the colour heuristic stepped in. */
 const BASIC_DETECTION_NOTE = 'Using basic detection (the AI model is not available).';
 
+const DEPTH_UNAVAILABLE = 'The depth model could not be loaded, so the depth mask is unavailable.';
+
 async function compute(
   kind: AnalysisKind,
   renderer: Renderer,
 ): Promise<{ map: AnalysisMap; note?: string }> {
-  if (kind === 'depth') throw new Error('Depth analysis is not available yet.');
   const sample = renderer.readAnalysisSample(ANALYSIS_MAX_EDGE);
   if (!sample) throw new Error('Open a photo first.');
+  if (kind === 'depth') {
+    // No heuristic stands in for depth: without the model there is nothing to fall back to.
+    try {
+      const { aiDepth } = await import('@/ai/aiDepth');
+      const { depth, width, height } = await aiDepth(sample.data, sample.width, sample.height);
+      return { map: toAnalysisMap(depth, width, height, 'depth-anything-v2-small') };
+    } catch (error) {
+      if (error instanceof ModelNotAvailableError) throw new Error(DEPTH_UNAVAILABLE);
+      throw error;
+    }
+  }
   if (kind === 'subject') {
     try {
       // Loaded on demand: the ONNX runtime is only fetched when a subject mask is used.

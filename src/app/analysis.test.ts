@@ -12,6 +12,8 @@ vi.mock('@/app/editPersistence', () => ({ getCurrentPhotoId: () => photo.id }));
 // The subject model: tests decide what it returns (or that it is missing).
 const model = vi.hoisted(() => ({ aiMask: vi.fn() }));
 vi.mock('@/ai/aiMask', () => model);
+const depthModel = vi.hoisted(() => ({ aiDepth: vi.fn() }));
+vi.mock('@/ai/aiDepth', () => depthModel);
 
 import {
   analyse,
@@ -146,11 +148,23 @@ describe('analyse', () => {
     expect(mocks.setAnalysisMap).not.toHaveBeenCalled();
   });
 
-  it('reports that depth is not available yet', async () => {
+  it('stores the depth model result as 8-bit depth', async () => {
+    depthModel.aiDepth.mockResolvedValue({ depth: new Float32Array([0, 1]), width: 2, height: 1 });
     const { renderer } = fakeRenderer(skyPhoto());
     await analyse('depth', renderer);
-    expect(useAnalysisStore.getState().errors.depth).toMatch(/not available/i);
+    const saved = await getAnalysisMap('p1', 'depth');
+    expect(saved?.modelId).toBe('depth-anything-v2-small');
+    expect(Array.from(saved!.data)).toEqual([0, 255]);
+  });
+
+  it('explains that depth is unavailable when the model cannot load (no fallback)', async () => {
+    const { ModelNotAvailableError } = await import('@/ai/models');
+    depthModel.aiDepth.mockRejectedValue(new ModelNotAvailableError('missing'));
+    const { renderer } = fakeRenderer(skyPhoto());
+    await analyse('depth', renderer);
+    expect(useAnalysisStore.getState().errors.depth).toMatch(/depth model could not be loaded/i);
     expect(useAnalysisStore.getState().pending.depth).toBe(false);
+    expect(await getAnalysisMap('p1', 'depth')).toBeUndefined();
   });
 
   it('drops the result when the user has moved to another photo meanwhile', async () => {
