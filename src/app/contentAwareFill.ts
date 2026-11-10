@@ -1,10 +1,12 @@
 /**
  * Turns a click into a content-aware-fill patch (M6). Crops a window around the
  * clicked disc, runs the PatchMatch worker on just that window (bounded so a
- * click stays fast), and returns a full-frame PNG whose alpha marks the removed
- * disc — ready to store as a `RasterPatch` and composite onto the source.
+ * click stays fast), and returns a PNG of that window only (alpha marks the removed
+ * disc) plus where the window sits in the frame — ready to store as a
+ * `RasterPatch` and composite onto the source.
  */
 import { inpaintInWorker } from '@/edits/inpaintClient';
+import type { PatchRect } from '@/edits/patch';
 
 /** Longest edge the inpaint runs at; larger windows are downscaled to this. */
 const MAX_WORK_EDGE = 512;
@@ -20,15 +22,16 @@ function canvasOf(image: ImageData): HTMLCanvasElement {
 
 /**
  * Fills a circular region centred at (cx, cy) with radius `radiusPx` (all in
- * source pixels) using content sampled from around it. Returns a full-frame PNG
- * blob (transparent except the filled disc), or null if the region is empty.
+ * source pixels) using content sampled from around it. Returns a PNG blob of the
+ * surrounding window (transparent except the filled disc) and that window's
+ * position in the frame, or null if the region is empty.
  */
 export async function fillRegion(
   source: ImageData,
   cx: number,
   cy: number,
   radiusPx: number,
-): Promise<Blob | null> {
+): Promise<{ blob: Blob; rect: PatchRect } | null> {
   const { width, height } = source;
   const r = Math.max(1, Math.round(radiusPx));
   // Window = the disc plus a margin of context to sample texture from.
@@ -91,20 +94,20 @@ export async function fillRegion(
     filledFull = ctx.getImageData(0, 0, w, h);
   }
 
-  // Build a full-frame transparent patch, opaque only over the disc.
-  const patch = new ImageData(width, height);
+  // Build the window-sized transparent patch, opaque only over the disc.
+  const patch = new ImageData(w, h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if ((x - (cx - x0)) ** 2 + (y - (cy - y0)) ** 2 > r * r) continue;
-      const s = (y * w + x) * 4;
-      const d = ((y0 + y) * width + (x0 + x)) * 4;
-      patch.data[d] = filledFull.data[s] ?? 0;
-      patch.data[d + 1] = filledFull.data[s + 1] ?? 0;
-      patch.data[d + 2] = filledFull.data[s + 2] ?? 0;
-      patch.data[d + 3] = 255;
+      const i = (y * w + x) * 4;
+      patch.data[i] = filledFull.data[i] ?? 0;
+      patch.data[i + 1] = filledFull.data[i + 1] ?? 0;
+      patch.data[i + 2] = filledFull.data[i + 2] ?? 0;
+      patch.data[i + 3] = 255;
     }
   }
 
   const out = canvasOf(patch);
-  return new Promise((resolve) => out.toBlob((blob) => resolve(blob), 'image/png'));
+  const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
+  return blob ? { blob, rect: { x: x0, y: y0, width: w, height: h } } : null;
 }

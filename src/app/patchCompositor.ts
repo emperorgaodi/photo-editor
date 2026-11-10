@@ -1,7 +1,7 @@
 /**
- * Composites content-aware-fill patches onto the source bitmap (M6). Patches are
- * full-frame PNG overlays (alpha = filled pixels), so the composite is a plain
- * draw of base then each patch. The result becomes the bitmap the renderer holds
+ * Composites content-aware-fill patches onto the source bitmap (M6). A patch is a PNG
+ * overlay (alpha = filled pixels): cropped to its `rect`, or full-frame for patches
+ * saved before cropping existed. The composite is a plain draw of base then each patch. The result becomes the bitmap the renderer holds
  * via `photoLoader.setPatches` / `renderer.setImage`, which is why export and the
  * histogram get the fill for free without touching the render chain.
  *
@@ -48,7 +48,8 @@ export async function composeSource(
   ctx.drawImage(base, 0, 0);
   for (const patch of patches) {
     const bitmap = await decodePatch(patch);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (patch.rect) ctx.drawImage(bitmap, patch.rect.x, patch.rect.y);
+    else ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   }
   return createImageBitmap(canvas);
 }

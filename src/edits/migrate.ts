@@ -18,7 +18,7 @@ import {
 import type { LocalAdjustment, Mask, MaskComponent, MaskRefine } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
 import type { RedEyeSpot } from '@/edits/redEye';
-import type { RasterPatch } from '@/edits/patch';
+import type { PatchRect, RasterPatch } from '@/edits/patch';
 import {
   FULL_CROP,
   IDENTITY_GEOMETRY,
@@ -291,7 +291,17 @@ function validateRetouch(raw: unknown): RetouchSpot[] {
   return spots;
 }
 
-/** Keeps only well-formed raster patches ({id, PNG blob}); drops the rest. */
+/** A cropped patch's position: whole numbers >= 0, size >= 1. Anything else means "no rect". */
+function validatePatchRect(raw: unknown): PatchRect | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { x, y, width, height } = raw;
+  const whole = (v: unknown, min: number): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min;
+  if (!whole(x, 0) || !whole(y, 0) || !whole(width, 1) || !whole(height, 1)) return undefined;
+  return { x, y, width, height };
+}
+
+/** Keeps only well-formed raster patches ({id, PNG blob, optional rect}); drops the rest. */
 function validatePatches(raw: unknown): RasterPatch[] {
   if (!Array.isArray(raw)) return [];
   const patches: RasterPatch[] = [];
@@ -299,7 +309,8 @@ function validatePatches(raw: unknown): RasterPatch[] {
     if (!isRecord(entry)) continue;
     if (typeof entry.id !== 'string') continue;
     if (typeof Blob === 'undefined' || !(entry.blob instanceof Blob)) continue;
-    patches.push({ id: entry.id, blob: entry.blob });
+    const rect = validatePatchRect(entry.rect);
+    patches.push({ id: entry.id, blob: entry.blob, ...(rect ? { rect } : {}) });
   }
   return patches;
 }

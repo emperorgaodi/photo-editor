@@ -354,8 +354,8 @@ export function AppShell() {
           }
           const radiusPx =
             useToolStore.getState().fillRadius * Math.min(source.width, source.height);
-          const blob = await fillRegion(source, nx * source.width, ny * source.height, radiusPx);
-          if (blob) useEditStore.getState().addPatch(makePatch(blob));
+          const fill = await fillRegion(source, nx * source.width, ny * source.height, radiusPx);
+          if (fill) useEditStore.getState().addPatch(makePatch(fill.blob, fill.rect));
           jobs.finish(jobId, 'done');
         } catch (error) {
           jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Fill failed.');

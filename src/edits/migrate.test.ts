@@ -186,6 +186,32 @@ describe('toEditState', () => {
     expect('refine' in f!).toBe(false);
   });
 
+  it('keeps a patch’s rect when it is whole numbers, and loads legacy patches without one', () => {
+    const blob = new Blob(['x'], { type: 'image/png' });
+    const migrated = migrate({
+      version: 1,
+      patches: [
+        { id: 'legacy', blob },
+        { id: 'cropped', blob, rect: { x: 10, y: 20, width: 30, height: 40 } },
+        { id: 'bad-size', blob, rect: { x: 1, y: 2, width: 0, height: 5 } },
+        { id: 'bad-type', blob, rect: { x: 1.5, y: 2, width: 3, height: 4 } },
+        { id: 'negative', blob, rect: { x: -1, y: 2, width: 3, height: 4 } },
+        { id: 'no-blob', rect: { x: 1, y: 2, width: 3, height: 4 } },
+      ],
+    });
+    expect(migrated.patches.map((p) => p.id)).toEqual([
+      'legacy',
+      'cropped',
+      'bad-size',
+      'bad-type',
+      'negative',
+    ]);
+    expect(migrated.patches[0]!.rect).toBeUndefined();
+    expect(migrated.patches[1]!.rect).toEqual({ x: 10, y: 20, width: 30, height: 40 });
+    // A malformed rect is ignored rather than trusted (the patch then reads as full-frame).
+    expect(migrated.patches.slice(2).every((p) => p.rect === undefined)).toBe(true);
+  });
+
   it('migrates a legacy bare-array curve into the master channel', () => {
     const legacyArray = [
       { x: 0, y: 0.2 },
