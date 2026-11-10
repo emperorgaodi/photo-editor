@@ -11,12 +11,13 @@ uniform vec2 u_dir;
 in vec2 v_uv;
 out vec4 outColor;
 
-// Normalised 9-tap Gaussian (sigma ≈ 2 taps).
-const float W0 = 0.1633;
-const float W1 = 0.1531;
-const float W2 = 0.1183;
-const float W3 = 0.0754;
-const float W4 = 0.0396;
+// Normalised 9-tap Gaussian (sigma ≈ 2 taps). W0 + 2·(W1..W4) must be exactly 1, or a
+// flat area comes out darker than it went in and local-contrast sliders see phantom detail.
+const float W0 = 0.174447;
+const float W1 = 0.163551;
+const float W2 = 0.126375;
+const float W3 = 0.080547;
+const float W4 = 0.042303;
 
 void main() {
   float sum = texture(u_input, v_uv).r * W0;
