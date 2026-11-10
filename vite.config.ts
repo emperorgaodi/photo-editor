@@ -73,7 +73,7 @@ export default defineConfig({
       // Dev server allows 'unsafe-inline' scripts because vitest browser mode
       // injects inline test orchestration scripts into the iframe.
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
       'X-Content-Type-Options': 'nosniff',
     },
   },
@@ -83,7 +83,7 @@ export default defineConfig({
       'Cross-Origin-Embedder-Policy': 'require-corp',
       // Production build: stricter CSP (no inline scripts needed, no vitest).
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
     },
