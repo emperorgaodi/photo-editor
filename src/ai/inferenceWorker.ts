@@ -114,6 +114,11 @@ export function float32Tensor(data: Float32Array | number[], dims: number[]): or
   return new ort.Tensor('float32', arr, dims);
 }
 
+/** Build a uint8 Tensor (image bytes, masks) from a Uint8Array. */
+export function uint8Tensor(data: Uint8Array, dims: number[]): ort.Tensor {
+  return new ort.Tensor('uint8', data, dims);
+}
+
 /** Clear the session cache (useful in tests). */
 export function clearSessionCache(): void {
   sessionCache.clear();
