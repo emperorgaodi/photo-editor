@@ -99,18 +99,28 @@ export interface BrushMask {
 }
 
 /**
- * AI-generated mask: pre-computed per-pixel coverage from a subject or sky
- * inference run. Stored as a Float32Array in the same format as a GPU R32F texture.
+ * Subject or sky selection. Only says *which* analysis map to use: the per-pixel
+ * coverage lives in the per-photo analysis store (`library/db` `AnalysisMap`), so
+ * the mask itself is tiny and serialises as plain JSON.
  */
 export interface AiMask {
   kind: 'subject' | 'sky';
-  /** Per-pixel coverage [0,1], in row-major order (top-left first). */
-  coverage: Float32Array;
-  width: number;
-  height: number;
 }
 
-export type Mask = LinearMask | RadialMask | LuminanceMask | ColorRangeMask | BrushMask | AiMask;
+/**
+ * Selects a band of distance from the camera using the photo's depth map (also in
+ * the analysis store). Depth is relative, normalised per image.
+ */
+export interface DepthMask {
+  kind: 'depth';
+  /** [near, far] in 0..1 where 0 = nearest and 1 = farthest. */
+  range: [number, number];
+  /** Soft edge width, 0..1. */
+  feather: number;
+}
+
+export type Mask =
+  LinearMask | RadialMask | LuminanceMask | ColorRangeMask | BrushMask | AiMask | DepthMask;
 
 /** Cap on dabs rasterised per brush mask (matches the shader loop bound). */
 export const MAX_BRUSH_DABS = 1024;
@@ -283,9 +293,14 @@ export function defaultBrushMask(): BrushMask {
   return { kind: 'brush', dabs: [], feather: 0.5 };
 }
 
-/** A placeholder AI mask with no coverage yet (1×1 zero pixel). */
+/** A subject or sky mask; it covers nothing until its analysis map has been computed. */
 export function defaultAiMask(kind: 'subject' | 'sky'): AiMask {
-  return { kind, coverage: new Float32Array([0]), width: 1, height: 1 };
+  return { kind };
+}
+
+/** A default depth mask selecting the nearer half of the scene. */
+export function defaultDepthMask(): DepthMask {
+  return { kind: 'depth', range: [0, 0.5], feather: 0.15 };
 }
 
 function defaultMask(kind: Mask['kind']): Mask {
@@ -294,6 +309,7 @@ function defaultMask(kind: Mask['kind']): Mask {
   if (kind === 'luminance') return defaultLuminanceMask();
   if (kind === 'brush') return defaultBrushMask();
   if (kind === 'subject' || kind === 'sky') return defaultAiMask(kind);
+  if (kind === 'depth') return defaultDepthMask();
   return defaultColorRangeMask();
 }
 

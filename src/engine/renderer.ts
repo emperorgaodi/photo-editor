@@ -662,14 +662,15 @@ function renderMaskInto(
       u_range: [mask.range[0], mask.range[1]],
       u_feather: mask.feather,
     });
-  } else if (mask.kind === 'subject' || mask.kind === 'sky') {
-    // Upload the pre-computed coverage as an R32F texture, sample it, then free it.
+  } else if (mask.kind === 'subject' || mask.kind === 'sky' || mask.kind === 'depth') {
+    // Interim: analysis maps are not wired into the renderer yet, so these cover
+    // nothing (a 1×1 zero texture), exactly as the old placeholder did.
     const { gl } = resources.context;
     const covTex = createTexture(gl, {
-      width: mask.width,
-      height: mask.height,
+      width: 1,
+      height: 1,
       format: 'r32f',
-      data: mask.coverage,
+      data: new Float32Array([0]),
       filter: 'linear',
     });
     resources.passes.maskAi.run(dummyInput, target, {}, [

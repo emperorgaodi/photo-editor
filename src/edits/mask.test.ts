@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  defaultDepthMask,
   defaultLinearMask,
   defaultRadialMask,
   brushCoverage,
@@ -197,6 +198,26 @@ describe('maskCoverage / makeLocal', () => {
     const local = makeLocal('brush');
     expect(local.mask.kind).toBe('brush');
     if (local.mask.kind === 'brush') expect(local.mask.dabs).toEqual([]);
+  });
+
+  it('subject and sky masks are reference-only and survive a JSON round trip', () => {
+    for (const kind of ['subject', 'sky'] as const) {
+      const local = makeLocal(kind);
+      expect(local.mask).toEqual({ kind });
+      expect(JSON.parse(JSON.stringify(local.mask))).toEqual({ kind });
+    }
+  });
+
+  it('a default depth mask selects the nearer half and is plain JSON', () => {
+    const mask = defaultDepthMask();
+    expect(mask).toEqual({ kind: 'depth', range: [0, 0.5], feather: 0.15 });
+    expect(makeLocal('depth').mask).toEqual(mask);
+    expect(JSON.parse(JSON.stringify(mask))).toEqual(mask);
+  });
+
+  it('image-driven masks have no positional coverage (they are evaluated per pixel)', () => {
+    expect(maskCoverage(makeLocal('subject').mask, 0.2, 0.2)).toBe(1);
+    expect(maskCoverage(defaultDepthMask(), 0.2, 0.2)).toBe(1);
   });
 
   it('makes a local with a default mask, no params and unique ids', () => {

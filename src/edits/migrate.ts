@@ -193,6 +193,20 @@ function validateMask(raw: unknown): Mask | null {
     }
     return { kind: 'brush', dabs, feather: Math.min(1, Math.max(0, num(raw.feather, 0.5))) };
   }
+  if (raw.kind === 'subject' || raw.kind === 'sky') {
+    // Only the selector is stored; the pixels live in the analysis store.
+    return { kind: raw.kind };
+  }
+  if (raw.kind === 'depth') {
+    const r = Array.isArray(raw.range) ? raw.range : [];
+    const near = Math.min(1, Math.max(0, num(r[0], 0)));
+    const far = Math.min(1, Math.max(near, num(r[1], 0.5)));
+    return {
+      kind: 'depth',
+      range: [near, far],
+      feather: Math.min(1, Math.max(0, num(raw.feather, 0.15))),
+    };
+  }
   if (raw.kind === 'colorRange') {
     const c = Array.isArray(raw.color) ? raw.color : [];
     return {

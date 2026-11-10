@@ -134,6 +134,28 @@ describe('toEditState', () => {
     expect('bogus' in locals[0]!.params).toBe(false);
   });
 
+  it('keeps subject, sky and depth masks as plain selectors and clamps depth values', () => {
+    const stored = {
+      version: CURRENT_VERSION,
+      global: createDefaultEdits(false),
+      locals: [
+        // Junk next to the selector (e.g. an old inline coverage array) is dropped.
+        { id: 's', mask: { kind: 'subject', coverage: [1, 0], width: 2, height: 1 }, params: {} },
+        { id: 'k', mask: { kind: 'sky' }, params: {} },
+        { id: 'd', mask: { kind: 'depth', range: [0.8, 0.2], feather: 5 }, params: {} },
+        { id: 'e', mask: { kind: 'depth', range: [-1, 9], feather: -3 }, params: {} },
+        { id: 'f', mask: { kind: 'depth' }, params: {} },
+      ],
+    };
+    const [subject, sky, reversed, wide, defaults] = migrate(stored).locals;
+    expect(subject!.mask).toEqual({ kind: 'subject' });
+    expect(sky!.mask).toEqual({ kind: 'sky' });
+    // far is raised to near when the range is reversed; feather clamps to 0..1
+    expect(reversed!.mask).toEqual({ kind: 'depth', range: [0.8, 0.8], feather: 1 });
+    expect(wide!.mask).toEqual({ kind: 'depth', range: [0, 1], feather: 0 });
+    expect(defaults!.mask).toEqual({ kind: 'depth', range: [0, 0.5], feather: 0.15 });
+  });
+
   it('migrates a legacy bare-array curve into the master channel', () => {
     const legacyArray = [
       { x: 0, y: 0.2 },

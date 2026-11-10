@@ -24,6 +24,7 @@ const KIND_LABEL: Record<MaskKind, string> = {
   radial: 'Radial',
   luminance: 'Luma',
   colorRange: 'Colour',
+  depth: 'Depth',
 };
 
 const KIND_ICON: Record<MaskKind, string> = {
@@ -34,6 +35,7 @@ const KIND_ICON: Record<MaskKind, string> = {
   radial: '◎',
   luminance: '◑',
   colorRange: '◈',
+  depth: '⛰',
 };
 
 const CREATE_KINDS: MaskKind[] = [
