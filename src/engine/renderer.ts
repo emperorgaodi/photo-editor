@@ -1091,6 +1091,42 @@ export class Renderer {
   }
 
   /**
+   * The untouched photo (no edits, no crop or rotation) scaled so its long edge is
+   * at most `maxEdge`, as sRGB pixels top row first. Used to analyse the photo
+   * (subject / sky / depth maps) without reading it back at full size.
+   *
+   * @returns `null` if no photo is loaded or the context is lost.
+   */
+  readAnalysisSample(maxEdge: number): ImageData | null {
+    const resources = this.resources;
+    if (!resources || resources.context.gl.isContextLost()) return null;
+    const source = resources.source.current;
+    if (!source || !this.image) return null;
+
+    const { gl } = resources.context;
+    const { width, height } = fitWithin(this.image, maxEdge);
+    const target = createRenderTarget(gl, width, height, 'rgba8');
+    try {
+      resources.pipeline.render({
+        source: source.texture,
+        width,
+        height,
+        output: target,
+        steps: [
+          {
+            pass: resources.passes.linearToSrgb,
+            uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
+          },
+        ],
+      });
+      const px = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
+      return new ImageData(new Uint8ClampedArray(px.buffer), width, height);
+    } finally {
+      deleteRenderTarget(gl, target);
+    }
+  }
+
+  /**
    * Renders the photo to a small (≤256px long-edge) offscreen target and reads it
    * back, for building a live histogram without touching the on-screen canvas.
    * Clipping and dither are off so bins reflect the true encoded values.

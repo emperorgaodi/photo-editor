@@ -216,3 +216,43 @@ describe('analysis-map masks', () => {
     ).toThrow(/4.*4/);
   });
 });
+
+describe('readAnalysisSample', () => {
+  test('is null before a photo is loaded', () => {
+    expect(renderer().readAnalysisSample(16)).toBeNull();
+  });
+
+  test('returns an untouched copy scaled to the requested long edge', async () => {
+    const r = renderer();
+    r.setImage('grey', await greyBitmap());
+    const sample = r.readAnalysisSample(16)!;
+    expect([sample.width, sample.height]).toEqual([16, 16]);
+    expect(px(sample, 8, 8)).toBeGreaterThan(124); // still the original grey 128
+    expect(px(sample, 8, 8)).toBeLessThan(132);
+  });
+
+  test('keeps the aspect ratio and never upscales', async () => {
+    const r = renderer();
+    const data = new Uint8ClampedArray(40 * 20 * 4).fill(200);
+    const wide = await createImageBitmap(new ImageData(data, 40, 20));
+    onCleanup(() => wide.close());
+    r.setImage('wide', wide);
+    const small = r.readAnalysisSample(20)!;
+    expect([small.width, small.height]).toEqual([20, 10]);
+    const same = r.readAnalysisSample(500)!;
+    expect([same.width, same.height]).toEqual([40, 20]);
+  });
+
+  test('ignores the edits and crop applied to the photo on screen', async () => {
+    const r = renderer();
+    r.setImage('grey', await greyBitmap());
+    // Edits are passed to readImage per call, never stored: the sample is always the raw photo.
+    r.readImage(
+      { ...createDefaultEdits(false), exposure: 3 },
+      { ...IDENTITY_GEOMETRY, crop: { x: 0, y: 0, width: 0.5, height: 0.5 } },
+    );
+    const sample = r.readAnalysisSample(32)!;
+    expect([sample.width, sample.height]).toEqual([32, 32]);
+    expect(px(sample, 16, 16)).toBeLessThan(132);
+  });
+});

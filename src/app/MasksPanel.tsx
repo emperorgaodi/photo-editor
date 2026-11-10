@@ -6,9 +6,12 @@ import { useEffect, useState } from 'react';
 
 import appStyles from '@/app/AppShell.module.css';
 import styles from '@/app/MasksPanel.module.css';
+import { ensureAnalysis } from '@/app/analysis';
 import { EDIT_GROUPS, EDIT_RANGES } from '@/edits/ranges';
 import type { EditKey } from '@/edits/types';
 import { makeMaskComponent, type Mask, type MaskComponent } from '@/edits/mask';
+import type { Renderer } from '@/engine/renderer';
+import { useAnalysisStore } from '@/store/analysisStore';
 import { useEditStore } from '@/store/editStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
@@ -67,7 +70,7 @@ const FIELD_META = new Map(EDIT_GROUPS.flatMap((g) => g.fields).map((f) => [f.ke
 
 type AddMode = 'add' | 'subtract';
 
-export function MasksPanel() {
+export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
   const locals = useEditStore((s) => s.locals);
   const addLocal = useEditStore((s) => s.addLocal);
   const removeLocal = useEditStore((s) => s.removeLocal);
@@ -102,15 +105,22 @@ export function MasksPanel() {
     setAddingMode(null);
   }, [selectedId]);
 
+  /** Subject and sky masks need their analysis map; compute (or load) it in the background. */
+  function prepareAnalysis(kind: MaskKind) {
+    if (renderer && (kind === 'subject' || kind === 'sky')) void ensureAnalysis(kind, renderer);
+  }
+
   function createMask(kind: MaskKind) {
     addLocal(kind);
     const created = useEditStore.getState().locals.at(-1);
     if (created) select(created.id);
+    prepareAnalysis(kind);
   }
 
   function pickComponent(kind: MaskKind) {
     if (!selected || !addingMode) return;
     const comp = makeMaskComponent(kind, addingMode);
+    prepareAnalysis(kind);
     addLocalComponent(selected.id, comp);
     selectComponent(comp.id);
     setAddingMode(null);
@@ -121,6 +131,13 @@ export function MasksPanel() {
     ? (componentId && selected.components?.find((c) => c.id === componentId)?.mask) || selected.mask
     : null;
   const editingKind = editingMask?.kind ?? null;
+  const analysisKind = editingKind === 'subject' || editingKind === 'sky' ? editingKind : null;
+  const analysisPending = useAnalysisStore((s) =>
+    analysisKind ? !!s.pending[analysisKind] : false,
+  );
+  const analysisError = useAnalysisStore((s) =>
+    analysisKind ? s.errors[analysisKind] : undefined,
+  );
 
   return (
     <section className={appStyles.panelSection} aria-labelledby="masks-heading">
@@ -284,6 +301,12 @@ export function MasksPanel() {
       {/* ── Adjustment sliders ── */}
       {selected && (
         <div className={styles.adjustments}>
+          {analysisKind && analysisPending && <p className={appStyles.panelNote}>Analysing…</p>}
+          {analysisKind && analysisError && (
+            <p className={appStyles.panelNote} role="alert">
+              {analysisError}
+            </p>
+          )}
           {editingKind === 'luminance' && editingMask?.kind === 'luminance' && (
             <>
               <Slider

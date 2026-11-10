@@ -20,6 +20,7 @@ import { CropTool } from '@/app/CropTool';
 import { MaskOverlay } from '@/app/MaskOverlay';
 import { SpotOverlay } from '@/app/SpotOverlay';
 import { LibraryGrid } from '@/app/LibraryGrid';
+import { loadAnalysisMaps } from '@/app/analysis';
 import { MasksPanel } from '@/app/MasksPanel';
 import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
@@ -327,9 +328,16 @@ export function AppShell() {
     (next: Renderer | null) => {
       photoLoader.attachRenderer(next);
       setRenderer(next);
+      // A restored GPU context comes back empty, so its analysis maps must be re-sent.
+      if (next) void loadAnalysisMaps(next);
     },
     [photoLoader],
   );
+
+  // Subject/sky/depth maps belong to the photo: swap them whenever a different photo opens.
+  useEffect(() => {
+    if (renderer && fileName) void loadAnalysisMaps(renderer);
+  }, [renderer, fileName]);
 
   // Content-aware fill: read the current source, remove the clicked disc in the
   // PatchMatch worker, and store the result as a raster patch (one undo step).
@@ -843,7 +851,7 @@ export function AppShell() {
             </BubbleSection>
 
             <BubbleSection id="masks" label="Masking" defaultOpen={false}>
-              <MasksPanel />
+              <MasksPanel renderer={renderer} />
               <RedEyePanel />
               <FillPanel />
             </BubbleSection>

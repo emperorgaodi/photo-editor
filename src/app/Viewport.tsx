@@ -15,6 +15,7 @@ import type { EditParams } from '@/edits/types';
 import { neutralizingWhiteBalance } from '@/edits/whiteBalance';
 import { Renderer, type Rgb } from '@/engine/renderer';
 import { imagePointAt, type Size } from '@/engine/view';
+import { useAnalysisStore } from '@/store/analysisStore';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
@@ -192,6 +193,8 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     const unsubscribeView = useViewStore.subscribe(scheduleDraw);
     const unsubscribeEdit = useEditStore.subscribe(scheduleDraw);
     const unsubscribeLut = useLutStore.subscribe(scheduleDraw);
+    // A loaded or replaced analysis map changes what image-driven masks cover.
+    const unsubscribeAnalysis = useAnalysisStore.subscribe(scheduleDraw);
     let fadeFrame = 0;
     const unsubscribeUi = useUiStore.subscribe((next, prev) => {
       if (next.theme === prev.theme) return scheduleDraw();
@@ -227,6 +230,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       unsubscribeView();
       unsubscribeEdit();
       unsubscribeLut();
+      unsubscribeAnalysis();
       unsubscribeUi();
       detachInput();
       resizeObserver.disconnect();

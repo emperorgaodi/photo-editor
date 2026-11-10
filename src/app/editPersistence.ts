@@ -36,6 +36,11 @@ const SYNC_WRITE_MS = 5000;
 /** The photo autosave currently targets, or null when none is loadable. */
 let currentPhotoId: string | null = null;
 
+/** Id of the photo currently open for editing, or `null` when none (or it could not be saved). */
+export function getCurrentPhotoId(): string | null {
+  return currentPhotoId;
+}
+
 /** The id of the most recent open, so a slow metadata parse can't clobber a newer photo. */
 let latestOpenedId: string | null = null;
 
