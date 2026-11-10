@@ -9,6 +9,9 @@ import { useAnalysisStore } from '@/store/analysisStore';
 // The app layer asks editPersistence which photo is open; tests choose it.
 const photo = vi.hoisted(() => ({ id: 'p1' as string | null }));
 vi.mock('@/app/editPersistence', () => ({ getCurrentPhotoId: () => photo.id }));
+// The subject model: tests decide what it returns (or that it is missing).
+const model = vi.hoisted(() => ({ aiMask: vi.fn() }));
+vi.mock('@/ai/aiMask', () => model);
 
 import {
   analyse,
@@ -86,6 +89,35 @@ describe('heuristicMap', () => {
     const map = heuristicMap('subject', subjectPhoto());
     expect(at(map, 10, 10)).toBeGreaterThan(200);
     expect(at(map, 1, 1)).toBeLessThan(30);
+  });
+});
+
+describe('analyse subject', () => {
+  it('uses the model result and records u2netp', async () => {
+    model.aiMask.mockResolvedValue({ mask: new Float32Array([1, 0, 1, 0]), width: 2, height: 2 });
+    const { renderer } = fakeRenderer(subjectPhoto());
+    await analyse('subject', renderer);
+    const saved = await getAnalysisMap('p1', 'subject');
+    expect(saved?.modelId).toBe('u2netp');
+    expect(Array.from(saved!.data)).toEqual([255, 0, 255, 0]);
+    expect(useAnalysisStore.getState().errors.subject).toBeUndefined();
+  });
+
+  it('falls back to the heuristic, and says so, when the model is not available', async () => {
+    const { ModelNotAvailableError } = await import('@/ai/models');
+    model.aiMask.mockRejectedValue(new ModelNotAvailableError('missing'));
+    const { renderer } = fakeRenderer(subjectPhoto());
+    await analyse('subject', renderer);
+    expect((await getAnalysisMap('p1', 'subject'))?.modelId).toBe('heuristic');
+    expect(useAnalysisStore.getState().errors.subject).toMatch(/basic detection/i);
+  });
+
+  it('reports any other model failure instead of silently using the heuristic', async () => {
+    model.aiMask.mockRejectedValue(new Error('inference exploded'));
+    const { renderer } = fakeRenderer(subjectPhoto());
+    await analyse('subject', renderer);
+    expect(await getAnalysisMap('p1', 'subject')).toBeUndefined();
+    expect(useAnalysisStore.getState().errors.subject).toMatch(/exploded/);
   });
 });
 

@@ -21,6 +21,9 @@ const EXECUTION_PROVIDERS: ort.InferenceSession.ExecutionProviderConfig[] = ['we
 /** Cache so the same model is only loaded once. */
 const sessionCache = new Map<string, Promise<ort.InferenceSession>>();
 
+/** Models the GPU could not run (it failed on creation or on a run): they stay on WASM. */
+const wasmOnly = new Set<string>();
+
 async function createSession(
   modelId: string,
   onProgress?: ModelProgress,
@@ -29,12 +32,13 @@ async function createSession(
   try {
     // A copy: with the proxy worker the buffer may be transferred, and the fallback needs it intact.
     return await ort.InferenceSession.create(bytes.slice(), {
-      executionProviders: EXECUTION_PROVIDERS,
+      executionProviders: wasmOnly.has(modelId) ? ['wasm'] : EXECUTION_PROVIDERS,
       graphOptimizationLevel: 'all',
     });
   } catch (gpuErr) {
     // WebGPU unavailable or model incompatible — fall back to WASM-only.
     console.warn('[inferenceWorker] WebGPU failed, retrying with WASM:', gpuErr);
+    wasmOnly.add(modelId);
     return ort.InferenceSession.create(bytes, {
       executionProviders: ['wasm'],
       graphOptimizationLevel: 'all',
@@ -77,7 +81,29 @@ export async function runInference(
   feeds: Record<string, ort.Tensor>,
 ): Promise<ort.InferenceSession.OnnxValueMapType> {
   const session = await loadSession(modelId);
-  return session.run(feeds);
+  try {
+    // The runtime may transfer (detach) the input buffers; a copy keeps the originals for a retry.
+    return await session.run(wasmOnly.has(modelId) ? feeds : cloneFeeds(feeds));
+  } catch (error) {
+    // WebGPU can build a session yet lack a kernel the model needs (e.g. MaxPool ceil_mode),
+    // which only shows when it runs. Rebuild on WASM once and retry.
+    if (wasmOnly.has(modelId)) throw error;
+    console.warn('[inferenceWorker] WebGPU run failed, retrying with WASM:', error);
+    wasmOnly.add(modelId);
+    sessionCache.delete(modelId);
+    return (await loadSession(modelId)).run(feeds);
+  }
+}
+
+function cloneFeeds(feeds: Record<string, ort.Tensor>): Record<string, ort.Tensor> {
+  const copy: Record<string, ort.Tensor> = {};
+  for (const [name, tensor] of Object.entries(feeds)) {
+    const data = tensor.data;
+    copy[name] = ArrayBuffer.isView(data)
+      ? new ort.Tensor(tensor.type, (data as Float32Array).slice(), tensor.dims)
+      : tensor;
+  }
+  return copy;
 }
 
 /**
@@ -91,4 +117,5 @@ export function float32Tensor(data: Float32Array | number[], dims: number[]): or
 /** Clear the session cache (useful in tests). */
 export function clearSessionCache(): void {
   sessionCache.clear();
+  wasmOnly.clear();
 }

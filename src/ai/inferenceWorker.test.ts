@@ -88,7 +88,30 @@ describe('inferenceWorker', () => {
   test('runInference calls session.run with feeds', async () => {
     const tensor = float32Tensor([1, 2, 3], [1, 3]);
     await runInference('test', { input: tensor });
-    expect(mockRun).toHaveBeenCalledWith({ input: tensor });
+    expect(mockRun).toHaveBeenCalledWith({ input: expect.objectContaining({ dims: [1, 3] }) });
+  });
+
+  test('retries on WASM when a WebGPU session builds but fails to run', async () => {
+    const gpuRun = vi.fn().mockRejectedValue(new Error('ceil_mode not implemented'));
+    mockCreate.mockResolvedValueOnce({ run: gpuRun }).mockResolvedValueOnce({ run: mockRun });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const tensor = float32Tensor([1], [1]);
+    const out = await runInference('gpu-fails', { input: tensor });
+    warn.mockRestore();
+    expect(out).toEqual({ output: 'mock-result' });
+    expect(mockCreate.mock.calls[1]![1]).toMatchObject({ executionProviders: ['wasm'] });
+    // Remembered: the next run goes straight to the WASM session, without another rebuild.
+    await runInference('gpu-fails', { input: tensor });
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+  });
+
+  test('a run that fails on WASM too is reported, not retried forever', async () => {
+    const failing = vi.fn().mockRejectedValue(new Error('bad input'));
+    mockCreate.mockResolvedValue({ run: failing });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(runInference('always-fails', {})).rejects.toThrow('bad input');
+    warn.mockRestore();
+    expect(failing).toHaveBeenCalledTimes(2); // one GPU attempt, one WASM attempt
   });
 
   test('float32Tensor wraps number[] in Float32Array', () => {

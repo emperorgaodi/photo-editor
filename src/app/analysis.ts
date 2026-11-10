@@ -2,9 +2,9 @@
  * Computes, stores and loads the per-photo analysis maps behind the Subject, Sky
  * and (later) Depth masks.
  *
- * `analyse` reads a small copy of the untouched photo, builds the map (for now with
- * the colour/flood-fill heuristics in `edits/autoMask`; a model replaces the
- * subject heuristic in a later step), saves it to the library database so it
+ * `analyse` reads a small copy of the untouched photo, builds the map (subject: the bundled
+ * U²-Netp model, falling back to the colour/flood-fill heuristics in `edits/autoMask`
+ * if it cannot load; sky: the heuristics), saves it to the library database so it
  * survives a reload, and hands it to the renderer. `loadAnalysisMaps` does the
  * reverse when a photo is opened. Results for a photo the user has already left
  * are dropped.
@@ -12,6 +12,7 @@
 import { getCurrentPhotoId } from '@/app/editPersistence';
 import { ANALYSIS_KINDS, type AnalysisKind, type AnalysisMap } from '@/edits/analysis';
 import { skyCoverage, subjectCoverage } from '@/edits/autoMask';
+import { ModelNotAvailableError } from '@/ai/models';
 import type { Renderer } from '@/engine/renderer';
 import { getAnalysisMap, putAnalysisMap } from '@/library/db';
 import { useAnalysisStore } from '@/store/analysisStore';
@@ -53,11 +54,28 @@ export function heuristicMap(kind: 'subject' | 'sky', sample: PixelSample): Anal
   return toAnalysisMap(coverage, sample.width, sample.height, 'heuristic');
 }
 
-async function compute(kind: AnalysisKind, renderer: Renderer): Promise<AnalysisMap> {
+/** Shown when the AI model could not be used and the colour heuristic stepped in. */
+const BASIC_DETECTION_NOTE = 'Using basic detection (the AI model is not available).';
+
+async function compute(
+  kind: AnalysisKind,
+  renderer: Renderer,
+): Promise<{ map: AnalysisMap; note?: string }> {
   if (kind === 'depth') throw new Error('Depth analysis is not available yet.');
   const sample = renderer.readAnalysisSample(ANALYSIS_MAX_EDGE);
   if (!sample) throw new Error('Open a photo first.');
-  return heuristicMap(kind, sample);
+  if (kind === 'subject') {
+    try {
+      // Loaded on demand: the ONNX runtime is only fetched when a subject mask is used.
+      const { aiMask } = await import('@/ai/aiMask');
+      const { mask, width, height } = await aiMask(sample.data, sample.width, sample.height);
+      return { map: toAnalysisMap(mask, width, height, 'u2netp') };
+    } catch (error) {
+      if (!(error instanceof ModelNotAvailableError)) throw error;
+      return { map: heuristicMap('subject', sample), note: BASIC_DETECTION_NOTE };
+    }
+  }
+  return { map: heuristicMap(kind, sample) };
 }
 
 /**
@@ -77,11 +95,12 @@ export async function analyse(kind: AnalysisKind, renderer: Renderer): Promise<v
   store.setPending(kind, true);
   store.setError(kind, null);
   try {
-    const map = await compute(kind, renderer);
+    const { map, note } = await compute(kind, renderer);
     if (getCurrentPhotoId() === photoId) {
       await putAnalysisMap(photoId, kind, map);
       renderer.setAnalysisMap(kind, map);
       useAnalysisStore.getState().bump();
+      if (note) useAnalysisStore.getState().setError(kind, note);
     }
     jobs.finish(jobId, 'done');
   } catch (caught) {

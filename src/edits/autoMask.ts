@@ -1,7 +1,7 @@
 /**
  * Heuristic Select Sky / Select Subject, used because no segmentation model ships
  * with the app (see src/ai/aiMask.ts for the ONNX path).
- * ponytail: colour/flood-fill heuristics; swap in aiMask() once a model is bundled.
+ * These heuristics are the sky mask and the fallback when the subject model cannot load.
  */
 
 interface Sample {
