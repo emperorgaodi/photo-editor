@@ -143,7 +143,7 @@ interface EditState {
   /** Removes a red-eye spot by id, as one undo step. */
   removeRedEye: (id: string) => void;
   /** Adds a content-aware-fill patch, as one undo step. */
-  addPatch: (patch: RasterPatch) => void;
+  addPatch: (patch: RasterPatch, label?: string) => void;
   /** Removes every fill patch, as one undo step. */
   clearPatches: () => void;
   /** Clears crop, rotation and flips. */
@@ -410,7 +410,7 @@ export const useEditStore = create<EditState>()((set) => ({
         ),
       };
     }),
-  addPatch: (patch) =>
+  addPatch: (patch, label = 'Content-aware fill') =>
     set((state) => {
       const patches = [...state.patches, patch];
       return {
@@ -418,7 +418,7 @@ export const useEditStore = create<EditState>()((set) => ({
         history: pushHistory(
           state.history,
           { ...snapshotState(state), patches },
-          'Content-aware fill',
+          label,
           null,
           Date.now(),
         ),

@@ -111,6 +111,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
   const isRetouching = useToolStore((state) => state.isRetouching);
   const isRedEyeing = useToolStore((state) => state.isRedEyeing);
   const isFilling = useToolStore((state) => state.isFilling);
+  const isRemoving = useToolStore((state) => state.isRemoving);
   const isTAT = useToolStore((state) => state.isTAT);
 
   useEffect(() => {
@@ -524,6 +525,64 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     };
   }, [isTAT]);
 
+  // Remove: dragging paints the area to remove as dabs (shown by RemoveOverlay); nothing is
+  // changed in the photo until the Remove button runs. Escape leaves the tool.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !isRemoving) return;
+    let painting = false;
+    let last: { x: number; y: number } | null = null;
+
+    const dabAt = (event: PointerEvent, stroke: boolean) => {
+      const { view, viewport, image } = useViewStore.getState();
+      if (!image) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = {
+        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      };
+      const uv = imagePointAt(view, point, viewport, image);
+      if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+      const radius = useToolStore.getState().removeRadius;
+      // Skip dabs that barely moved: the stroke stays a few hundred dabs, not thousands.
+      const gap = Math.hypot(
+        (uv.x - (last?.x ?? -1)) * image.width,
+        (uv.y - (last?.y ?? -1)) * image.height,
+      );
+      if (!stroke && last && gap < (radius * Math.min(image.width, image.height)) / 4) return;
+      last = uv;
+      useToolStore.getState().addRemoveDab({ x: uv.x, y: uv.y, radius, erase: false, stroke });
+    };
+    const handleDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      painting = true;
+      last = null;
+      canvas.setPointerCapture?.(event.pointerId);
+      dabAt(event, true);
+    };
+    const handleMove = (event: PointerEvent) => {
+      if (painting) dabAt(event, false);
+    };
+    const handleUp = () => {
+      painting = false;
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') useToolStore.getState().stopRemove();
+    };
+    canvas.addEventListener('pointerdown', handleDown);
+    canvas.addEventListener('pointermove', handleMove);
+    canvas.addEventListener('pointerup', handleUp);
+    canvas.addEventListener('pointercancel', handleUp);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      canvas.removeEventListener('pointerdown', handleDown);
+      canvas.removeEventListener('pointermove', handleMove);
+      canvas.removeEventListener('pointerup', handleUp);
+      canvas.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isRemoving]);
+
   // Content-aware fill: a click removes a disc at the clicked point.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -559,6 +618,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
           isRetouching ||
           isRedEyeing ||
           isFilling ||
+          isRemoving ||
           isTAT
         }
         aria-label="Photo"

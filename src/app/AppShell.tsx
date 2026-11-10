@@ -26,7 +26,10 @@ import { MetadataPanel } from '@/app/MetadataPanel';
 import { RetouchPanel } from '@/app/RetouchPanel';
 import { RedEyePanel } from '@/app/RedEyePanel';
 import { FillPanel } from '@/app/FillPanel';
-import { fillRegion } from '@/app/contentAwareFill';
+import { RemoveOverlay } from '@/app/RemoveOverlay';
+import { RemovePanel } from '@/app/RemovePanel';
+import { rasterizeDabs } from '@/app/removeMask';
+import { RemoveAreaTooLargeError, fillRegion, removeObject } from '@/app/contentAwareFill';
 import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
@@ -315,6 +318,7 @@ export function AppShell() {
   const tutorial = useTutorial(module);
   const isCropping = useToolStore((state) => state.isCropping);
   const isRetouching = useToolStore((state) => state.isRetouching);
+  const isRemoving = useToolStore((state) => state.isRemoving);
   const isBrushingMask = useToolStore((state) => state.isBrushingMask);
   const isTAT = useToolStore((state) => state.isTAT);
   const tatMode = useToolStore((state) => state.tatMode);
@@ -364,6 +368,39 @@ export function AppShell() {
     },
     [photoLoader],
   );
+
+  // Remove: turn the painted strokes into a mask, let the model (or PatchMatch) paint over it,
+  // and store the cropped result as a raster patch (one undo step).
+  const handleRemove = useCallback(() => {
+    const strokes = useToolStore.getState().removeDabs;
+    if (strokes.length === 0) return;
+    const jobs = useJobStore.getState();
+    const jobId = jobs.start({ kind: 'fill', label: 'Removing…' });
+    void (async () => {
+      try {
+        const source = await photoLoader.getSourcePixels();
+        if (!source) {
+          jobs.finish(jobId, 'error', 'No photo to remove from.');
+          return;
+        }
+        const mask = rasterizeDabs(strokes, source.width, source.height);
+        const removed = await removeObject(source, mask);
+        if (removed) {
+          useEditStore.getState().addPatch(makePatch(removed.blob, removed.rect), 'Remove');
+        }
+        useToolStore.getState().clearRemoveDabs();
+        jobs.finish(jobId, 'done');
+      } catch (error) {
+        const message =
+          error instanceof RemoveAreaTooLargeError
+            ? 'That area is too large to remove in one go. Try a smaller part.'
+            : error instanceof Error
+              ? error.message
+              : 'Remove failed.';
+        jobs.finish(jobId, 'error', message);
+      }
+    })();
+  }, [photoLoader]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -654,6 +691,7 @@ export function AppShell() {
             <PhotoOpener loader={photoLoader} />
             {isCropping && hasImage && <CropTool />}
             {isRetouching && hasImage && <SpotOverlay />}
+            {isRemoving && hasImage && <RemoveOverlay />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
               <MaskOverlay />
             )}
@@ -854,6 +892,7 @@ export function AppShell() {
               <MasksPanel renderer={renderer} />
               <RedEyePanel />
               <FillPanel />
+              <RemovePanel onRemove={handleRemove} />
             </BubbleSection>
 
             <BubbleSection id="info" label="Info" defaultOpen={false}>
