@@ -93,7 +93,8 @@ void main() {
   vec2 rotated = vec2(lab.y * cc - lab.z * cs, lab.y * cs + lab.z * cc);
   rotated *= (1.0 + (sat / 100.0) * chromaGate);
 
-  float newL = lab.x * (1.0 + 0.5 * (lum / 100.0));
+  // Gated like hue/sat: a grey has no hue, so its lightness must not follow a band.
+  float newL = lab.x * (1.0 + 0.5 * (lum / 100.0) * chromaGate);
   vec3 rgb = oklabToLinear(vec3(newL, rotated));
   outColor = vec4(max(rgb, vec3(0.0)), color.a);
 }
