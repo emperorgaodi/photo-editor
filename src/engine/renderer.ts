@@ -248,6 +248,9 @@ function adjustmentSteps(
   steps.push(...presenceSteps);
   // Detail (noise reduction then sharpening), before colour adjustments.
   steps.push(...detailSteps);
+  // B&W Mix lightens/darkens each colour band, so it must run before the greyscale conversion.
+  const bwMixStep = bwMixStepFor(passes, edits);
+  if (bwMixStep) steps.push(bwMixStep);
   if (edits.vibrance !== 0 || edits.saturation !== 0 || edits.bwAmount !== 0) {
     steps.push({
       pass: passes.vibranceSaturation,
@@ -518,6 +521,19 @@ function hslStepFor(passes: StandardPasses, edits: EditParams | undefined): Pass
   const anyNonZero = [...hue, ...sat, ...lum].some((v) => v !== 0);
   if (!anyNonZero) return null;
   return { pass: passes.hsl, uniforms: { u_hue: hue, u_sat: sat, u_lum: lum } };
+}
+
+/**
+ * The B&W Mix step, or `null` when the B&W treatment is off or every band is zero.
+ * Each band's value is applied as HSL luminance (same law as the HSL Luminance
+ * sliders) so a colour renders lighter or darker once converted to greyscale.
+ */
+function bwMixStepFor(passes: StandardPasses, edits: EditParams): PassStep | null {
+  if (edits.bwAmount <= 0.5) return null;
+  const lum = HSL_BANDS.map((b) => edits[`bwMix${b}`]);
+  if (lum.every((v) => v === 0)) return null;
+  const zeros = HSL_BANDS.map(() => 0);
+  return { pass: passes.hsl, uniforms: { u_hue: zeros, u_sat: zeros, u_lum: lum } };
 }
 
 /**
