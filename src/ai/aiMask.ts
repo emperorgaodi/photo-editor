@@ -13,13 +13,12 @@
  */
 import type * as ort from 'onnxruntime-web';
 import { float32Tensor, runInference } from '@/ai/inferenceWorker';
+import { ModelIntegrityError, ModelNotAvailableError } from '@/ai/models';
 
-const MODEL_PATH = '/models/mask_subject.onnx';
+export { ModelNotAvailableError } from '@/ai/models';
+
+const MODEL_ID = 'mask_subject';
 const MODEL_SIZE = 512;
-
-export class ModelNotAvailableError extends Error {
-  override readonly name = 'ModelNotAvailableError';
-}
 
 export interface MaskResult {
   /** Float32Array of length width*height, values ∈ [0, 1]. */
@@ -46,12 +45,12 @@ export async function aiMask(
 
   let outputs: ort.InferenceSession.OnnxValueMapType;
   try {
-    outputs = await runInference(MODEL_PATH, { input: inputTensor });
-  } catch {
-    throw new ModelNotAvailableError(
-      `AI mask model not available at ${MODEL_PATH}. ` +
-        'Add the ONNX model to public/models/ to enable this feature.',
-    );
+    outputs = await runInference(MODEL_ID, { input: inputTensor });
+  } catch (error) {
+    if (error instanceof ModelNotAvailableError || error instanceof ModelIntegrityError)
+      throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`AI mask inference failed: ${reason}`);
   }
 
   const outputTensor = outputs['output'] as ort.Tensor | undefined;

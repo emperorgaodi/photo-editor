@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-const { mockRun, mockCreate } = vi.hoisted(() => {
+const { mockRun, mockCreate, mockEnsure } = vi.hoisted(() => {
   const mockRun = vi.fn().mockResolvedValue({ output: 'mock-result' });
   const mockCreate = vi.fn().mockResolvedValue({ run: mockRun });
-  return { mockRun, mockCreate };
+  const mockEnsure = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3]));
+  return { mockRun, mockCreate, mockEnsure };
 });
 
 vi.mock('onnxruntime-web', () => ({
@@ -22,6 +23,9 @@ vi.mock('onnxruntime-web', () => ({
   },
 }));
 
+vi.mock('@/ai/models', () => ({ ensureModel: mockEnsure }));
+
+import * as ort from 'onnxruntime-web';
 import { clearSessionCache, float32Tensor, loadSession, runInference } from '@/ai/inferenceWorker';
 
 describe('inferenceWorker', () => {
@@ -29,24 +33,61 @@ describe('inferenceWorker', () => {
     clearSessionCache();
     mockCreate.mockClear();
     mockRun.mockClear();
+    mockEnsure.mockClear();
+    mockEnsure.mockResolvedValue(new Uint8Array([1, 2, 3]));
+    mockCreate.mockResolvedValue({ run: mockRun });
   });
 
-  test('loadSession creates a session and caches it', async () => {
-    const s1 = await loadSession('/models/test.onnx');
-    const s2 = await loadSession('/models/test.onnx');
+  test('runs WASM inference off the main thread', () => {
+    expect((ort.env.wasm as { proxy?: boolean }).proxy).toBe(true);
+  });
+
+  test('loadSession builds a session from the model bytes and caches it by id', async () => {
+    const s1 = await loadSession('test');
+    const s2 = await loadSession('test');
     expect(s1).toBe(s2);
+    expect(mockEnsure).toHaveBeenCalledTimes(1);
+    expect(mockEnsure).toHaveBeenCalledWith('test', undefined);
     expect(mockCreate).toHaveBeenCalledTimes(1);
+    const [bytes] = mockCreate.mock.calls[0]!;
+    expect(Array.from(bytes as Uint8Array)).toEqual([1, 2, 3]);
   });
 
-  test('different paths get different sessions', async () => {
-    await loadSession('/models/a.onnx');
-    await loadSession('/models/b.onnx');
+  test('different models get different sessions', async () => {
+    await loadSession('a');
+    await loadSession('b');
     expect(mockCreate).toHaveBeenCalledTimes(2);
+  });
+
+  test('passes download progress through to the model loader', async () => {
+    const onProgress = vi.fn();
+    await loadSession('test', onProgress);
+    expect(mockEnsure).toHaveBeenCalledWith('test', onProgress);
+  });
+
+  test('falls back to WASM when the WebGPU session cannot be created', async () => {
+    mockCreate
+      .mockRejectedValueOnce(new Error('no webgpu'))
+      .mockResolvedValueOnce({ run: mockRun });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await loadSession('test');
+    warn.mockRestore();
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(mockCreate.mock.calls[1]![1]).toMatchObject({ executionProviders: ['wasm'] });
+    // The fallback still has intact bytes even if the first attempt consumed its copy.
+    expect(Array.from(mockCreate.mock.calls[1]![0] as Uint8Array)).toEqual([1, 2, 3]);
+  });
+
+  test('a failed load is not remembered, so it can succeed later', async () => {
+    mockEnsure.mockRejectedValueOnce(new Error('model missing'));
+    await expect(loadSession('test')).rejects.toThrow('model missing');
+    await expect(loadSession('test')).resolves.toBeDefined();
+    expect(mockEnsure).toHaveBeenCalledTimes(2);
   });
 
   test('runInference calls session.run with feeds', async () => {
     const tensor = float32Tensor([1, 2, 3], [1, 3]);
-    await runInference('/models/test.onnx', { input: tensor });
+    await runInference('test', { input: tensor });
     expect(mockRun).toHaveBeenCalledWith({ input: tensor });
   });
 

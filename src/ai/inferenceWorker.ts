@@ -1,42 +1,66 @@
 /**
  * Thin onnxruntime-web wrapper (issue #47, ADR-005).
  *
- * Lazy-loads the ONNX runtime and creates an InferenceSession on first use.
- * Tries WebGPU EP (GPU-accelerated) and falls back to WASM if unavailable
- * or if creation fails.  Models live in public/models/ as .onnx files.
+ * Lazy-loads the ONNX runtime and creates an InferenceSession on first use, from
+ * the verified model bytes `ai/models` fetched and cached. Tries the WebGPU EP
+ * (GPU-accelerated) and falls back to WASM if it is unavailable or creation fails.
+ * Models are identified by their id in `MODELS`, not by a path.
  */
 import * as ort from 'onnxruntime-web';
+import { ensureModel, type ModelProgress } from '@/ai/models';
 
 export type { Tensor } from 'onnxruntime-web';
 
 // Dev: Vite serves node_modules directly. Prod: Vite copies the WASM files to /ort/ (see vite.config.ts).
 ort.env.wasm.wasmPaths = import.meta.env.DEV ? '/node_modules/onnxruntime-web/dist/' : '/ort/';
+// Run the WASM execution provider in onnxruntime's own worker so inference does not freeze the page.
+ort.env.wasm.proxy = true;
 
 const EXECUTION_PROVIDERS: ort.InferenceSession.ExecutionProviderConfig[] = ['webgpu', 'wasm'];
 
-/** Cache so the same model path is only loaded once. */
+/** Cache so the same model is only loaded once. */
 const sessionCache = new Map<string, Promise<ort.InferenceSession>>();
 
-/**
- * Load (or return cached) InferenceSession for the given model path.
- *
- * @param modelPath  URL relative to origin, e.g. `/models/denoise.onnx`.
- */
-export function loadSession(modelPath: string): Promise<ort.InferenceSession> {
-  let pending = sessionCache.get(modelPath);
-  if (!pending) {
-    pending = ort.InferenceSession.create(modelPath, {
+async function createSession(
+  modelId: string,
+  onProgress?: ModelProgress,
+): Promise<ort.InferenceSession> {
+  const bytes = await ensureModel(modelId, onProgress);
+  try {
+    // A copy: with the proxy worker the buffer may be transferred, and the fallback needs it intact.
+    return await ort.InferenceSession.create(bytes.slice(), {
       executionProviders: EXECUTION_PROVIDERS,
       graphOptimizationLevel: 'all',
-    }).catch(async (gpuErr) => {
-      // WebGPU unavailable or model incompatible — fall back to WASM-only.
-      console.warn('[inferenceWorker] WebGPU failed, retrying with WASM:', gpuErr);
-      return ort.InferenceSession.create(modelPath, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
-      });
     });
-    sessionCache.set(modelPath, pending);
+  } catch (gpuErr) {
+    // WebGPU unavailable or model incompatible — fall back to WASM-only.
+    console.warn('[inferenceWorker] WebGPU failed, retrying with WASM:', gpuErr);
+    return ort.InferenceSession.create(bytes, {
+      executionProviders: ['wasm'],
+      graphOptimizationLevel: 'all',
+    });
+  }
+}
+
+/**
+ * Load (or return the cached) InferenceSession for a registered model.
+ *
+ * @param modelId  Id in `MODELS` (see `ai/models`), e.g. `u2netp`.
+ * @param onProgress  Download progress, reported only when the model is fetched.
+ * @throws {ModelNotAvailableError | ModelIntegrityError} From `ensureModel`.
+ */
+export function loadSession(
+  modelId: string,
+  onProgress?: ModelProgress,
+): Promise<ort.InferenceSession> {
+  let pending = sessionCache.get(modelId);
+  if (!pending) {
+    pending = createSession(modelId, onProgress).catch((error: unknown) => {
+      // Don't remember a failure: the model may be added, or the network back, later.
+      sessionCache.delete(modelId);
+      throw error;
+    });
+    sessionCache.set(modelId, pending);
   }
   return pending;
 }
@@ -44,15 +68,15 @@ export function loadSession(modelPath: string): Promise<ort.InferenceSession> {
 /**
  * Run an ONNX model with the given named feeds.
  *
- * @param modelPath  Path as for {@link loadSession}.
- * @param feeds      Named input tensors.
- * @returns          Named output tensors.
+ * @param modelId  Id as for {@link loadSession}.
+ * @param feeds    Named input tensors.
+ * @returns        Named output tensors.
  */
 export async function runInference(
-  modelPath: string,
+  modelId: string,
   feeds: Record<string, ort.Tensor>,
 ): Promise<ort.InferenceSession.OnnxValueMapType> {
-  const session = await loadSession(modelPath);
+  const session = await loadSession(modelId);
   return session.run(feeds);
 }
 
