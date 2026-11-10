@@ -57,8 +57,10 @@ export interface StandardPasses {
   readonly maskColorRange: Pass;
   /** Brush mask: rasterises soft dabs from `u_dabs`. Reads `u_dabCount`, `u_feather`. */
   readonly maskBrush: Pass;
-  /** AI mask: samples a pre-computed coverage texture `u_coverage` (R32F). */
+  /** Subject/sky mask: samples the (geometry-aligned) coverage texture `u_coverage` (.r). */
   readonly maskAi: Pass;
+  /** Depth-range mask from the depth texture `u_depth` (.r). Reads `u_range`, `u_feather`. */
+  readonly maskDepth: Pass;
   /** Retouch heal/clone: patches a disc with source pixels. Reads `u_dst`, `u_src`, etc. */
   readonly retouch: Pass;
   /** Red-eye correction: desaturates/darkens the red channel in a circular disc. */
@@ -132,6 +134,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       maskColorRange: compile('mask-color-range', SHADERS.maskColorRangeFrag),
       maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
       maskAi: compile('mask-ai', SHADERS.maskAiFrag),
+      maskDepth: compile('mask-depth', SHADERS.maskDepthFrag),
       retouch: compile('retouch', SHADERS.retouchFrag),
       redEye: compile('red-eye', SHADERS.redEyeFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),

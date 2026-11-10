@@ -12,6 +12,7 @@ import {
   type ChannelCurves,
   type ParametricCurve,
 } from '@/edits/curve';
+import type { AnalysisKind, AnalysisMap } from '@/edits/analysis';
 import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
@@ -20,6 +21,7 @@ import type { RedEyeSpot } from '@/edits/redEye';
 import type { RetouchSpot } from '@/edits/retouch';
 import { createTexture } from '@/engine/texture';
 import type { EditParams } from '@/edits/types';
+import { AnalysisMaps } from '@/engine/analysisMaps';
 import { CurveLut } from '@/engine/curveLut';
 import { Lut3d } from '@/engine/lut3d';
 import { COARSE_SPACING, FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
@@ -327,6 +329,8 @@ interface GpuResources {
   guide: GuideTexture;
   fineGuide: GuideTexture;
   hazeGuide: GuideTexture;
+  /** Per-photo subject/sky/depth maps for image-driven masks. */
+  analysis: AnalysisMaps;
 }
 
 function createResources(canvas: HTMLCanvasElement): GpuResources {
@@ -342,6 +346,7 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     guide: new GuideTexture(context, passes),
     fineGuide: new GuideTexture(context, passes, FINE_SPACING),
     hazeGuide: new GuideTexture(context, passes, COARSE_SPACING, passes.minChannel),
+    analysis: new AnalysisMaps(context),
   };
 }
 
@@ -617,12 +622,19 @@ function linearStepsFor(
   return steps.length > 0 ? steps : [{ pass: resources.passes.passthrough }];
 }
 
+/** What an image-driven mask needs to line its analysis map up with the output. */
+interface MaskView {
+  geometry: Geometry | undefined;
+  output: Size;
+}
+
 /** Renders a mask's coverage into `target` (all channels hold the 0..1 value). */
 function renderMaskInto(
   resources: GpuResources,
   mask: Mask,
   dummyInput: WebGLTexture,
   target: RenderTarget,
+  view: MaskView,
 ): void {
   if (mask.kind === 'linear') {
     resources.passes.maskLinear.run(dummyInput, target, {
@@ -663,20 +675,28 @@ function renderMaskInto(
       u_feather: mask.feather,
     });
   } else if (mask.kind === 'subject' || mask.kind === 'sky' || mask.kind === 'depth') {
-    // Interim: analysis maps are not wired into the renderer yet, so these cover
-    // nothing (a 1×1 zero texture), exactly as the old placeholder did.
-    const { gl } = resources.context;
-    const covTex = createTexture(gl, {
-      width: 1,
-      height: 1,
-      format: 'r32f',
-      data: new Float32Array([0]),
-      filter: 'linear',
-    });
-    resources.passes.maskAi.run(dummyInput, target, {}, [
-      { name: 'u_coverage', texture: covTex, unit: 1 },
-    ]);
-    gl.deleteTexture(covTex);
+    // The map lives in source space; push it through the photo's geometry so it
+    // lines up with the output (a loaded map is cached; no map = covers nothing).
+    const geometryStep = geometrySteps(resources.passes, view.geometry)[0] ?? null;
+    const map = resources.analysis.textureFor(
+      mask.kind,
+      { step: geometryStep, key: JSON.stringify(view.geometry ?? null) },
+      view.output,
+    );
+    // Without a depth map the empty texture reads as "depth 0", which a wide range would
+    // select: a missing map must cover nothing, so it takes the plain coverage path.
+    if (mask.kind === 'depth' && resources.analysis.has('depth')) {
+      resources.passes.maskDepth.run(
+        dummyInput,
+        target,
+        { u_range: [mask.range[0], mask.range[1]], u_feather: mask.feather },
+        [{ name: 'u_depth', texture: map, unit: 1 }],
+      );
+    } else {
+      resources.passes.maskAi.run(dummyInput, target, {}, [
+        { name: 'u_coverage', texture: map, unit: 1 },
+      ]);
+    }
   } else if (mask.kind === 'colorRange') {
     resources.passes.maskColorRange.run(dummyInput, target, {
       u_color: mask.color,
@@ -757,13 +777,14 @@ function composeEdited(
           options.redEye,
         ),
       });
-      renderMaskInto(resources, local.mask, source.texture, maskRT);
+      const maskView: MaskView = { geometry: options.geometry, output };
+      renderMaskInto(resources, local.mask, source.texture, maskRT, maskView);
       // Ping-pong between maskRT and compositeRT, folding in each component.
       let coverage = maskRT;
       let target = compositeRT;
       if (componentRT && target) {
         for (const component of local.components ?? []) {
-          renderMaskInto(resources, component.mask, source.texture, componentRT);
+          renderMaskInto(resources, component.mask, source.texture, componentRT, maskView);
           resources.passes.maskCombine.run(
             coverage.texture,
             target,
@@ -872,10 +893,29 @@ export class Renderer {
     this.image = { width, height };
   }
 
-  /** Unloads the photo and frees its GPU memory. */
+  /** Unloads the photo and frees its GPU memory (including its analysis maps). */
   clearImage(): void {
     this.resources?.source.release();
+    this.resources?.analysis.clear();
     this.image = null;
+  }
+
+  /**
+   * Gives the image-driven masks (subject / sky / depth) their per-photo map, or
+   * removes it with `null`. Maps belong to the photo, not to one upload, so they
+   * survive `setImage` being called again for the same photo (a fill patch
+   * re-composite); call `clearAnalysisMaps` when switching photos. A lost GPU
+   * context drops them, so set them again on `onContextRestored`.
+   *
+   * @throws {Error} If `map.data` is not `width * height` values, or the context is lost.
+   */
+  setAnalysisMap(kind: AnalysisKind, map: AnalysisMap | null): void {
+    this.requireResources().analysis.set(kind, map);
+  }
+
+  /** Drops every analysis map (use when a different photo is opened). */
+  clearAnalysisMaps(): void {
+    this.resources?.analysis.clear();
   }
 
   /**
@@ -1241,6 +1281,7 @@ export class Renderer {
     this.image = null;
     if (!resources || resources.context.gl.isContextLost()) return;
     resources.source.release();
+    resources.analysis.dispose();
     resources.pipeline.dispose();
     resources.passes.dispose();
     resources.curveLut.dispose();

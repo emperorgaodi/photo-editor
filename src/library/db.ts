@@ -17,6 +17,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { EditState } from '@/edits/migrate';
 import type { Version } from '@/edits/versions';
 import type { FaceSummary } from '@/edits/faceAnalysis';
+import { ANALYSIS_KINDS, type AnalysisKind, type AnalysisMap } from '@/edits/analysis';
 
 const DB_NAME = 'photo-editor';
 const DB_VERSION = 4;
@@ -73,24 +74,8 @@ export interface WatchedFolder {
   isSyncFolder?: boolean;
 }
 
-/** What an analysis map describes: where its pixels came from. */
-export type AnalysisKind = 'subject' | 'sky' | 'depth';
-
-/**
- * A per-photo, image-sized 8-bit map (subject/sky coverage, or normalised depth)
- * computed once by a model or heuristic. Masks reference it by kind; it is local
- * only and can always be recomputed.
- */
-export interface AnalysisMap {
-  width: number;
-  height: number;
-  /** 0..255, row-major, top-left first. */
-  data: Uint8Array;
-  /** What produced it, e.g. 'u2netp', 'heuristic', 'depth-anything-v2-small'. */
-  modelId: string;
-}
-
-const ANALYSIS_KINDS: readonly AnalysisKind[] = ['subject', 'sky', 'depth'];
+// Analysis maps are local only (masks reference them by kind) and can always be recomputed.
+export type { AnalysisKind, AnalysisMap };
 
 const analysisKey = (photoId: string, kind: AnalysisKind) => `${photoId}::${kind}`;
 

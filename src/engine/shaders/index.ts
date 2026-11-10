@@ -19,6 +19,7 @@ import luminanceFrag from '@/engine/shaders/luminance.frag?raw';
 import maskAiFrag from '@/engine/shaders/mask_ai.frag?raw';
 import maskBrushFrag from '@/engine/shaders/mask_brush.frag?raw';
 import maskColorRangeFrag from '@/engine/shaders/mask_color_range.frag?raw';
+import maskDepthFrag from '@/engine/shaders/mask_depth.frag?raw';
 import maskLinearFrag from '@/engine/shaders/mask_linear.frag?raw';
 import maskLuminanceFrag from '@/engine/shaders/mask_luminance.frag?raw';
 import maskRadialFrag from '@/engine/shaders/mask_radial.frag?raw';
@@ -66,6 +67,7 @@ export const SHADERS = {
   maskAiFrag,
   maskBrushFrag,
   maskColorRangeFrag,
+  maskDepthFrag,
   maskLinearFrag,
   maskRadialFrag,
   maskLuminanceFrag,
