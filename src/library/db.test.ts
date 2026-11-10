@@ -9,13 +9,18 @@ import { createDefaultEdits } from '@/edits/ranges';
 import { toEditState } from '@/edits/migrate';
 import {
   checkStoragePressure,
+  deleteAnalysisMaps,
+  deletePhotoRecord,
+  getAnalysisMap,
   getBlob,
   getMostRecentPhoto,
   getPhotoRecord,
   photoIdFor,
+  putAnalysisMap,
   putBlob,
   putPhotoRecord,
   resetLibraryDb,
+  type AnalysisMap,
   type PhotoRecord,
 } from '@/library/db';
 
@@ -83,6 +88,77 @@ describe('getMostRecentPhoto', () => {
     await putPhotoRecord(record('new', 300));
     await putPhotoRecord(record('mid', 200));
     expect((await getMostRecentPhoto())?.id).toBe('new');
+  });
+});
+
+describe('analysis maps', () => {
+  const map = (seed: number): AnalysisMap => ({
+    width: 3,
+    height: 2,
+    data: new Uint8Array([seed, 1, 2, 3, 4, 255]),
+    modelId: 'heuristic',
+  });
+
+  it('round-trips the exact bytes per photo and kind', async () => {
+    await putAnalysisMap('p1', 'subject', map(7));
+    await putAnalysisMap('p1', 'depth', map(9));
+    const subject = await getAnalysisMap('p1', 'subject');
+    expect(subject?.modelId).toBe('heuristic');
+    expect([subject?.width, subject?.height]).toEqual([3, 2]);
+    expect(Array.from(subject!.data)).toEqual([7, 1, 2, 3, 4, 255]);
+    expect(Array.from((await getAnalysisMap('p1', 'depth'))!.data)[0]).toBe(9);
+  });
+
+  it('is undefined for a map that was never computed', async () => {
+    await putAnalysisMap('p1', 'subject', map(1));
+    expect(await getAnalysisMap('p1', 'sky')).toBeUndefined();
+    expect(await getAnalysisMap('other', 'subject')).toBeUndefined();
+  });
+
+  it('replaces a map on re-put', async () => {
+    await putAnalysisMap('p1', 'sky', map(1));
+    await putAnalysisMap('p1', 'sky', map(2));
+    expect((await getAnalysisMap('p1', 'sky'))?.data[0]).toBe(2);
+  });
+
+  it('deleteAnalysisMaps removes only that photo’s maps', async () => {
+    await putAnalysisMap('p1', 'subject', map(1));
+    await putAnalysisMap('p1', 'depth', map(1));
+    await putAnalysisMap('p2', 'subject', map(1));
+    await deleteAnalysisMaps('p1');
+    expect(await getAnalysisMap('p1', 'subject')).toBeUndefined();
+    expect(await getAnalysisMap('p1', 'depth')).toBeUndefined();
+    expect(await getAnalysisMap('p2', 'subject')).toBeDefined();
+  });
+
+  it('deleting a photo also deletes its analysis maps', async () => {
+    await putPhotoRecord(record('p1', 10));
+    await putAnalysisMap('p1', 'subject', map(1));
+    await deletePhotoRecord('p1');
+    expect(await getPhotoRecord('p1')).toBeUndefined();
+    expect(await getAnalysisMap('p1', 'subject')).toBeUndefined();
+  });
+
+  it('upgrades an existing v3 database without losing photos', async () => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('photo-editor', 3);
+      open.onupgradeneeded = () => {
+        const db = open.result;
+        const photos = db.createObjectStore('photos', { keyPath: 'id' });
+        photos.createIndex('updatedAt', 'updatedAt');
+        db.createObjectStore('blobs');
+        db.createObjectStore('watchedFolders', { keyPath: 'id' });
+        photos.add(record('legacy', 5));
+      };
+      open.onsuccess = () => {
+        open.result.close();
+        resolve();
+      };
+      open.onerror = () => reject(open.error);
+    });
+    expect((await getPhotoRecord('legacy'))?.updatedAt).toBe(5);
+    await putAnalysisMap('legacy', 'subject', map(3));
+    expect((await getAnalysisMap('legacy', 'subject'))?.data[0]).toBe(3);
   });
 });
 

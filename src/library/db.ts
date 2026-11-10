@@ -19,7 +19,7 @@ import type { Version } from '@/edits/versions';
 import type { FaceSummary } from '@/edits/faceAnalysis';
 
 const DB_NAME = 'photo-editor';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 /** One catalogued photo: identity, metadata and its stored edits. */
 export interface PhotoRecord {
@@ -73,7 +73,32 @@ export interface WatchedFolder {
   isSyncFolder?: boolean;
 }
 
+/** What an analysis map describes: where its pixels came from. */
+export type AnalysisKind = 'subject' | 'sky' | 'depth';
+
+/**
+ * A per-photo, image-sized 8-bit map (subject/sky coverage, or normalised depth)
+ * computed once by a model or heuristic. Masks reference it by kind; it is local
+ * only and can always be recomputed.
+ */
+export interface AnalysisMap {
+  width: number;
+  height: number;
+  /** 0..255, row-major, top-left first. */
+  data: Uint8Array;
+  /** What produced it, e.g. 'u2netp', 'heuristic', 'depth-anything-v2-small'. */
+  modelId: string;
+}
+
+const ANALYSIS_KINDS: readonly AnalysisKind[] = ['subject', 'sky', 'depth'];
+
+const analysisKey = (photoId: string, kind: AnalysisKind) => `${photoId}::${kind}`;
+
 interface LibrarySchema extends DBSchema {
+  analysisMaps: {
+    key: string;
+    value: AnalysisMap;
+  };
   photos: {
     key: string;
     value: PhotoRecord;
@@ -107,6 +132,10 @@ function openLibraryDb(): Promise<IDBPDatabase<LibrarySchema>> {
       // v2: added deletedAt field — no schema change needed, existing records are treated as not deleted
       if (oldVersion < 3) {
         db.createObjectStore('watchedFolders', { keyPath: 'id' });
+      }
+      // v4: per-photo analysis maps (subject/sky/depth) for image-driven masks.
+      if (oldVersion < 4) {
+        db.createObjectStore('analysisMaps');
       }
     },
   });
@@ -224,11 +253,42 @@ export async function restorePhotoRecord(id: string): Promise<void> {
   await db.put('photos', next);
 }
 
-/** Removes a photo and its blob from the database (permanent). */
+/** Removes a photo, its blob and its analysis maps from the database (permanent). */
 export async function deletePhotoRecord(id: string): Promise<void> {
   const db = await openLibraryDb();
-  const tx = db.transaction(['photos', 'blobs'], 'readwrite');
-  await Promise.all([tx.objectStore('photos').delete(id), tx.objectStore('blobs').delete(id)]);
+  const tx = db.transaction(['photos', 'blobs', 'analysisMaps'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('photos').delete(id),
+    tx.objectStore('blobs').delete(id),
+    ...ANALYSIS_KINDS.map((kind) => tx.objectStore('analysisMaps').delete(analysisKey(id, kind))),
+  ]);
+  await tx.done;
+}
+
+/** Stores (or replaces) a photo's analysis map of one kind. */
+export async function putAnalysisMap(
+  photoId: string,
+  kind: AnalysisKind,
+  map: AnalysisMap,
+): Promise<void> {
+  const db = await openLibraryDb();
+  await db.put('analysisMaps', map, analysisKey(photoId, kind));
+}
+
+/** Reads a photo's analysis map of one kind, or `undefined` if it was never computed. */
+export async function getAnalysisMap(
+  photoId: string,
+  kind: AnalysisKind,
+): Promise<AnalysisMap | undefined> {
+  const db = await openLibraryDb();
+  return db.get('analysisMaps', analysisKey(photoId, kind));
+}
+
+/** Deletes every analysis map a photo has. */
+export async function deleteAnalysisMaps(photoId: string): Promise<void> {
+  const db = await openLibraryDb();
+  const tx = db.transaction('analysisMaps', 'readwrite');
+  await Promise.all(ANALYSIS_KINDS.map((kind) => tx.store.delete(analysisKey(photoId, kind))));
   await tx.done;
 }
 
