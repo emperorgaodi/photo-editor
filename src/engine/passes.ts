@@ -69,6 +69,8 @@ export interface StandardPasses {
   readonly mixMask: Pass;
   /** Folds a mask component into a composite coverage. Reads `u_subtract`. */
   readonly maskCombine: Pass;
+  /** Moves the edge of an already-blurred coverage (Edge slider). Reads `u_edge`. */
+  readonly maskRefine: Pass;
   /** Lens corrections: distortion, vignetting, CA. Reads `u_distortion`, `u_lensVignette`, `u_caRed`, `u_caBlue`. */
   readonly lensCorrection: Pass;
   /** White balance + exposure + contrast merged into one pass (#52). Reads `u_temperature`, `u_tint`, `u_exposure`, `u_contrast`. */
@@ -139,6 +141,7 @@ export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses
       redEye: compile('red-eye', SHADERS.redEyeFrag),
       mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
       maskCombine: compile('mask-combine', SHADERS.maskCombineFrag),
+      maskRefine: compile('mask-refine', SHADERS.maskRefineFrag),
       lensCorrection: compile('lens-correction', SHADERS.lensCorrectionFrag),
       wbExposureContrast: compile('wb-exposure-contrast', SHADERS.wbExposureContrastFrag),
       whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),

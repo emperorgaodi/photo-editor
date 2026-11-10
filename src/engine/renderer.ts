@@ -16,7 +16,13 @@ import type { AnalysisKind, AnalysisMap } from '@/edits/analysis';
 import type { CubeLut } from '@/edits/cubeLut';
 import { isIdentityGeometry, outputSize, type Geometry } from '@/edits/geometry';
 import { LOOK_AGX } from '@/edits/looks';
-import { brushDabTexels, MAX_BRUSH_DABS, type LocalAdjustment, type Mask } from '@/edits/mask';
+import {
+  brushDabTexels,
+  MAX_BRUSH_DABS,
+  type LocalAdjustment,
+  type Mask,
+  type MaskRefine,
+} from '@/edits/mask';
 import type { RedEyeSpot } from '@/edits/redEye';
 import type { RetouchSpot } from '@/edits/retouch';
 import { createTexture } from '@/engine/texture';
@@ -706,6 +712,36 @@ function renderMaskInto(
   }
 }
 
+/** Whether a local's refinement changes anything (neutral = skip, which keeps output byte-identical). */
+function isActiveRefine(refine: MaskRefine | undefined): refine is MaskRefine {
+  return !!refine && (refine.feather !== 0 || refine.edge !== 0);
+}
+
+/**
+ * Feather and Edge for one local's final coverage. Feather is a separable Gaussian
+ * blur whose radius is a share of the photo's long edge (isotropic in pixels); Edge
+ * then moves the 0.5 contour of that blur. A hard 0/1 mask has no gradient to move,
+ * so Edge alone adds a small blur floor. Returns whichever scratch target holds the
+ * result (never `coverage` itself, which belongs to the caller's mask chain).
+ */
+function refineCoverage(
+  resources: GpuResources,
+  coverage: RenderTarget,
+  refine: MaskRefine,
+  scratchA: RenderTarget,
+  scratchB: RenderTarget,
+): RenderTarget {
+  const feather = Math.min(1, Math.max(0, refine.feather));
+  const edge = Math.min(1, Math.max(-1, refine.edge));
+  const share = feather * 0.01 + (edge !== 0 ? 0.002 : 0);
+  const px = share * Math.max(coverage.width, coverage.height);
+  resources.passes.blur.run(coverage.texture, scratchA, { u_dir: [px / coverage.width, 0] });
+  resources.passes.blur.run(scratchA.texture, scratchB, { u_dir: [0, px / coverage.height] });
+  if (edge === 0) return scratchB;
+  resources.passes.maskRefine.run(scratchB.texture, scratchA, { u_edge: edge });
+  return scratchA;
+}
+
 /**
  * Renders the global chain into a linear target, then composites each local
  * adjustment over it by its mask. Returns the target holding the result (the
@@ -753,6 +789,9 @@ function composeEdited(
   const compositeRT = needsComposite
     ? createRenderTarget(gl, output.width, output.height, format)
     : null;
+  const needsRefine = locals.some((local) => isActiveRefine(local.refine));
+  const refineA = needsRefine ? createRenderTarget(gl, output.width, output.height, format) : null;
+  const refineB = needsRefine ? createRenderTarget(gl, output.width, output.height, format) : null;
   let current = base;
   let scratch = createRenderTarget(gl, output.width, output.height, format);
   try {
@@ -794,6 +833,9 @@ function composeEdited(
           [coverage, target] = [target, coverage];
         }
       }
+      if (refineA && refineB && local.refine && isActiveRefine(local.refine)) {
+        coverage = refineCoverage(resources, coverage, local.refine, refineA, refineB);
+      }
       resources.passes.mixMask.run(adjusted.texture, scratch, { u_invert: local.invert }, [
         { name: 'u_base', texture: current.texture, unit: 1 },
         { name: 'u_mask', texture: coverage.texture, unit: 2 },
@@ -808,6 +850,8 @@ function composeEdited(
     deleteRenderTarget(gl, maskRT);
     if (componentRT) deleteRenderTarget(gl, componentRT);
     if (compositeRT) deleteRenderTarget(gl, compositeRT);
+    if (refineA) deleteRenderTarget(gl, refineA);
+    if (refineB) deleteRenderTarget(gl, refineB);
     deleteRenderTarget(gl, scratch); // the stale result buffer; `current` is returned
   }
 }

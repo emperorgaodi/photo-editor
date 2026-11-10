@@ -114,6 +114,26 @@ describe('editStore copy/paste and resetAll', () => {
     expect(useEditStore.getState().locals).toHaveLength(0);
   });
 
+  test('a local’s feather/edge refinement is clamped, merged, and dropped when neutral', () => {
+    useEditStore.getState().reset();
+    useEditStore.getState().addLocal('radial');
+    const id = useEditStore.getState().locals[0]!.id;
+    const refine = () => useEditStore.getState().locals[0]!.refine;
+    expect(refine()).toBeUndefined();
+
+    useEditStore.getState().setLocalRefine(id, { feather: 5, edge: -9 });
+    expect(refine()).toEqual({ feather: 1, edge: -1 });
+
+    // A partial update keeps the other value.
+    useEditStore.getState().setLocalRefine(id, { feather: 0.25 });
+    expect(refine()).toEqual({ feather: 0.25, edge: -1 });
+
+    // Both neutral removes the field entirely, so saved edits stay clean.
+    useEditStore.getState().setLocalRefine(id, { feather: 0, edge: 0 });
+    expect(refine()).toBeUndefined();
+    expect('refine' in useEditStore.getState().locals[0]!).toBe(false);
+  });
+
   test('per-channel curves are independent', () => {
     const redCurve = [
       { x: 0, y: 0 },

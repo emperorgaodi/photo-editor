@@ -25,7 +25,13 @@ import {
   type EditSnapshot,
   type History,
 } from '@/edits/history';
-import { makeLocal, type LocalAdjustment, type Mask, type MaskComponent } from '@/edits/mask';
+import {
+  makeLocal,
+  type LocalAdjustment,
+  type Mask,
+  type MaskComponent,
+  type MaskRefine,
+} from '@/edits/mask';
 import {
   makeRetouchSpot,
   type RetouchDisc,
@@ -110,6 +116,11 @@ interface EditState {
   removeLocal: (id: string) => void;
   /** Replaces a local's mask geometry. Live; commit on the interaction boundary. */
   setLocalMask: (id: string, mask: Mask, componentId?: string | null) => void;
+  /**
+   * Sets a local's Feather and/or Edge refinement (clamped; a neutral result drops it).
+   * Live; commit on the interaction boundary.
+   */
+  setLocalRefine: (id: string, refine: Partial<MaskRefine>) => void;
   /** Sets one clamped param on a local. Live; commit on the interaction boundary. */
   setLocalParam: (id: string, key: EditKey, value: number) => void;
   /** Flips a local's inside/outside coverage, as one undo step. */
@@ -249,6 +260,17 @@ export const useEditStore = create<EditState>()((set) => ({
             }
           : { ...local, mask },
       ),
+    })),
+  setLocalRefine: (id, refine) =>
+    set((state) => ({
+      locals: mapLocal(state.locals, id, (local) => {
+        const feather = Math.min(1, Math.max(0, refine.feather ?? local.refine?.feather ?? 0));
+        const edge = Math.min(1, Math.max(-1, refine.edge ?? local.refine?.edge ?? 0));
+        const next = { ...local };
+        if (feather === 0 && edge === 0) delete next.refine;
+        else next.refine = { feather, edge };
+        return next;
+      }),
     })),
   addLocalComponent: (id, component) =>
     set((state) => {

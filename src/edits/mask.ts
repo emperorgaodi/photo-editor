@@ -125,6 +125,17 @@ export type Mask =
 /** Cap on dabs rasterised per brush mask (matches the shader loop bound). */
 export const MAX_BRUSH_DABS = 1024;
 
+/**
+ * Edge refinement applied to a local's final coverage (after components are
+ * combined), so it works for every mask kind. Both neutral at 0.
+ */
+export interface MaskRefine {
+  /** Softens the edge: blur radius as a share of the photo's long edge, 0..1. */
+  feather: number;
+  /** Moves the edge: negative shrinks the selection, positive grows it, -1..1. */
+  edge: number;
+}
+
 /** One local adjustment: a mask, the edits it applies, and whether to invert coverage. */
 export interface LocalAdjustment {
   id: string;
@@ -137,6 +148,8 @@ export interface LocalAdjustment {
   name?: string;
   /** Extra components folded into `mask` in order (add = union, subtract = cut out). */
   components?: MaskComponent[];
+  /** Feather/Edge refinement of the combined coverage; absent = none. */
+  refine?: MaskRefine;
 }
 
 /** One extra mask combined into a local adjustment's composite coverage. */

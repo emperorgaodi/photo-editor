@@ -156,6 +156,36 @@ describe('toEditState', () => {
     expect(defaults!.mask).toEqual({ kind: 'depth', range: [0, 0.5], feather: 0.15 });
   });
 
+  it('validates a local’s feather/edge refinement and drops a neutral or malformed one', () => {
+    const radial = {
+      kind: 'radial',
+      center: { x: 0.5, y: 0.5 },
+      radiusX: 0.3,
+      radiusY: 0.3,
+      rotation: 0,
+      feather: 0.5,
+    };
+    const stored = {
+      version: CURRENT_VERSION,
+      global: createDefaultEdits(false),
+      locals: [
+        { id: 'a', mask: radial, params: {}, refine: { feather: 0.4, edge: 0.5 } },
+        { id: 'b', mask: radial, params: {}, refine: { feather: 9, edge: -9 } }, // clamps
+        { id: 'c', mask: radial, params: {}, refine: { feather: 0, edge: 0 } }, // neutral → dropped
+        { id: 'd', mask: radial, params: {}, refine: 'nope' }, // malformed → dropped
+        { id: 'e', mask: radial, params: {}, refine: { feather: 'x', edge: 0.2 } }, // bad number → 0
+        { id: 'f', mask: radial, params: {} }, // none
+      ],
+    };
+    const [a, b, c, d, e, f] = migrate(stored).locals;
+    expect(a!.refine).toEqual({ feather: 0.4, edge: 0.5 });
+    expect(b!.refine).toEqual({ feather: 1, edge: -1 });
+    expect('refine' in c!).toBe(false);
+    expect('refine' in d!).toBe(false);
+    expect(e!.refine).toEqual({ feather: 0, edge: 0.2 });
+    expect('refine' in f!).toBe(false);
+  });
+
   it('migrates a legacy bare-array curve into the master channel', () => {
     const legacyArray = [
       { x: 0, y: 0.2 },

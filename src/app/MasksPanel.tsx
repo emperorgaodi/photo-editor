@@ -75,6 +75,7 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
   const addLocal = useEditStore((s) => s.addLocal);
   const removeLocal = useEditStore((s) => s.removeLocal);
   const setLocalParam = useEditStore((s) => s.setLocalParam);
+  const setLocalRefine = useEditStore((s) => s.setLocalRefine);
   const setLocalMask = useEditStore((s) => s.setLocalMask);
   const toggleLocalInvert = useEditStore((s) => s.toggleLocalInvert);
   const addLocalComponent = useEditStore((s) => s.addLocalComponent);
@@ -479,6 +480,30 @@ export function MasksPanel({ renderer }: { renderer: Renderer | null }) {
               format={(v) => `${v}`}
             />
           )}
+
+          {/* Edge refinement of the whole mask (works for every kind). */}
+          <Slider
+            label="Mask feather"
+            value={Math.round((selected.refine?.feather ?? 0) * 100)}
+            min={0}
+            max={100}
+            step={1}
+            defaultValue={0}
+            onChange={(v) => setLocalRefine(selected.id, { feather: v / 100 })}
+            onCommit={() => commit('Local: Mask feather')}
+            format={(v) => `${v}`}
+          />
+          <Slider
+            label="Mask edge"
+            value={Math.round((selected.refine?.edge ?? 0) * 100)}
+            min={-100}
+            max={100}
+            step={1}
+            defaultValue={0}
+            onChange={(v) => setLocalRefine(selected.id, { edge: v / 100 })}
+            onCommit={() => commit('Local: Mask edge')}
+            format={(v) => `${v > 0 ? '+' : ''}${v}`}
+          />
 
           {LOCAL_FIELDS.map((key) => {
             const range = EDIT_RANGES[key];

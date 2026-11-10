@@ -15,7 +15,7 @@ import {
   type CurveChannel,
   type CurvePoint,
 } from '@/edits/curve';
-import type { LocalAdjustment, Mask, MaskComponent } from '@/edits/mask';
+import type { LocalAdjustment, Mask, MaskComponent, MaskRefine } from '@/edits/mask';
 import type { RetouchSpot } from '@/edits/retouch';
 import type { RedEyeSpot } from '@/edits/redEye';
 import type { RasterPatch } from '@/edits/patch';
@@ -219,6 +219,14 @@ function validateMask(raw: unknown): Mask | null {
   return null;
 }
 
+/** Validates a local's Feather/Edge refinement; `undefined` when absent or neutral. */
+function validateRefine(raw: unknown): MaskRefine | undefined {
+  if (!isRecord(raw)) return undefined;
+  const feather = Math.min(1, Math.max(0, num(raw.feather, 0)));
+  const edge = Math.min(1, Math.max(-1, num(raw.edge, 0)));
+  return feather === 0 && edge === 0 ? undefined : { feather, edge };
+}
+
 /** Validates local adjustments; drops any with an unrecognised mask, clamps params. */
 function validateLocals(raw: unknown): LocalAdjustment[] {
   if (!Array.isArray(raw)) return [];
@@ -245,6 +253,7 @@ function validateLocals(raw: unknown): LocalAdjustment[] {
         mode: c.mode === 'subtract' ? 'subtract' : 'add',
       });
     }
+    const refine = validateRefine(entry.refine);
     locals.push({
       id: typeof entry.id === 'string' ? entry.id : `local-${locals.length}`,
       mask,
@@ -252,6 +261,7 @@ function validateLocals(raw: unknown): LocalAdjustment[] {
       invert: entry.invert === true,
       ...(typeof entry.name === 'string' && entry.name.trim() ? { name: entry.name.trim() } : {}),
       ...(components.length > 0 ? { components } : {}),
+      ...(refine ? { refine } : {}),
     });
   }
   return locals;
