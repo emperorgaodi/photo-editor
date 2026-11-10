@@ -12,7 +12,11 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Copies onnxruntime-web WASM files to dist/ort/ so /ort/ works in production. */
+/**
+ * Copies onnxruntime-web's WASM binaries and their `ort-wasm-*.mjs` loader scripts to
+ * dist/ort/ so /ort/ works in production (dev serves node_modules directly, which hides a
+ * missing file here).
+ */
 const copyOrtWasm = {
   name: 'copy-ort-wasm',
   writeBundle() {
@@ -20,7 +24,8 @@ const copyOrtWasm = {
     const dest = path.resolve('dist/ort');
     fs.mkdirSync(dest, { recursive: true });
     for (const name of fs.readdirSync(src)) {
-      if (name.endsWith('.wasm')) fs.copyFileSync(path.join(src, name), path.join(dest, name));
+      if (name.endsWith('.wasm') || /^ort-wasm.*.mjs$/.test(name))
+        fs.copyFileSync(path.join(src, name), path.join(dest, name));
     }
   },
 };

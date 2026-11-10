@@ -15,6 +15,10 @@ export type { Tensor } from 'onnxruntime-web';
 ort.env.wasm.wasmPaths = import.meta.env.DEV ? '/node_modules/onnxruntime-web/dist/' : '/ort/';
 // Run the WASM execution provider in onnxruntime's own worker so inference does not freeze the page.
 ort.env.wasm.proxy = true;
+// One thread: the multi-threaded WASM pool never finishes starting in the production build
+// (init hangs; found by running the built app), and it needs cross-origin isolation anyway.
+// ponytail: single-threaded WASM is slower; revisit threads once the hang is understood.
+ort.env.wasm.numThreads = 1;
 
 const EXECUTION_PROVIDERS: ort.InferenceSession.ExecutionProviderConfig[] = ['webgpu', 'wasm'];
 

@@ -42,6 +42,10 @@ describe('inferenceWorker', () => {
     expect((ort.env.wasm as { proxy?: boolean }).proxy).toBe(true);
   });
 
+  test('uses a single WASM thread (the thread pool hangs in the production build)', () => {
+    expect((ort.env.wasm as { numThreads?: number }).numThreads).toBe(1);
+  });
+
   test('loadSession builds a session from the model bytes and caches it by id', async () => {
     const s1 = await loadSession('test');
     const s2 = await loadSession('test');
