@@ -38,6 +38,8 @@ function FolderSyncSection() {
   const [permState, setPermState] = useState<PermissionState | 'none'>('none');
   const [lastSync, setLastSync] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const refreshLibrary = useLibraryStore((state) => state.refresh);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = async () => {
@@ -78,6 +80,39 @@ function FolderSyncSection() {
       await readAndMergeCatalog();
       await writeCatalog();
       setLastSync(getLastSyncAt());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Device → folder only: writes the catalog, never reads it. */
+  const backUp = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const ok = await writeCatalog();
+      setLastSync(getLastSyncAt());
+      setMessage(
+        ok
+          ? { text: 'Backed up to the folder.', ok: true }
+          : { text: 'Could not write to the folder.', ok: false },
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Folder → device only: merges newer edits from the catalog, never writes it. */
+  const restore = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { merged } = await readAndMergeCatalog();
+      await refreshLibrary();
+      setMessage({
+        text: merged > 0 ? `Restored ${merged} newer edit(s).` : 'Nothing newer in the folder.',
+        ok: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -137,10 +172,34 @@ function FolderSyncSection() {
         type="button"
         className={styles.geoButton}
         disabled={busy}
+        onClick={() => void backUp()}
+      >
+        Back up to folder
+      </button>
+      <button
+        type="button"
+        className={styles.geoButton}
+        disabled={busy}
+        onClick={() => void restore()}
+      >
+        Restore from folder
+      </button>
+      <button
+        type="button"
+        className={styles.geoButton}
+        disabled={busy}
         onClick={() => void syncNowLocal()}
       >
-        {busy ? 'Syncing…' : 'Sync now'}
+        {busy ? 'Working…' : 'Sync both ways'}
       </button>
+      {message && (
+        <p
+          className={styles.panelNote}
+          style={{ color: message.ok ? 'var(--c-accent)' : 'var(--c-error, #e05)' }}
+        >
+          {message.text}
+        </p>
+      )}
       <button type="button" className={styles.geoButton} onClick={() => void disconnect()}>
         Disconnect
       </button>

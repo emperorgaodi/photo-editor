@@ -43,12 +43,13 @@ export function getLastSyncAt(): number {
 /**
  * Writes the full catalog (no blobs) to the designated sync folder.
  * Silent no-op when no sync folder is set or permission was revoked.
+ * Returns whether the catalog was written, so a button can tell the user.
  */
-export async function writeCatalog(): Promise<void> {
+export async function writeCatalog(): Promise<boolean> {
   const entry = await getSyncFolder();
-  if (!entry) return;
+  if (!entry) return false;
   const perm = await fsaHandle(entry.handle).queryPermission({ mode: 'readwrite' });
-  if (perm !== 'granted') return;
+  if (perm !== 'granted') return false;
   const records = await getAllPhotos();
   const catalog: CatalogFile = { version: 1, exportedAt: Date.now(), records };
   try {
@@ -57,8 +58,10 @@ export async function writeCatalog(): Promise<void> {
     await writable.write(JSON.stringify(catalog));
     await writable.close();
     lastWriteAt = Date.now();
+    return true;
   } catch {
     // Disk full, permission changed mid-write, etc. — silently skip.
+    return false;
   }
 }
 
