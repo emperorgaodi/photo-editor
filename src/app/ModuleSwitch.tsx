@@ -6,6 +6,7 @@ const MODULES: ReadonlyArray<{ id: AppModule; label: string }> = [
   { id: 'library', label: 'Library' },
   { id: 'cull', label: 'Cull' },
   { id: 'develop', label: 'Develop' },
+  { id: 'print', label: 'Print' },
 ];
 
 export function ModuleSwitch() {

@@ -34,7 +34,7 @@ import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
 import { ExportDialog, loadExportPrefs } from '@/app/ExportDialog';
-import { PrintDialog } from '@/app/PrintDialog';
+import { PrintView } from '@/app/PrintView';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
@@ -287,7 +287,6 @@ export function AppShell() {
 
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [isPrintOpen, setIsPrintOpen] = useState(false);
 
   async function exportWithPrevious(): Promise<void> {
     if (!renderer || !hasImage) return;
@@ -448,7 +447,7 @@ export function AppShell() {
       }
       if (isModKey(event) && key === 'p') {
         event.preventDefault(); // Otherwise the browser prints the app UI.
-        if (useViewStore.getState().image !== null) setIsPrintOpen(true);
+        if (useViewStore.getState().image !== null) useUiStore.getState().setModule('print');
         return;
       }
       if (isModKey(event) && key === 'k') {
@@ -661,7 +660,7 @@ export function AppShell() {
                 hasImage={hasImage}
                 onOpenDialog={() => setIsExportOpen(true)}
                 onExportPrevious={() => void exportWithPrevious()}
-                onOpenPrint={() => setIsPrintOpen(true)}
+                onOpenPrint={() => useUiStore.getState().setModule('print')}
                 hasPreviousPrefs={!!loadExportPrefs()}
               />
             )}
@@ -683,9 +682,17 @@ export function AppShell() {
       <main
         id="main-content"
         className={`${styles.center} ${module !== 'develop' ? styles.centerFill : ''}`}
-        aria-label={module === 'develop' ? 'Image' : module === 'cull' ? 'Cull' : 'Photo grid'}
+        aria-label={
+          module === 'develop'
+            ? 'Image'
+            : module === 'print'
+              ? 'Print'
+              : module === 'cull'
+                ? 'Cull'
+                : 'Photo grid'
+        }
       >
-        {module === 'develop' ? (
+        {module === 'develop' || module === 'print' ? (
           <>
             <Viewport onRendererChange={handleRendererChange} onFillAt={handleFillAt} />
             <PhotoOpener loader={photoLoader} />
@@ -694,6 +701,9 @@ export function AppShell() {
             {isRemoving && hasImage && <RemoveOverlay />}
             {!isCropping && hasImage && maskSelectedId !== null && isMaskOverlayShown && (
               <MaskOverlay />
+            )}
+            {module === 'print' && (
+              <PrintView renderer={renderer} hasImage={hasImage} fileName={fileName} />
             )}
           </>
         ) : module === 'cull' ? (
@@ -912,13 +922,6 @@ export function AppShell() {
           renderer={renderer}
           fileName={fileName}
           onClose={() => setIsExportOpen(false)}
-        />
-      )}
-      {isPrintOpen && renderer && hasImage && (
-        <PrintDialog
-          renderer={renderer}
-          fileName={fileName}
-          onClose={() => setIsPrintOpen(false)}
         />
       )}
 

@@ -14,6 +14,18 @@ interface TutorialDef {
 }
 
 const TUTORIALS: Record<AppModule, TutorialDef> = {
+  print: {
+    icon: '🖨',
+    title: 'Print',
+    subtitle: 'Lay out your edited photo on paper and see it update live',
+    steps: [
+      { text: 'Pick a paper size, resolution and border. The preview changes as you adjust.' },
+      {
+        text: 'Choose a border in mm, inches or % of the short edge, or set each side separately.',
+      },
+      { text: 'Press Print… for the system print dialog (it can also save a PDF), or Save file.' },
+    ],
+  },
   library: {
     icon: '🖼',
     title: 'Library',
