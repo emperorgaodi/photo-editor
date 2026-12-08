@@ -43,6 +43,17 @@ describe('importFiles', () => {
     expect(await getAllPhotos()).toHaveLength(2);
   });
 
+  it('backfills the folder tag when re-importing an untagged photo under a folder', async () => {
+    await importFiles([imageFile('a.png')]); // first import, no folder
+    expect((await getAllPhotos())[0]?.folder).toBeUndefined();
+
+    const result = await importFiles([imageFile('a.png')], undefined, 'Trip');
+    expect(result).toEqual({ imported: 0, skipped: 1 }); // not re-imported
+    const photos = await getAllPhotos();
+    expect(photos).toHaveLength(1); // no duplicate
+    expect(photos[0]?.folder).toBe('Trip'); // tag backfilled
+  });
+
   it('skips non-image files', async () => {
     const doc = new File(['x'], 'notes.txt', { type: 'text/plain' });
     const result = await importFiles([doc]);

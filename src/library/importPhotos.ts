@@ -65,7 +65,15 @@ export async function importFiles(
       continue;
     }
     const id = photoIdFor(file);
-    if (await getPhotoRecord(id)) {
+    const existing = await getPhotoRecord(id);
+    if (existing) {
+      // Already catalogued: don't re-import the blob, but backfill the folder tag
+      // when this import supplies one the record is missing (or a different one).
+      // Lets a re-import via "Import folder" group photos that were first added
+      // without a folder.
+      if (folder !== undefined && existing.folder !== folder) {
+        await putPhotoRecord({ ...existing, folder, updatedAt: Date.now() });
+      }
       skipped++;
       onProgress?.(i + 1, total);
       continue;
