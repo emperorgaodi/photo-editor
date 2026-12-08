@@ -69,6 +69,12 @@ describe('computeLayout', () => {
     expect(layout.canvasW * layout.canvasH).toBeLessThanOrEqual(MAX_CANVAS_PIXELS);
   });
 
+  test('scale shrinks the photo and keeps it centred', () => {
+    // 3000x2000 landscape fills 1800x1200; at 50% it is 900x600, centred.
+    const layout = computeLayout(settings({ scale: 50 }), 3000, 2000)!;
+    expect(layout.photoRect).toEqual({ x: 450, y: 300, w: 900, h: 600 });
+  });
+
   test('borders that leave no room return null', () => {
     const border = { ...noBorder, unit: 'percent', top: 60 } as const;
     expect(computeLayout(settings({ border }), 3000, 2000)).toBeNull();

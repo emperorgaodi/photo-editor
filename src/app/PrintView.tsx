@@ -47,6 +47,7 @@ interface PrintPrefs {
   aspect: string;
   customAspectW: number;
   customAspectH: number;
+  scale: number;
   fileFormat: FileFormat;
 }
 
@@ -79,6 +80,7 @@ const DEFAULT_PREFS: PrintPrefs = {
   aspect: 'original',
   customAspectW: 3,
   customAspectH: 2,
+  scale: 100,
   fileFormat: 'jpeg',
 };
 
@@ -110,7 +112,7 @@ function toSettings(p: PrintPrefs): PrintSettings {
     const [w, h] = p.aspect.split(':').map(Number);
     aspect = { w: w!, h: h! };
   }
-  return { paper, orientation: p.orientation, dpi: p.dpi, border: p.border, aspect };
+  return { paper, orientation: p.orientation, dpi: p.dpi, border: p.border, aspect, scale: p.scale };
 }
 
 /** Reads the edited photo once; a small copy keeps the live preview cheap. */
@@ -471,6 +473,39 @@ export function PrintView({ renderer, hasImage, fileName }: PrintViewProps) {
                 />
               </>
             )}
+          </div>
+
+          <div className={ex.formRow}>
+            <label className={ex.rowKey} htmlFor="print-scale">
+              Scale:
+            </label>
+            <input
+              id="print-scale"
+              type="number"
+              aria-label="Scale percent"
+              className={ex.numBox}
+              min={1}
+              max={100}
+              step={1}
+              value={prefs.scale}
+              onChange={(e) =>
+                update({ scale: Math.min(100, Math.max(1, Math.round(num(e.target.value)) || 1)) })
+              }
+            />
+            <span className={ex.unit}>%</span>
+          </div>
+          <div className={ex.formRow}>
+            <span className={ex.rowKey} />
+            <input
+              type="range"
+              aria-label="Scale slider"
+              className={styles.slider}
+              min={1}
+              max={100}
+              step={1}
+              value={prefs.scale}
+              onChange={(e) => update({ scale: num(e.target.value) })}
+            />
           </div>
 
           <div className={ex.formRow}>

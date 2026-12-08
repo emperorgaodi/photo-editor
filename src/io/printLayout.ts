@@ -62,6 +62,8 @@ export interface PrintSettings {
   dpi: number;
   border: BorderSpec;
   aspect: AspectChoice;
+  /** Photo size as a percent (1–100) of the largest fit inside the borders. Defaults to 100. */
+  scale?: number;
 }
 
 export interface Rect {
@@ -149,10 +151,11 @@ export function computeLayout(
   const sh = sourceRatio > ratio ? sourceH : sourceW / ratio;
   const cropRect = { x: (sourceW - sw) / 2, y: (sourceH - sh) / 2, w: sw, h: sh };
 
-  // Fit inside the area within the borders, centred.
+  // Fit inside the area within the borders, then shrink by the scale percent, centred.
+  const scale = Math.min(1, Math.max(0.01, (settings.scale ?? 100) / 100));
   const fitsWidth = ratio > areaW / areaH;
-  const pw = fitsWidth ? areaW : areaH * ratio;
-  const ph = fitsWidth ? areaW / ratio : areaH;
+  const pw = (fitsWidth ? areaW : areaH * ratio) * scale;
+  const ph = (fitsWidth ? areaW / ratio : areaH) * scale;
   const px = left + (areaW - pw) / 2;
   const py = top + (areaH - ph) / 2;
 
