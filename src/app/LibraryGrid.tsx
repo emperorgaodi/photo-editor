@@ -172,7 +172,7 @@ function LibraryTile({
   onFlag,
 }: {
   photo: LibraryPhoto;
-  onOpen: (event: { ctrlKey: boolean; metaKey: boolean }) => void;
+  onOpen: (event: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => void;
   onActivate: () => void;
   onLoupe: () => void;
   onRate: (stars: number) => void;
@@ -424,15 +424,37 @@ export function LibraryGrid({ loader }: Props) {
   const filterBarRef = useRef<HTMLDivElement>(null);
   const setAttributes = useLibraryStore((state) => state.setAttributes);
 
-  const handleTileClick = (id: string, isToggle: boolean) => {
+  // Anchor for shift-range selection; cursor is the item arrow keys move from.
+  const anchorRef = useRef<string | null>(null);
+  const cursorRef = useRef<string | null>(null);
+
+  /** Set of ids spanning `fromId`..`toId` in current display order. */
+  const selectRange = (fromId: string, toId: string): Set<string> => {
+    const ids = displayedPhotos.map((p) => p.id);
+    const i = ids.indexOf(fromId);
+    const j = ids.indexOf(toId);
+    if (i === -1 || j === -1) return new Set([toId]);
+    const [lo, hi] = i < j ? [i, j] : [j, i];
+    return new Set(ids.slice(lo, hi + 1));
+  };
+
+  const handleTileClick = (id: string, mods: { toggle: boolean; range: boolean }) => {
     if (spray === 'off') {
-      setSelectedIds((prev) => {
-        if (!isToggle) return new Set([id]);
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
+      cursorRef.current = id;
+      if (mods.range && anchorRef.current) {
+        setSelectedIds(selectRange(anchorRef.current, id));
+      } else if (mods.toggle) {
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+        anchorRef.current = id;
+      } else {
+        setSelectedIds(new Set([id]));
+        anchorRef.current = id;
+      }
     } else if (spray === 'pick' || spray === 'reject') {
       setAttributes(id, { flag: spray });
     } else {
@@ -585,6 +607,48 @@ export function LibraryGrid({ loader }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [loupeIndex, surveyIds, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
+
+  // Arrow keys move the selection cursor; hold Shift to extend the range.
+  useEffect(() => {
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -grid.columns,
+      ArrowDown: grid.columns,
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      if (loupeIndex !== null || surveyIds !== null || spray !== 'off') return;
+      const step = steps[event.key];
+      if (step === undefined || displayedPhotos.length === 0) return;
+      event.preventDefault();
+      const ids = displayedPhotos.map((p) => p.id);
+      const cur = cursorRef.current ?? anchorRef.current;
+      const curIdx = cur ? ids.indexOf(cur) : -1;
+      // First keypress with no cursor lands on the first tile; else move by step.
+      const next = Math.max(0, Math.min(ids.length - 1, curIdx === -1 ? 0 : curIdx + step));
+      const nextId = ids[next]!;
+      cursorRef.current = nextId;
+      if (event.shiftKey) {
+        if (!anchorRef.current) anchorRef.current = nextId;
+        setSelectedIds(selectRange(anchorRef.current, nextId));
+      } else {
+        anchorRef.current = nextId;
+        setSelectedIds(new Set([nextId]));
+      }
+      // Keep the cursor row in view (the grid is virtualised).
+      const el = viewportRef.current;
+      if (el && grid.columns > 0) {
+        const top = Math.floor(next / grid.columns) * rowHeight;
+        if (top < el.scrollTop) el.scrollTop = top;
+        else if (top + rowHeight > el.scrollTop + el.clientHeight)
+          el.scrollTop = top + rowHeight - el.clientHeight;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayedPhotos, grid.columns, rowHeight, loupeIndex, surveyIds, spray, setSelectedIds]);
 
   const hasUnsorted = folders.length > 0 && photos.some((p) => !p.folder);
 
@@ -1221,7 +1285,12 @@ export function LibraryGrid({ loader }: Props) {
                   >
                     <LibraryTile
                       photo={photo}
-                      onOpen={(e) => handleTileClick(photo.id, e.ctrlKey || e.metaKey)}
+                      onOpen={(e) =>
+                        handleTileClick(photo.id, {
+                          toggle: e.ctrlKey || e.metaKey,
+                          range: e.shiftKey,
+                        })
+                      }
                       onActivate={() => openPhoto(photo.id)}
                       onLoupe={() => setLoupeIndex(grid.startIndex + localIndex)}
                       onRate={(stars) => setAttributes(photo.id, { rating: stars || undefined })}
