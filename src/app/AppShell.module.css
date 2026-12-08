@@ -2176,6 +2176,7 @@
   cursor: pointer;
   padding: 0;
   aspect-ratio: 1;
+  min-height: 0; /* grid item min-height:auto = img natural height, which defeats aspect-ratio */
   transition: border-color 0.1s;
 }
 .importTile:hover {
