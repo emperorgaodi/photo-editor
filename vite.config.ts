@@ -80,6 +80,9 @@ export default defineConfig({
   },
   // COOP/COEP headers are required for SharedArrayBuffer (wasm threads, e.g. libraw-wasm).
   server: {
+    // Don't watch the Rust build output: its .pdb is locked while Tauri builds,
+    // and chokidar crashes the dev server with EBUSY when it tries to watch it.
+    watch: { ignored: ['**/src-tauri/target/**'] },
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
