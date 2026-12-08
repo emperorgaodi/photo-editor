@@ -38,6 +38,23 @@ root.render(
   </StrictMode>,
 );
 
+// A desktop (Tauri) build before the service worker was dropped left one
+// registered in the webview, which keeps serving a stale JS bundle so new builds
+// never take effect. The desktop build ships no SW, so tear down any survivor
+// (unregister + clear its caches) and reload once onto the fresh assets.
+const isTauri = 'isTauri' in window || '__TAURI_INTERNALS__' in window;
+if (isTauri && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then(async (regs) => {
+    if (regs.length === 0) return;
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    location.reload();
+  });
+}
+
 // Fade out the HTML splash once React has painted.
 requestAnimationFrame(() => {
   const splash = document.getElementById('splash');
