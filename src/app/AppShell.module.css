@@ -913,10 +913,11 @@
 
 .folderSectionLabel {
   font-size: var(--fs-xs);
-  color: var(--c-text-muted);
-  padding: var(--s-2) var(--s-2) var(--s-1);
+  color: var(--c-text-faint);
+  padding: var(--s-3) var(--s-2) var(--s-1);
+  margin-top: var(--s-1);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   font-weight: 600;
 }
 
@@ -952,29 +953,36 @@
   justify-content: space-between;
   background: transparent;
   border: none;
-  color: var(--c-text);
-  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
-  padding: 4px var(--s-2);
+  padding: 6px var(--s-2);
   border-radius: var(--radius);
   gap: var(--s-1);
   overflow: hidden;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .collectionName:hover {
   background: var(--c-surface-raised);
+  color: var(--c-text);
 }
 
-.collectionNameActive {
+.collectionNameActive,
+.collectionNameActive:hover {
   background: var(--c-accent-dim);
   color: var(--c-accent);
+  font-weight: 600;
 }
 
 .collectionCount {
   font-size: var(--fs-xs);
-  color: var(--c-text-muted);
+  color: var(--c-text-faint);
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Export dropdown menu */
@@ -1458,11 +1466,11 @@
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  width: 160px;
+  width: 172px;
   overflow-y: auto;
   border-right: 1px solid var(--c-border);
-  padding: var(--s-2) 0;
-  gap: 2px;
+  padding: var(--s-2) var(--s-1);
+  gap: 1px;
 }
 
 .folderImport {
@@ -1484,15 +1492,17 @@
   display: block;
   width: 100%;
   text-align: left;
-  padding: var(--s-1) var(--s-3);
+  padding: 6px var(--s-2);
   font-size: var(--fs-sm);
   color: var(--c-text-muted);
-  border-radius: 0;
+  border-radius: var(--radius);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   background: none;
-  transition: background 0.1s;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .folderItem:hover {
@@ -1500,9 +1510,11 @@
   color: var(--c-text);
 }
 
-.folderItemActive {
+.folderItemActive,
+.folderItemActive:hover {
   background: var(--c-accent-dim);
   color: var(--c-accent);
+  font-weight: 600;
 }
 
 .barControl {
