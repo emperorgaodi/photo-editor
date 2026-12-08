@@ -75,6 +75,16 @@ describe('computeLayout', () => {
     expect(layout.photoRect).toEqual({ x: 450, y: 300, w: 900, h: 600 });
   });
 
+  test('fill paper scaled below 100% keeps equal margins on all sides', () => {
+    // 2000x2000 on 4x6 portrait, no border, 50% scale: photo 2x4in inset 1in all round.
+    const layout = computeLayout(settings({ aspect: 'fill', scale: 50 }), 2000, 2000)!;
+    expect(layout.photoRect).toEqual({ x: 300, y: 300, w: 600, h: 1200 });
+    const right = layout.canvasW - (layout.photoRect.x + layout.photoRect.w);
+    const bottom = layout.canvasH - (layout.photoRect.y + layout.photoRect.h);
+    expect(right).toBe(layout.photoRect.x);
+    expect(bottom).toBe(layout.photoRect.y);
+  });
+
   test('borders that leave no room return null', () => {
     const border = { ...noBorder, unit: 'percent', top: 60 } as const;
     expect(computeLayout(settings({ border }), 3000, 2000)).toBeNull();

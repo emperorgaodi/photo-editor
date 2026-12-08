@@ -145,19 +145,31 @@ export function computeLayout(
     ratio = isLandscape ? r : 1 / r;
   }
 
-  // Centre-crop the source to the target ratio.
-  const sourceRatio = sourceW / sourceH;
-  const sw = sourceRatio > ratio ? sourceH * ratio : sourceW;
-  const sh = sourceRatio > ratio ? sourceH : sourceW / ratio;
-  const cropRect = { x: (sourceW - sw) / 2, y: (sourceH - sh) / 2, w: sw, h: sh };
-
-  // Fit inside the area within the borders, then shrink by the scale percent, centred.
+  // Printed photo rectangle (inches). 'fill' insets by an equal amount on every
+  // side as it scales down, so the margins stay uniform all around; other shapes
+  // shrink about the centre, which keeps opposite margins equal.
   const scale = Math.min(1, Math.max(0.01, (settings.scale ?? 100) / 100));
-  const fitsWidth = ratio > areaW / areaH;
-  const pw = (fitsWidth ? areaW : areaH * ratio) * scale;
-  const ph = (fitsWidth ? areaW / ratio : areaH) * scale;
-  const px = left + (areaW - pw) / 2;
-  const py = top + (areaH - ph) / 2;
+  let pw: number, ph: number, px: number, py: number;
+  if (aspect === 'fill') {
+    const inset = ((1 - scale) * Math.min(areaW, areaH)) / 2;
+    pw = areaW - 2 * inset;
+    ph = areaH - 2 * inset;
+    px = left + inset;
+    py = top + inset;
+  } else {
+    const fitsWidth = ratio > areaW / areaH;
+    pw = (fitsWidth ? areaW : areaH * ratio) * scale;
+    ph = (fitsWidth ? areaW / ratio : areaH) * scale;
+    px = left + (areaW - pw) / 2;
+    py = top + (areaH - ph) / 2;
+  }
+
+  // Centre-crop the source to the printed rectangle's shape.
+  const printedRatio = pw / ph;
+  const sourceRatio = sourceW / sourceH;
+  const sw = sourceRatio > printedRatio ? sourceH * printedRatio : sourceW;
+  const sh = sourceRatio > printedRatio ? sourceH : sourceW / printedRatio;
+  const cropRect = { x: (sourceW - sw) / 2, y: (sourceH - sh) / 2, w: sw, h: sh };
 
   return {
     pageW,
