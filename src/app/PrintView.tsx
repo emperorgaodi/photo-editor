@@ -112,7 +112,14 @@ function toSettings(p: PrintPrefs): PrintSettings {
     const [w, h] = p.aspect.split(':').map(Number);
     aspect = { w: w!, h: h! };
   }
-  return { paper, orientation: p.orientation, dpi: p.dpi, border: p.border, aspect, scale: p.scale };
+  return {
+    paper,
+    orientation: p.orientation,
+    dpi: p.dpi,
+    border: p.border,
+    aspect,
+    scale: p.scale,
+  };
 }
 
 /** Reads the edited photo once; a small copy keeps the live preview cheap. */
