@@ -30,41 +30,49 @@ const copyOrtWasm = {
   },
 };
 
+// The Tauri desktop build must NOT ship a service worker: WebView2 persists the
+// precache across launches, so a packaged app keeps serving the old UI even after
+// a rebuild. Tauri sets TAURI_ENV_PLATFORM during its beforeBuildCommand; the web
+// build (plain `vite build`) leaves it unset and keeps the installable PWA.
+const isTauriBuild = !!process.env.TAURI_ENV_PLATFORM;
+
 export default defineConfig({
   plugins: [
     react(),
     copyOrtWasm,
     // Installable, offline-capable app (laptop "Install app" + iPad Add to Home Screen).
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
-      workbox: {
-        // The tfjs/face-api chunk is large and is lazy-loaded from a CDN anyway;
-        // don't try to precache oversized bundles.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-      },
-      manifest: {
-        name: 'photo-editor',
-        short_name: 'Photos',
-        description: 'Local-first photo editor and culler.',
-        theme_color: '#111111',
-        background_color: '#111111',
-        display: 'standalone',
-        start_url: '/',
-        icons: [
-          { src: 'icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
-          {
-            src: 'icons/pwa-512-maskable.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
-    }),
-  ],
+    // Omitted for the desktop build — see isTauriBuild above.
+    !isTauriBuild &&
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
+        workbox: {
+          // The tfjs/face-api chunk is large and is lazy-loaded from a CDN anyway;
+          // don't try to precache oversized bundles.
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        },
+        manifest: {
+          name: 'photo-editor',
+          short_name: 'Photos',
+          description: 'Local-first photo editor and culler.',
+          theme_color: '#111111',
+          background_color: '#111111',
+          display: 'standalone',
+          start_url: '/',
+          icons: [
+            { src: 'icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
+            {
+              src: 'icons/pwa-512-maskable.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+      }),
+  ].filter(Boolean),
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
