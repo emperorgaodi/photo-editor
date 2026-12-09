@@ -62,6 +62,7 @@ interface Props {
 /** Single "Import" button with a small dropdown for files vs folder. */
 function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => void }) {
   const importFiles = useLibraryStore((state) => state.importFiles);
+  const setActiveFolder = useLibraryStore((state) => state.setActiveFolder);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ name: string; files: File[] } | null>(null);
@@ -153,7 +154,9 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
           files={picked.files}
           onCancel={() => setPicked(null)}
           onImport={(files) => {
-            void importFiles(files, picked.name);
+            // Jump to the imported folder so the new photos are in view — otherwise
+            // a different active folder (or filters) can hide a fresh import.
+            void importFiles(files, picked.name).then(() => setActiveFolder(picked.name));
             setPicked(null);
           }}
         />

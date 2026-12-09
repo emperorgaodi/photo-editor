@@ -2186,12 +2186,16 @@
   border-color: var(--c-accent) !important;
 }
 .importThumb {
+  position: absolute; /* out of flow so only the tile's aspect-ratio sizes the row */
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 .importThumbPlaceholder {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
