@@ -118,6 +118,27 @@ export async function getThumbnail(id: string): Promise<Blob | null> {
 }
 
 /**
+ * Generates a small thumbnail blob straight from a File/Blob, with no cache and
+ * no DB write. Used by the import picker, where the photos are not yet in the
+ * library. Returns `null` for an undecodable file so the tile shows a
+ * placeholder. Decoding full-resolution originals for every tile is what made
+ * the picker lag — this downscales to THUMBNAIL_LONG_EDGE before display.
+ */
+export async function thumbnailFromFile(file: Blob): Promise<Blob | null> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return null; // unsupported/corrupt file, or no createImageBitmap (e.g. jsdom)
+  }
+  try {
+    return await canvasToBlob(scaleToCanvas(bitmap, THUMBNAIL_LONG_EDGE), THUMBNAIL_QUALITY);
+  } finally {
+    bitmap.close();
+  }
+}
+
+/**
  * Returns the cached ~1024px loupe preview for `id`, generating and caching it
  * from the stored original the first time. Keeps the loupe off the full-size
  * original (which can be tens of MB). Returns `null` if the original is missing

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import styles from '@/app/AppShell.module.css';
 import { looksLikeImage } from '@/library/importPhotos';
+import { thumbnailFromFile } from '@/library/thumbnails';
 
 interface Props {
   folder: string;
@@ -18,12 +19,28 @@ export function ImportPickerDialog({ folder, files, onImport, onCancel }: Props)
   const allChosen = chosen.size === images.length;
   const someChosen = chosen.size > 0 && !allChosen;
 
-  // Object URLs for thumbnails — revoked on unmount
+  // Downscaled thumbnail URLs — revoked on unmount. Decoded one at a time so 20
+  // full-resolution bitmaps never coexist (that spike was the lag/jank); each
+  // tile fills in as its thumbnail is ready, placeholder until then.
   const [urls, setUrls] = useState<Map<File, string>>(() => new Map());
   useEffect(() => {
-    const map = new Map(images.map((f) => [f, URL.createObjectURL(f)]));
-    setUrls(map);
-    return () => map.forEach((u) => URL.revokeObjectURL(u));
+    let cancelled = false;
+    const created: string[] = [];
+    void (async () => {
+      for (const file of images) {
+        if (cancelled) break;
+        const thumb = await thumbnailFromFile(file);
+        if (cancelled) break;
+        if (!thumb) continue;
+        const url = URL.createObjectURL(thumb);
+        created.push(url);
+        setUrls((prev) => new Map(prev).set(file, url));
+      }
+    })();
+    return () => {
+      cancelled = true;
+      created.forEach((u) => URL.revokeObjectURL(u));
+    };
   }, [images]);
 
   const toggle = (file: File) =>
