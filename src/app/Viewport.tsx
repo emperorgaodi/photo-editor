@@ -165,7 +165,9 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         geometry: editState.geometry,
         cameraMatrix: usePhotoStore.getState().dcpMatrix ?? undefined,
         split: state.isSplitting ? state.splitX : undefined,
-        quality: 'full',
+        // Render the half-res proxy while a slider is being dragged so scrubbing
+        // stays smooth on large images; the pointer-up redraw lands at full res.
+        quality: state.isDraggingSlider ? 'proxy' : 'full',
       });
     };
     function scheduleDraw(): void {
