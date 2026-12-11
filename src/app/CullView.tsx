@@ -314,35 +314,40 @@ export function CullView() {
     }
   };
 
-  const keep = useCallback(async () => {
-    if (!current) return;
-    if (mode === 'mark') {
-      if (starred.has(current.name)) {
-        showToast('Already starred', '');
+  // Optional target so the filmstrip menu can keep a photo other than the one shown.
+  const keep = useCallback(
+    async (target?: typeof current) => {
+      const photo = target ?? current;
+      if (!photo) return;
+      if (mode === 'mark') {
+        if (starred.has(photo.name)) {
+          showToast('Already starred', '');
+          return;
+        }
+        setStarred((s) => new Set([...s, photo.name]));
+        undoRef.current.push({ name: photo.name });
+        showToast(`★ ${photo.name}`, 'ok');
         return;
       }
-      setStarred((s) => new Set([...s, current.name]));
-      undoRef.current.push({ name: current.name });
-      showToast(`★ ${current.name}`, 'ok');
-      return;
-    }
-    if (!tgtDir) {
-      showToast('Choose a keepers folder first', 'err');
-      return;
-    }
-    if (state.kept.has(current.name)) {
-      showToast('Already kept', '');
-      return;
-    }
-    try {
-      await copyToDir(current.handle, tgtDir);
-      dispatch({ type: 'KEEP', name: current.name });
-      undoRef.current.push({ name: current.name });
-      showToast(`Kept  ${current.name}`, 'ok');
-    } catch {
-      showToast('Copy failed', 'err');
-    }
-  }, [current, mode, starred, tgtDir, state.kept, showToast]);
+      if (!tgtDir) {
+        showToast('Choose a keepers folder first', 'err');
+        return;
+      }
+      if (state.kept.has(photo.name)) {
+        showToast('Already kept', '');
+        return;
+      }
+      try {
+        await copyToDir(photo.handle, tgtDir);
+        dispatch({ type: 'KEEP', name: photo.name });
+        undoRef.current.push({ name: photo.name });
+        showToast(`Kept  ${photo.name}`, 'ok');
+      } catch {
+        showToast('Copy failed', 'err');
+      }
+    },
+    [current, mode, starred, tgtDir, state.kept, showToast],
+  );
 
   const undo = useCallback(async () => {
     const last = undoRef.current.pop();
@@ -622,6 +627,30 @@ export function CullView() {
                   type="button"
                   className={`${styles.thumb} ${i === state.idx ? styles.thumbCur : ''} ${markedHere ? (mode === 'mark' ? styles.thumbStarred : styles.thumbKept) : ''}`}
                   onClick={() => dispatch({ type: 'NAV', idx: i })}
+                  onContextMenu={(e) =>
+                    openContextMenu(e, [
+                      {
+                        label: 'Show',
+                        disabled: i === state.idx,
+                        action: () => dispatch({ type: 'NAV', idx: i }),
+                      },
+                      markedHere && mode === 'mark'
+                        ? {
+                            label: 'Unstar',
+                            action: () =>
+                              setStarred((s) => {
+                                const n = new Set(s);
+                                n.delete(p.name);
+                                return n;
+                              }),
+                          }
+                        : {
+                            label: mode === 'mark' ? 'Star' : 'Keep',
+                            disabled: markedHere,
+                            action: () => void keep(p),
+                          },
+                    ])
+                  }
                   title={p.name}
                 >
                   <ThumbImg photo={p} />
