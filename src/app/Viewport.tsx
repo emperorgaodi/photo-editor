@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
+import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
+import { pasteSettingsToSelection } from '@/app/editPersistence';
 import { maskOf } from '@/edits/mask';
 import { defaultSourceFor } from '@/edits/retouch';
 import { EDIT_GROUPS, createDefaultEdits } from '@/edits/ranges';
@@ -606,6 +608,45 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     return () => canvas.removeEventListener('pointerdown', handleDown);
   }, [isFilling, onFillAt]);
 
+  const [contextMenu, openContextMenu] = useContextMenu();
+  const canvasMenu = (): ContextMenuItem[] => {
+    const view = useViewStore.getState();
+    const edit = useEditStore.getState();
+    const canvas = canvasRef.current;
+    const centre = { x: (canvas?.width ?? 0) / 2, y: (canvas?.height ?? 0) / 2 };
+    return [
+      { label: 'Fit to screen', shortcut: 'Ctrl+0', action: view.fit },
+      { label: 'Fit ↔ 100%', shortcut: 'Z', action: () => view.toggleFitOneToOne() },
+      { label: 'Zoom in', shortcut: 'Ctrl+=', action: () => view.zoomAt(1.25, centre) },
+      { label: 'Zoom out', shortcut: 'Ctrl+-', action: () => view.zoomAt(0.8, centre) },
+      { kind: 'separator' },
+      {
+        label: view.isShowingBefore ? 'Show after' : 'Show before',
+        shortcut: '\\',
+        action: view.toggleBefore,
+      },
+      {
+        label: view.isSplitting ? 'Hide split view' : 'Split before/after',
+        shortcut: 'Y',
+        action: view.toggleSplit,
+      },
+      {
+        label: view.isClippingShown ? 'Hide clipping' : 'Show clipping',
+        shortcut: 'J',
+        action: view.toggleClipping,
+      },
+      { kind: 'separator' },
+      { label: 'Copy settings', shortcut: 'Ctrl+Shift+C', action: edit.copySettings },
+      {
+        label: 'Paste settings',
+        shortcut: 'Ctrl+Shift+V',
+        disabled: !edit.clipboard,
+        action: () => void pasteSettingsToSelection(),
+      },
+      { label: 'Reset to defaults', action: edit.reset },
+    ];
+  };
+
   return (
     <div className={styles.root}>
       <canvas
@@ -625,7 +666,12 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         }
         aria-label="Photo"
         role="img"
+        onContextMenu={(e) => {
+          if (hasImage) openContextMenu(e, canvasMenu());
+          else e.preventDefault();
+        }}
       />
+      {contextMenu}
       {hasImage && isShowingBefore && <span className={styles.badge}>Before</span>}
       {hasImage && isSplitting && (
         <div

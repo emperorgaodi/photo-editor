@@ -5,10 +5,12 @@
  * Draft copy pending owner taste sign-off.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import type { PointerEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent } from 'react';
 
 import styles from '@/app/AppShell.module.css';
-import { openStoredPhoto } from '@/app/editPersistence';
+import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
+import { openStoredPhoto, pasteSettingsToSelection } from '@/app/editPersistence';
+import { useEditStore } from '@/store/editStore';
 import { isEditableTarget } from '@/app/viewInput';
 import type { PhotoLoader } from '@/app/photoLoader';
 import {
@@ -31,12 +33,14 @@ function FilmstripItem({
   onSelect,
   onActivate,
   onDropPhoto,
+  onContextMenu,
 }: {
   photo: LibraryPhoto;
   isSelected: boolean;
   onSelect: (isToggle: boolean) => void;
   onActivate: () => void;
   onDropPhoto: (draggedId: string) => void;
+  onContextMenu: (event: ReactMouseEvent) => void;
 }) {
   const url = useThumbnailStore((state) => state.urls[photo.id]);
   const request = useThumbnailStore((state) => state.request);
@@ -51,6 +55,7 @@ function FilmstripItem({
       className={styles.filmstripItem}
       onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
       onDoubleClick={onActivate}
+      onContextMenu={onContextMenu}
       draggable
       onDragStart={(e) => e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id)}
       onDragOver={(e) => e.preventDefault()}
@@ -98,6 +103,39 @@ export function Filmstrip({ loader }: Props) {
   const setModule = useUiStore((state) => state.setModule);
   const selectedIds = useLibraryStore((state) => state.selectedIds);
   const setSelectedIds = useLibraryStore((state) => state.setSelectedIds);
+  const setAttributes = useLibraryStore((state) => state.setAttributes);
+  const [contextMenu, openContextMenu] = useContextMenu();
+  const clipboard = useEditStore((state) => state.clipboard);
+
+  /** Right-click acts on the selection if the photo is in it, else on that photo. */
+  const itemMenu = (photo: LibraryPhoto): ContextMenuItem[] => {
+    const ids = selectedIds.has(photo.id) ? Array.from(selectedIds) : [photo.id];
+    if (!selectedIds.has(photo.id)) setSelectedIds(new Set([photo.id]));
+    const setAll = (patch: Parameters<typeof setAttributes>[1]) => {
+      for (const id of ids) setAttributes(id, patch);
+    };
+    return [
+      { label: 'Open', action: () => activatePhoto(photo.id) },
+      { kind: 'separator' },
+      { label: 'Pick', shortcut: 'P', action: () => setAll({ flag: 'pick' }) },
+      { label: 'Reject', shortcut: 'X', action: () => setAll({ flag: 'reject' }) },
+      { label: 'Unflag', shortcut: 'U', action: () => setAll({ flag: undefined }) },
+      { kind: 'separator' },
+      ...[1, 2, 3, 4, 5].map((n) => ({
+        label: '★'.repeat(n),
+        shortcut: String(n),
+        action: () => setAll({ rating: n }),
+      })),
+      { label: 'No rating', shortcut: '0', action: () => setAll({ rating: undefined }) },
+      { kind: 'separator' },
+      {
+        label: 'Paste settings',
+        shortcut: 'Ctrl+Shift+V',
+        disabled: !clipboard,
+        action: () => void pasteSettingsToSelection(),
+      },
+    ];
+  };
   const openPhoto = (id: string) => {
     void openStoredPhoto((file) => loader.open(file), id);
   };
@@ -123,6 +161,20 @@ export function Filmstrip({ loader }: Props) {
     if (module !== 'develop') return;
     const onKey = (event: KeyboardEvent) => {
       if (isEditableTarget(event.target)) return;
+      // Rate / flag the selected photo(s) without leaving Develop, as in Lightroom.
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const key = event.key.toLowerCase();
+        const ids = useLibraryStore.getState().selectedIds;
+        const flag = { p: 'pick', x: 'reject', u: undefined } as const;
+        if (/^[0-5]$/.test(key)) {
+          for (const id of ids) setAttributes(id, { rating: Number(key) || undefined });
+          return;
+        }
+        if (key in flag) {
+          for (const id of ids) setAttributes(id, { flag: flag[key as keyof typeof flag] });
+          return;
+        }
+      }
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const ids = photos.map((p) => p.id);
       const start = ids.indexOf(
@@ -145,7 +197,7 @@ export function Filmstrip({ loader }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [module, photos, setSelectedIds]);
+  }, [module, photos, setSelectedIds, setAttributes]);
   const activatePhoto = (id: string) => {
     setSelectedIds(new Set([id]));
     openPhoto(id);
@@ -190,6 +242,7 @@ export function Filmstrip({ loader }: Props) {
           isSelected={selectedIds.has(photo.id)}
           onSelect={(isToggle) => selectPhoto(photo.id, isToggle)}
           onActivate={() => activatePhoto(photo.id)}
+          onContextMenu={(e) => openContextMenu(e, itemMenu(photo))}
           onDropPhoto={(dragged) =>
             reorder(
               dragged,
@@ -225,6 +278,7 @@ export function Filmstrip({ loader }: Props) {
         }}
       />
       {content}
+      {contextMenu}
     </footer>
   );
 }

@@ -3,6 +3,7 @@
  * Manual collections let users group photos outside folder hierarchy.
  */
 import styles from '@/app/AppShell.module.css';
+import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
 import { useCollectionsStore, smartAlbumMembers } from '@/store/collectionsStore';
 import { useLibraryStore } from '@/store/libraryStore';
 
@@ -15,6 +16,7 @@ export function CollectionsPanel() {
   const renameCollection = useCollectionsStore((state) => state.renameCollection);
   const setActive = useCollectionsStore((state) => state.setActive);
   const photos = useLibraryStore((state) => state.photos);
+  const [contextMenu, openContextMenu] = useContextMenu();
 
   function handleCreate(): void {
     const name = window.prompt('Collection name');
@@ -42,14 +44,14 @@ export function CollectionsPanel() {
     if (trimmed) renameCollection(id, trimmed);
   }
 
+  const newItems: ContextMenuItem[] = [
+    { label: 'New collection…', action: handleCreate },
+    { label: 'New smart album…', action: handleCreateSmart },
+  ];
+
   return (
-    <div
-      className={styles.collectionsPanel}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        handleCreate();
-      }}
-    >
+    <div className={styles.collectionsPanel} onContextMenu={(e) => openContextMenu(e, newItems)}>
+      {contextMenu}
       {collections.length > 0 ? (
         <ul className={styles.collectionsList}>
           {collections.map((col) => {
@@ -58,7 +60,27 @@ export function CollectionsPanel() {
               : col.photoIds.length;
             const icon = col.criteria ? '✦' : '☰';
             return (
-              <li key={col.id} className={styles.collectionItem}>
+              <li
+                key={col.id}
+                className={styles.collectionItem}
+                onContextMenu={(e) => {
+                  e.stopPropagation();
+                  openContextMenu(e, [
+                    { label: 'Show', action: () => setActive(col.id) },
+                    ...(col.criteria
+                      ? []
+                      : [{ label: 'Rename…', action: () => handleRename(col.id, col.name) }]),
+                    {
+                      label: 'Delete…',
+                      action: () => {
+                        if (window.confirm(`Delete "${col.name}"?`)) deleteCollection(col.id);
+                      },
+                    },
+                    { kind: 'separator' },
+                    ...newItems,
+                  ]);
+                }}
+              >
                 <button
                   type="button"
                   className={`${styles.collectionName} ${activeId === col.id ? styles.collectionNameActive : ''}`}

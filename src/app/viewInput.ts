@@ -20,6 +20,7 @@ export interface ViewInputActions {
 /** Fit ↔ 100%, matching Lightroom. */
 const TOGGLE_ZOOM_KEY = 'z';
 const PRIMARY_MOUSE_BUTTON = 0;
+const MIDDLE_MOUSE_BUTTON = 1;
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 /** Whether the event target is a text field, so single-key shortcuts should be ignored. */
@@ -46,7 +47,10 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
   let hoverPoint: Point | null = null;
 
   const handlePointerDown = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse' && event.button !== PRIMARY_MOUSE_BUTTON) return;
+    // Middle-drag pans too, so you can move around while a brush/spot tool owns the left button.
+    if (event.pointerType === 'mouse' && event.button === MIDDLE_MOUSE_BUTTON)
+      event.preventDefault();
+    else if (event.pointerType === 'mouse' && event.button !== PRIMARY_MOUSE_BUTTON) return;
     try {
       canvas.setPointerCapture(event.pointerId);
     } catch {
@@ -97,6 +101,11 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
       const zoomIn = event.key === '=' || event.key === '+';
       const anchor = hoverPoint ?? { x: canvas.width / 2, y: canvas.height / 2 };
       actions.zoomAt(zoomIn ? 1.25 : 0.8, anchor);
+      return;
+    }
+    if (isZoomKey && event.key === '0') {
+      event.preventDefault(); // Fit to screen (also stops the browser resetting page zoom).
+      actions.fit();
       return;
     }
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey;

@@ -36,6 +36,7 @@ import {
 } from '@/store/libraryStore';
 import { useBatchExportStore } from '@/store/batchExportStore';
 import { CollectionsPanel } from '@/app/CollectionsPanel';
+import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
 import { useCollectionsStore, smartAlbumMembers } from '@/store/collectionsStore';
 import { useThumbnailStore } from '@/store/thumbnailStore';
 import { useUiStore } from '@/store/uiStore';
@@ -426,6 +427,64 @@ export function LibraryGrid({ loader }: Props) {
   >(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
   const setAttributes = useLibraryStore((state) => state.setAttributes);
+  const [contextMenu, openContextMenu] = useContextMenu();
+  const collections = useCollectionsStore((state) => state.collections);
+
+  /** Right-click acts on the selection if the tile is in it, else selects just that tile. */
+  const tileMenu = (photo: LibraryPhoto, index: number): ContextMenuItem[] => {
+    const ids = selectedIds.has(photo.id) ? Array.from(selectedIds) : [photo.id];
+    if (!selectedIds.has(photo.id)) {
+      setSelectedIds(new Set([photo.id]));
+      anchorRef.current = cursorRef.current = photo.id;
+    }
+    const setAll = (patch: Parameters<typeof setAttributes>[1]) => {
+      for (const id of ids) setAttributes(id, patch);
+    };
+    const many = ids.length > 1;
+    return [
+      {
+        label: 'Open in Develop',
+        shortcut: 'Enter',
+        disabled: many,
+        action: () => openPhoto(photo.id),
+      },
+      { label: 'View in Loupe', shortcut: 'E', action: () => setLoupeIndex(index) },
+      ...(many
+        ? [{ label: 'Compare', shortcut: 'C', action: () => setSurveyIds(ids.slice(0, 2)) }]
+        : []),
+      { kind: 'separator' },
+      { label: 'Pick', shortcut: 'P', action: () => setAll({ flag: 'pick' }) },
+      { label: 'Reject', shortcut: 'X', action: () => setAll({ flag: 'reject' }) },
+      { label: 'Unflag', shortcut: 'U', action: () => setAll({ flag: undefined }) },
+      { kind: 'separator' },
+      ...[1, 2, 3, 4, 5].map((n) => ({
+        label: '★'.repeat(n),
+        shortcut: String(n),
+        action: () => setAll({ rating: n }),
+      })),
+      { label: 'No rating', shortcut: '0', action: () => setAll({ rating: undefined }) },
+      { kind: 'separator' },
+      ...collections
+        .filter((c) => !c.criteria)
+        .map((c) => ({
+          label: `Add to “${c.name}”`,
+          action: () => {
+            for (const id of ids) useCollectionsStore.getState().addPhoto(c.id, id);
+          },
+        })),
+      {
+        label: 'Create virtual copy',
+        disabled: many,
+        action: () => void createVirtualCopy(photo.id),
+      },
+      { kind: 'separator' },
+      {
+        label: many ? `Remove ${ids.length} photos…` : 'Remove from library…',
+        shortcut: 'Del',
+        action: () => setPendingDelete(ids),
+      },
+    ];
+  };
 
   // Anchor for shift-range selection; cursor is the item arrow keys move from.
   const anchorRef = useRef<string | null>(null);
@@ -577,6 +636,37 @@ export function LibraryGrid({ loader }: Props) {
         return;
       }
       const key = event.key.toLowerCase();
+      // Standard grid shortcuts (Lightroom-style); overlays handle their own keys.
+      if (loupeIndex === null && surveyIds === null && !event.altKey) {
+        const mod = event.ctrlKey || event.metaKey;
+        if (mod && key === 'a') {
+          event.preventDefault();
+          setSelectedIds(new Set(displayedPhotos.map((p) => p.id)));
+          return;
+        }
+        if (mod) return;
+        if (event.key === 'Escape' && selectedIds.size > 0) {
+          setSelectedIds(new Set());
+          return;
+        }
+        if (event.key === 'Enter' && selectedIds.size === 1) {
+          event.preventDefault();
+          openPhoto([...selectedIds][0]!);
+          return;
+        }
+        if (selectedIds.size > 0) {
+          if (/^[0-5]$/.test(key)) {
+            for (const id of selectedIds) setAttributes(id, { rating: Number(key) || undefined });
+            return;
+          }
+          const flag = { p: 'pick', x: 'reject', u: undefined } as const;
+          if (key in flag) {
+            for (const id of selectedIds)
+              setAttributes(id, { flag: flag[key as keyof typeof flag] });
+            return;
+          }
+        }
+      }
       if (key === 'g') {
         // Grid mode — close any open overlay
         if (loupeIndex !== null || surveyIds !== null) {
@@ -609,7 +699,16 @@ export function LibraryGrid({ loader }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loupeIndex, surveyIds, displayedPhotos.length, loupeStart, selectedIds, setSurveyIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openPhoto is a fresh closure each render
+  }, [
+    loupeIndex,
+    surveyIds,
+    displayedPhotos,
+    loupeStart,
+    selectedIds,
+    setSurveyIds,
+    setAttributes,
+  ]);
 
   // Arrow keys move the selection cursor; hold Shift to extend the range.
   useEffect(() => {
@@ -1276,6 +1375,9 @@ export function LibraryGrid({ loader }: Props) {
                           displayedPhotos.map((p) => p.id),
                         );
                     }}
+                    onContextMenu={(e) =>
+                      openContextMenu(e, tileMenu(photo, grid.startIndex + localIndex))
+                    }
                     style={
                       selectedIds.has(photo.id)
                         ? {
@@ -1308,6 +1410,7 @@ export function LibraryGrid({ loader }: Props) {
       </div>
 
       {surveyIds && <SurveyView ids={surveyIds} onClose={() => setSurveyIds(null)} />}
+      {contextMenu}
 
       {/* ── Delete confirm dialog ── */}
       {pendingDelete && (
