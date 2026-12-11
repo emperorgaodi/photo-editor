@@ -22,6 +22,7 @@ declare global {
  * No server, no Tauri IPC — runs in any modern Chromium browser.
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
 import styles from '@/app/CullView.module.css';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -404,6 +405,46 @@ export function CullView() {
     return () => window.removeEventListener('keydown', onKey);
   }, [state.idx, state.active, keep, undo]);
 
+  const [contextMenu, openContextMenu] = useContextMenu();
+  const stageMenu = (): ContextMenuItem[] => [
+    {
+      label: mode === 'mark' ? 'Star' : 'Keep',
+      shortcut: 'A',
+      disabled: !current,
+      action: () => void keep(),
+    },
+    {
+      label: 'Skip',
+      shortcut: 'S',
+      disabled: !current,
+      action: () => dispatch({ type: 'NAV', idx: state.idx + 1 }),
+    },
+    { label: 'Undo', shortcut: 'Ctrl+Z', action: () => void undo() },
+    { kind: 'separator' },
+    {
+      label: 'Previous',
+      shortcut: '←',
+      disabled: state.idx <= 0,
+      action: () => dispatch({ type: 'NAV', idx: state.idx - 1 }),
+    },
+    {
+      label: 'Next',
+      shortcut: '→',
+      disabled: state.idx >= state.src.length - 1,
+      action: () => dispatch({ type: 'NAV', idx: state.idx + 1 }),
+    },
+    { kind: 'separator' },
+    {
+      label: 'Reset zoom',
+      disabled: zoom === 1,
+      action: () => {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+      },
+    },
+    { label: 'Change workflow…', action: () => setMode(null) },
+  ];
+
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     setZoom((z) => Math.max(1, Math.min(12, z * (e.deltaY < 0 ? 1.12 : 0.9))));
@@ -518,8 +559,11 @@ export function CullView() {
       <div
         className={`${styles.stage} ${isKept ? (mode === 'mark' ? styles.stageStarred : styles.stageKept) : ''}`}
         onWheel={onWheel}
+        onContextMenu={(e) => openContextMenu(e, stageMenu())}
         onMouseDown={(e) => {
-          if (zoom > 1) panStart.current = { cx: e.clientX, cy: e.clientY, px: pan.x, py: pan.y };
+          // Left button only, so a right-click doesn't start a pan that never ends.
+          if (e.button === 0 && zoom > 1)
+            panStart.current = { cx: e.clientX, cy: e.clientY, px: pan.x, py: pan.y };
         }}
         onMouseMove={(e) => {
           if (panStart.current)
@@ -609,6 +653,7 @@ export function CullView() {
         </div>
       )}
 
+      {contextMenu}
       {/* Footer */}
       <footer className={styles.footer}>
         <span className={styles.hint}>

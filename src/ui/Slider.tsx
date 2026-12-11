@@ -157,6 +157,12 @@ export function Slider({
       data-modified={isModified}
       data-dragging={isDragging}
       data-disabled={disabled}
+      onContextMenu={(event) => {
+        // Right-click resets to default, like double-click; typing keeps the native text menu.
+        if (disabled || draft !== null) return;
+        event.preventDefault();
+        reset();
+      }}
     >
       <label className={styles.label} htmlFor={inputId} onDoubleClick={reset}>
         {label}
