@@ -327,6 +327,28 @@ export function LibraryGrid({ loader }: Props) {
     void refresh();
   }, [refresh]);
 
+  // Dropping image files anywhere on the Library imports them (Develop's PhotoOpener handles its own drops).
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length > 0) void useLibraryStore.getState().importFiles(files);
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
   // #139: rescan watched folders whenever the tab regains focus
   useEffect(() => {
     const importFiles = useLibraryStore.getState().importFiles;
