@@ -19,6 +19,27 @@ import {
 } from '@/io/export';
 import { serializeXmp, sidecarFileName } from '@/io/xmpSidecar';
 import { useLibraryStore } from '@/store/libraryStore';
+import { isDirectoryPickerSupported } from '@/library/importFolder';
+
+// ponytail: remembered for the session only; persist the handle in IndexedDB if users want it across restarts.
+let chosenFolder: FileSystemDirectoryHandle | null = null;
+
+/** Writes into `folder` (optionally a subfolder), or falls back to a browser download. */
+async function saveFile(
+  blob: Blob,
+  name: string,
+  folder: FileSystemDirectoryHandle | null,
+  subfolder: string | null,
+): Promise<void> {
+  if (!folder) {
+    downloadBlob(blob, name);
+    return;
+  }
+  const dir = subfolder ? await folder.getDirectoryHandle(subfolder, { create: true }) : folder;
+  const writable = await (await dir.getFileHandle(name, { create: true })).createWritable();
+  await writable.write(blob);
+  await writable.close();
+}
 
 export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize' | 'capabilities'>;
 
@@ -92,6 +113,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [filenameTemplate, setFilenameTemplate] = useState<string>(
     savedPrefs?.filenameTemplate ?? '',
   );
+  const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(chosenFolder);
   const [subfolder, setSubfolder] = useState('edited');
   const [useSubfolder, setUseSubfolder] = useState(true);
   const [existingFiles, setExistingFiles] = useState('ask');
@@ -157,7 +179,8 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         watermarkPosition,
       });
       const outName = exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined);
-      downloadBlob(blob, outName);
+      const sub = folder && useSubfolder && subfolder.trim() ? subfolder.trim() : null;
+      await saveFile(blob, outName, folder, sub);
       if (exportXmp && fileName) {
         const photos = useLibraryStore.getState().photos;
         const photo = photos.find((p) => p.name === fileName);
@@ -165,7 +188,12 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
           { rating: photo?.rating, flag: photo?.flag, label: photo?.label },
           fileName,
         );
-        downloadBlob(new Blob([xml], { type: 'application/rdf+xml' }), sidecarFileName(outName));
+        await saveFile(
+          new Blob([xml], { type: 'application/rdf+xml' }),
+          sidecarFileName(outName),
+          folder,
+          sub,
+        );
       }
       onClose();
     } catch (caught) {
@@ -236,14 +264,42 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
             >
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Export To:</span>
-                <select className={styles.sel} defaultValue="downloads">
+                <select
+                  className={styles.sel}
+                  value={folder ? 'folder' : 'downloads'}
+                  onChange={(e) => {
+                    if (e.target.value === 'downloads') {
+                      chosenFolder = null;
+                      setFolder(null);
+                    }
+                  }}
+                >
                   <option value="downloads">Downloads folder</option>
+                  {folder && <option value="folder">Chosen folder</option>}
                 </select>
               </div>
               <div className={styles.formRow}>
                 <span className={styles.rowKey}>Folder:</span>
-                <span className={styles.pathText}>~/Downloads</span>
-                <button type="button" className={styles.chooseBtn}>
+                <span className={styles.pathText}>{folder ? folder.name : '~/Downloads'}</span>
+                <button
+                  type="button"
+                  className={styles.chooseBtn}
+                  disabled={!isDirectoryPickerSupported()}
+                  title={
+                    isDirectoryPickerSupported()
+                      ? undefined
+                      : 'Choosing a folder needs Chrome or Edge; this browser saves to Downloads.'
+                  }
+                  onClick={async () => {
+                    try {
+                      const picked = await window.showDirectoryPicker({ mode: 'readwrite' });
+                      chosenFolder = picked;
+                      setFolder(picked);
+                    } catch {
+                      /* user cancelled the picker */
+                    }
+                  }}
+                >
                   Choose…
                 </button>
               </div>
