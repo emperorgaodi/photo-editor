@@ -83,6 +83,8 @@ import { CommandPalette } from '@/app/CommandPalette';
 import { CullView } from '@/app/CullView';
 import { TutorialOverlay, useTutorial } from '@/app/TutorialOverlay';
 import { MenuBar } from '@/app/MenuBar';
+import { ColorWheels } from '@/app/ColorWheels';
+import colorWheelStyles from '@/app/ColorWheels.module.css';
 
 /** Small Export dropdown: quick re-export or open the full dialog. */
 function ExportDropdown({
@@ -869,10 +871,14 @@ export function AppShell() {
             )}
 
             <BubbleSection id="grading" label="Color Grading" defaultOpen={false}>
-              <BasicPanel
-                renderer={renderer}
-                include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']}
-              />
+              <ColorWheels />
+              <details className={colorWheelStyles.more}>
+                <summary>Exact values</summary>
+                <BasicPanel
+                  renderer={renderer}
+                  include={['gradeShadows', 'gradeMidtones', 'gradeHighlights']}
+                />
+              </details>
             </BubbleSection>
 
             <BubbleSection id="detail" label="Detail" defaultOpen={false}>
