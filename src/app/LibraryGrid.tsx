@@ -610,6 +610,18 @@ export function LibraryGrid({ loader }: Props) {
   }, [shown, activeFolder]);
 
   const displayedPhotos = folderFiltered;
+
+  // Edit menu → Select All / Deselect All.
+  useEffect(() => {
+    const selectAll = () => setSelectedIds(new Set(displayedPhotos.map((p) => p.id)));
+    const deselectAll = () => setSelectedIds(new Set());
+    document.addEventListener('lumina:selectAll', selectAll);
+    document.addEventListener('lumina:deselectAll', deselectAll);
+    return () => {
+      document.removeEventListener('lumina:selectAll', selectAll);
+      document.removeEventListener('lumina:deselectAll', deselectAll);
+    };
+  }, [displayedPhotos]);
   const { ref: viewportRef, metrics } = useScrollMetrics(photos.length > 0);
 
   // Ctrl+scroll to resize thumbnail grid.

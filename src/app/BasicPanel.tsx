@@ -7,7 +7,7 @@
  */
 import { pasteSettingsToSelection } from '@/app/editPersistence';
 import type { EditKey } from '@/edits/types';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
 import { WhiteBalanceControls } from '@/app/WhiteBalanceControls';
 import { autoGrade } from '@/ai/autoGrade';
@@ -191,6 +191,13 @@ export function AiPanel({ renderer }: { renderer: Renderer | null }) {
       commit('Auto grade');
     }
   }
+
+  // Develop menu → Auto Settings runs the same Auto grade as the button.
+  useEffect(() => {
+    const run = () => void handleAutoGrade();
+    document.addEventListener('lumina:autoSettings', run);
+    return () => document.removeEventListener('lumina:autoSettings', run);
+  });
 
   function autoTone(): void {
     if (!renderer) return;
