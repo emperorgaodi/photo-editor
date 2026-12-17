@@ -26,7 +26,7 @@ function look(overrides: Partial<EditParams>): EditParams {
   return { ...createDefaultEdits(false), ...overrides };
 }
 
-export const BUILT_IN_PRESETS: readonly Preset[] = [
+const ALL_PRESETS: readonly Preset[] = [
   {
     id: 'builtin-mystyle',
     name: 'My Style',
@@ -1759,6 +1759,15 @@ export const BUILT_IN_PRESETS: readonly Preset[] = [
     }),
   },
 ];
+
+const isPersonal = (p: Preset) => p.id === 'builtin-mystyle' || p.id.startsWith('lr-');
+const isDesktopApp =
+  typeof window !== 'undefined' && ('isTauri' in window || '__TAURI_INTERNALS__' in window);
+
+/** Personal looks ship only in the owner's desktop build, never on the public site. */
+export const BUILT_IN_PRESETS: readonly Preset[] = isDesktopApp
+  ? ALL_PRESETS
+  : ALL_PRESETS.filter((p) => !isPersonal(p));
 
 /** Builds a deletable user preset capturing `params`. */
 export function makeUserPreset(name: string, params: EditParams): Preset {
