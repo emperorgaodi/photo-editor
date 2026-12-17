@@ -56,6 +56,12 @@ export function LandingPage({ onEnter }: { onEnter: () => void }) {
             Open editor →
           </button>
           <a
+            href="https://github.com/emperorgaodi/photo-editor/releases/latest/download/Lumina-setup.exe"
+            className={styles.btnGhost}
+          >
+            Download for Windows
+          </a>
+          <a
             href="https://github.com/emperorgaodi/photo-editor"
             className={styles.btnGhost}
             target="_blank"
