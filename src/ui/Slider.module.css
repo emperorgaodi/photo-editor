@@ -54,7 +54,7 @@
 /* The track area: painted divs below, a transparent native range on top. */
 .trackArea {
   position: relative;
-  height: 20px;
+  height: 28px;
   display: flex;
   align-items: center;
   touch-action: none;
@@ -79,13 +79,20 @@
 
 .thumb {
   position: absolute;
-  width: 11px;
-  height: 11px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: var(--c-text);
-  border: 1px solid var(--c-canvas);
+  border: 2px solid var(--c-canvas);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transform: translateX(-50%);
   pointer-events: none;
+  transition: transform 0.1s;
+}
+
+.root:hover .thumb,
+.root[data-dragging='true'] .thumb {
+  transform: translateX(-50%) scale(1.15);
 }
 
 .root[data-dragging='true'] .thumb {
@@ -126,6 +133,11 @@
 @media (pointer: coarse) {
   .trackArea {
     height: 44px;
+  }
+
+  .thumb {
+    width: 24px;
+    height: 24px;
   }
 
   .readout {
