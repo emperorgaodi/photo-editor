@@ -131,7 +131,7 @@ export function MenuBar() {
   } = useUiStore();
 
   const { undo, redo, copySettings, reset, clipboard, rotateBy, toggleFlipH } = useEditStore();
-  const { fit, zoomAt } = useViewStore();
+  const { fit, zoomAt, isShowingBefore, toggleBefore, isSplitting, toggleSplit } = useViewStore();
   const fileName = usePhotoStore((s) => s.fileName);
 
   const hasImage = fileName !== null;
@@ -448,6 +448,21 @@ export function MenuBar() {
           shortcut: '⌘0',
           disabled: !hasImage,
           action: () => fit(),
+        },
+        { kind: 'separator' },
+        {
+          kind: 'action',
+          label: isShowingBefore ? 'Before / After ✓' : 'Before / After',
+          shortcut: '\\',
+          disabled: !hasImage,
+          action: () => toggleBefore(),
+        },
+        {
+          kind: 'action',
+          label: isSplitting ? 'Split View ✓' : 'Split View',
+          shortcut: 'Y',
+          disabled: !hasImage,
+          action: () => toggleSplit(),
         },
         { kind: 'separator' },
         {
