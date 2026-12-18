@@ -78,28 +78,23 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  // COOP/COEP headers are required for SharedArrayBuffer (wasm threads, e.g. libraw-wasm).
   server: {
     // Don't watch the Rust build output: its .pdb is locked while Tauri builds,
     // and chokidar crashes the dev server with EBUSY when it tries to watch it.
     watch: { ignored: ['**/src-tauri/target/**'] },
     headers: {
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
       // Dev server allows 'unsafe-inline' scripts because vitest browser mode
       // injects inline test orchestration scripts into the iframe.
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://*.supabase.co ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
       'X-Content-Type-Options': 'nosniff',
     },
   },
   preview: {
     headers: {
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
       // Production build: stricter CSP (no inline scripts needed, no vitest).
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://*.supabase.co; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
     },
