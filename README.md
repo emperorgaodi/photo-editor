@@ -1,9 +1,11 @@
-# photo-editor
+# photo-editor (Lumina)
 
-Browser-based, non-destructive, GPU-rendered photo editor (Lightroom-style).
+Non-destructive, GPU-rendered photo editor (Lightroom-style) for the web and Windows desktop. Library, culling, develop, export and print, with optional cloud sync.
 
+- **Live:** https://photo-editor-lite.vercel.app
+- **Stack:** React 19, TypeScript, Vite, raw WebGL2, Zustand, IndexedDB, Tauri 2 (desktop), optional Supabase sync
 - **Start here:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)
+- **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/adr/](docs/adr/)
 - **Plan:** [docs/ROADMAP.md](docs/ROADMAP.md)
-- **Work items:** GitHub issues, grouped by milestone. Source of truth is `scripts/issues.json`.
 
-Status: planning. No code yet — the first M0 issue scaffolds the app.
+Run it: `npm install`, then `npm run dev` (web) or `npm run tauri:dev` (desktop). Checks: `npm run check`.

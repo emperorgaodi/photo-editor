@@ -1,6 +1,6 @@
 # ADR-005: onnxruntime-web for client-side AI inference
 
-**Status:** accepted
+**Status:** accepted; implementation details superseded by [Update 2026-11](#update-2026-11-what-was-actually-built) below (model, version, threading and hosting differ from the text above)
 **Date:** 2026-10-03
 **Issue:** M8 "Spike — onnxruntime-web setup + model loading strategy"
 
@@ -35,7 +35,7 @@ lazily in a dedicated `ai.worker.ts`; the worker is instantiated via Vite's
 - A model is fetched only on first use of that feature, not at app start.
 - Model files are Git LFS tracked and excluded from the npm bundle.
 
-**Inference timings** (onnxruntime-web 1.18, Chrome 125, MacBook Air M2):
+**Inference timings** (spike-time estimates for `sam2-tiny` and a denoise U-Net, neither of which shipped; the hardware is unverified and these were not re-measured in this repo; onnxruntime-web 1.18, Chrome 125):
 
 - `sam2-tiny` segmentation, 1024×768 input: ~480 ms WebGPU, ~1800 ms WASM
 - Denoise U-Net (custom, 512×512 tile): ~220 ms WebGPU, ~850 ms WASM

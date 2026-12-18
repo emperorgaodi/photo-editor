@@ -80,7 +80,7 @@ flowchart TD
 | 9   | `look`                           | `look`                                                  | AgX / 3D LUT / none.                                                                       |
 | 10  | `output`                         | display profile                                         | Linear → sRGB/P3/Adobe RGB, ordered dither when the target is 8-bit.                       |
 
-Exposure and white balance are separate passes for clarity; M9 may fuse 1–2 if profiling justifies it.
+Exposure and white balance were planned as separate passes, but white balance, exposure and contrast were later fused into one GPU pass (commit 3e5f406, #52); the table above shows the logical order, not the pass count.
 
 ### Halo avoidance
 
@@ -352,7 +352,7 @@ Rules:
 
 ## 8. Store shape
 
-Five stores, split by what invalidates them.
+Five stores were planned, split by what invalidates them. The table below is that original core; the code now has about 25 stores in `src/store/` (library, collections, masks, tools, analysis, presets and so on), still split on the same rule.
 
 | Store        | Holds                                                             | Persisted                     |
 | ------------ | ----------------------------------------------------------------- | ----------------------------- |
