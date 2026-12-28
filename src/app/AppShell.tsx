@@ -33,13 +33,14 @@ import { RemoveAreaTooLargeError, fillRegion, removeObject } from '@/app/content
 import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
-import { ExportDialog, loadExportPrefs } from '@/app/ExportDialog';
+import { ExportDialog, loadExportPrefs, renderExport } from '@/app/ExportDialog';
 import { PrintView } from '@/app/PrintView';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
 import { HistoryPanel } from '@/app/HistoryPanel';
 import { ModuleSwitch } from '@/app/ModuleSwitch';
 import {
+  getCurrentPhotoId,
   restoreLastPhoto,
   startEditAutosave,
   pasteSettingsToSelection,
@@ -55,7 +56,7 @@ import { JobsPill } from '@/app/JobsPill';
 import { SyncPanel } from '@/app/SyncPanel';
 import { Viewport } from '@/app/Viewport';
 import { Histogram } from '@/ui/Histogram';
-import { outputSize } from '@/edits/geometry';
+import { outputSize, sampleSourceUv } from '@/edits/geometry';
 import type { Renderer } from '@/engine/renderer';
 import type { Size } from '@/engine/view';
 import { COMPACT_BREAKPOINT_PX, useUiStore } from '@/store/uiStore';
@@ -64,15 +65,8 @@ import { useMaskUiStore } from '@/store/maskUiStore';
 import { useToolStore } from '@/store/toolStore';
 import { useVersionStore } from '@/store/versionStore';
 import { useViewStore } from '@/store/viewStore';
-import { useLutStore } from '@/store/lutStore';
 import { createDecoder } from '@/io/decoder';
-import {
-  DEFAULT_EXPORT_OPTIONS,
-  downloadBlob,
-  encodeImage,
-  exportFileName,
-  resizeImageData,
-} from '@/io/export';
+import { DEFAULT_EXPORT_OPTIONS, downloadBlob, exportFileName } from '@/io/export';
 import { usePhotoStore } from '@/store/photoStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { openStoredPhoto } from '@/app/editPersistence';
@@ -264,7 +258,7 @@ export function AppShell() {
   useEffect(() => {
     if (!currentPhotoName) return;
     const { photos } = useLibraryStore.getState();
-    const idx = photos.findIndex((p) => p.name === currentPhotoName);
+    const idx = photos.findIndex((p) => p.id === getCurrentPhotoId());
     if (idx < 0) return;
     const prev = photos[idx - 1];
     const next = photos[idx + 1];
@@ -290,27 +284,22 @@ export function AppShell() {
   const [renderer, setRenderer] = useState<Renderer | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
-  async function exportWithPrevious(): Promise<void> {
-    if (!renderer || !hasImage) return;
-    const prefs = loadExportPrefs();
-    const opts = prefs ?? DEFAULT_EXPORT_OPTIONS;
-    const editState = useEditStore.getState();
-    const image = renderer.readImage(
-      editState.params,
-      editState.geometry,
-      editState.curve,
-      useLutStore.getState().cube,
-      editState.locals,
-      editState.retouch,
-    );
-    const sized = prefs?.longEdge ? resizeImageData(image, prefs.longEdge) : image;
-    const blob = await encodeImage(sized, {
-      format: opts.format,
-      quality: opts.quality,
-      colorSpace: prefs?.colorSpace,
-    });
-    downloadBlob(blob, exportFileName(fileName ?? 'photo', opts.format));
-  }
+  const exportWithPrevious = useCallback(async (): Promise<void> => {
+    if (!renderer || !useViewStore.getState().image) return;
+    const prefs = loadExportPrefs() ?? {
+      ...DEFAULT_EXPORT_OPTIONS,
+      colorSpace: 'srgb',
+      longEdge: null,
+    };
+    const { fileName: name, failLoading } = usePhotoStore.getState();
+    try {
+      const blob = await renderExport(renderer, prefs);
+      const template = prefs.filenameTemplate || undefined;
+      downloadBlob(blob, exportFileName(name ?? 'photo', prefs.format, template));
+    } catch (error) {
+      failLoading(error instanceof Error ? error.message : 'The photo could not be exported.');
+    }
+  }, [renderer]);
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [hslView, setHslView] = useState<'hsl' | 'color'>('hsl');
@@ -340,9 +329,11 @@ export function AppShell() {
   );
 
   // Subject/sky/depth maps belong to the photo: swap them whenever a different photo opens.
+  // Keyed by id, because a virtual copy has the same file name as its original.
+  const photoId = useVersionStore((state) => state.photoId);
   useEffect(() => {
-    if (renderer && fileName) void loadAnalysisMaps(renderer);
-  }, [renderer, fileName]);
+    if (renderer && photoId) void loadAnalysisMaps(renderer);
+  }, [renderer, photoId]);
 
   // Content-aware fill: read the current source, remove the clicked disc in the
   // PatchMatch worker, and store the result as a raster patch (one undo step).
@@ -350,6 +341,8 @@ export function AppShell() {
     (nx: number, ny: number) => {
       const jobs = useJobStore.getState();
       const jobId = jobs.start({ kind: 'fill', label: 'Content-aware fill' });
+      const { geometry } = useEditStore.getState();
+      const filledId = getCurrentPhotoId();
       void (async () => {
         try {
           const source = await photoLoader.getSourcePixels();
@@ -357,10 +350,19 @@ export function AppShell() {
             jobs.finish(jobId, 'error', 'No photo to fill.');
             return;
           }
-          const radiusPx =
-            useToolStore.getState().fillRadius * Math.min(source.width, source.height);
-          const fill = await fillRegion(source, nx * source.width, ny * source.height, radiusPx);
-          if (fill) useEditStore.getState().addPatch(makePatch(fill.blob, fill.rect));
+          // The click and radius are relative to the photo as shown: cropped and rotated.
+          const at = sampleSourceUv(geometry, { x: nx, y: ny });
+          const shown = outputSize(source, geometry);
+          const radiusPx = useToolStore.getState().fillRadius * Math.min(shown.width, shown.height);
+          const fill = await fillRegion(
+            source,
+            at.x * source.width,
+            at.y * source.height,
+            radiusPx,
+          );
+          // Another photo may be open by now, and it must not get this fill.
+          if (fill && getCurrentPhotoId() === filledId)
+            useEditStore.getState().addPatch(makePatch(fill.blob, fill.rect));
           jobs.finish(jobId, 'done');
         } catch (error) {
           jobs.finish(jobId, 'error', error instanceof Error ? error.message : 'Fill failed.');
@@ -377,6 +379,8 @@ export function AppShell() {
     if (strokes.length === 0) return;
     const jobs = useJobStore.getState();
     const jobId = jobs.start({ kind: 'fill', label: 'Removing…' });
+    const { geometry } = useEditStore.getState();
+    const editedId = getCurrentPhotoId();
     void (async () => {
       try {
         const source = await photoLoader.getSourcePixels();
@@ -384,8 +388,21 @@ export function AppShell() {
           jobs.finish(jobId, 'error', 'No photo to remove from.');
           return;
         }
-        const mask = rasterizeDabs(strokes, source.width, source.height);
+        // Strokes are relative to the photo as shown: cropped and rotated.
+        const shown = outputSize(source, geometry);
+        const radiusScale =
+          Math.min(shown.width, shown.height) / Math.min(source.width, source.height);
+        const sourceStrokes = strokes.map((dab) => ({
+          ...dab,
+          ...sampleSourceUv(geometry, dab),
+          radius: dab.radius * radiusScale,
+        }));
+        const mask = rasterizeDabs(sourceStrokes, source.width, source.height);
         const removed = await removeObject(source, mask);
+        if (getCurrentPhotoId() !== editedId) {
+          jobs.finish(jobId, 'cancelled'); // Another photo is open now; it must not get this.
+          return;
+        }
         if (removed) {
           useEditStore.getState().addPatch(makePatch(removed.blob, removed.rect), 'Remove');
         }
@@ -464,8 +481,8 @@ export function AppShell() {
         return;
       }
       // Bare keys, so ignore them while typing.
-      if (key === 's' && module === 'develop') {
-        if (hasImage) toggleSoftProofing();
+      if (key === 's' && useUiStore.getState().module === 'develop') {
+        if (useViewStore.getState().image !== null) toggleSoftProofing();
       } else if (key === 'j') {
         if (useViewStore.getState().image !== null) useViewStore.getState().toggleClipping();
       } else if (key === '\\') {
@@ -500,7 +517,7 @@ export function AppShell() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [exportWithPrevious, toggleSoftProofing]);
 
   // Custom event listeners wired by MenuBar (avoids prop drilling).
   useEffect(() => {
@@ -548,8 +565,7 @@ export function AppShell() {
     const navigateHandler = (e: Event) => {
       const delta = (e as CustomEvent<number>).detail;
       const { photos } = useLibraryStore.getState();
-      const curName = usePhotoStore.getState().fileName;
-      const idx = photos.findIndex((p) => p.name === curName);
+      const idx = photos.findIndex((p) => p.id === getCurrentPhotoId());
       if (idx < 0) return;
       const next = photos[idx + delta];
       if (!next) return;
@@ -560,16 +576,14 @@ export function AppShell() {
     const flagHandler = (e: Event) => {
       const flag = (e as CustomEvent<'pick' | 'reject'>).detail;
       const { photos, setAttributes } = useLibraryStore.getState();
-      const curName = usePhotoStore.getState().fileName;
-      const photo = photos.find((p) => p.name === curName);
+      const photo = photos.find((p) => p.id === getCurrentPhotoId());
       if (!photo) return;
       setAttributes(photo.id, { flag: photo.flag === flag ? undefined : flag });
     };
     const ratingHandler = (e: Event) => {
       const value = (e as CustomEvent<number>).detail;
       const { photos, setAttributes } = useLibraryStore.getState();
-      const curName = usePhotoStore.getState().fileName;
-      const photo = photos.find((p) => p.name === curName);
+      const photo = photos.find((p) => p.id === getCurrentPhotoId());
       if (!photo) return;
       setAttributes(photo.id, { rating: (photo.rating === value ? 0 : value) || undefined });
     };
@@ -586,7 +600,7 @@ export function AppShell() {
       document.removeEventListener('lumina:flag', flagHandler);
       document.removeEventListener('lumina:rating', ratingHandler);
     };
-  }, [hasImage, photoLoader]);
+  }, [hasImage, photoLoader, exportWithPrevious]);
 
   const isCompact = useMediaQuery(`(max-width: ${COMPACT_BREAKPOINT_PX}px)`);
 

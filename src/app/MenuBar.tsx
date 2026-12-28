@@ -130,7 +130,8 @@ export function MenuBar() {
     toggleSoftProofing,
   } = useUiStore();
 
-  const { undo, redo, copySettings, reset, clipboard, rotateBy, toggleFlipH } = useEditStore();
+  const { undo, redo, copySettings, resetAll, clipboard, rotateBy, toggleFlipH, commit } =
+    useEditStore();
   const { fit, zoomAt, isShowingBefore, toggleBefore, isSplitting, toggleSplit } = useViewStore();
   const fileName = usePhotoStore((s) => s.fileName);
 
@@ -228,7 +229,7 @@ export function MenuBar() {
           kind: 'action',
           label: 'Reset to Defaults',
           disabled: !hasImage,
-          action: () => reset(),
+          action: () => resetAll(),
         },
         { kind: 'separator' },
         {
@@ -321,20 +322,29 @@ export function MenuBar() {
           label: 'Rotate Left',
           shortcut: '[',
           disabled: !hasImage,
-          action: () => rotateBy(-1),
+          action: () => {
+            rotateBy(-1);
+            commit('Rotate left');
+          },
         },
         {
           kind: 'action',
           label: 'Rotate Right',
           shortcut: ']',
           disabled: !hasImage,
-          action: () => rotateBy(1),
+          action: () => {
+            rotateBy(1);
+            commit('Rotate right');
+          },
         },
         {
           kind: 'action',
           label: 'Flip Horizontal',
           disabled: !hasImage,
-          action: () => toggleFlipH(),
+          action: () => {
+            toggleFlipH();
+            commit('Flip horizontal');
+          },
         },
       ],
     },

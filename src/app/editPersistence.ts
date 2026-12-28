@@ -8,6 +8,7 @@
  * - A 500 ms-debounced autosave writes the current photo's edits as they change.
  * - On startup, the most recently edited photo is re-decoded and re-shown.
  */
+import { isSuperseded } from '@/app/photoLoader';
 import { writeCatalog, readAndMergeCatalog } from '@/library/catalogSync';
 import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
@@ -28,6 +29,8 @@ import {
 import { useEditStore } from '@/store/editStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useMetadataStore } from '@/store/metadataStore';
+import { usePhotoStore } from '@/store/photoStore';
+import { useToolStore } from '@/store/toolStore';
 import { useVersionStore } from '@/store/versionStore';
 
 /** Debounce window for autosave (ARCHITECTURE §8). */
@@ -104,6 +107,8 @@ export async function openPhotoWithPersistence(
 
   // The previous photo stays editable while this one decodes, so save it only now.
   await flushPendingSave();
+  // Strokes painted but not yet removed belong to the photo that was on screen.
+  useToolStore.getState().clearRemoveDabs();
   const record = await getPhotoRecord(id);
   if (latestOpenedId !== id) return; // Another photo was opened meanwhile.
   if (record) {
@@ -244,17 +249,30 @@ export async function restoreLastPhoto(open: OpenFile): Promise<string | null> {
 
 /**
  * Opens a catalogued photo (from the library grid) by id: rebuilds its `File`
- * from the stored blob and opens it through persistence. No-op if the blob is
- * gone. Returns the file name, or null.
+ * from the stored blob and opens it through persistence. Progress and failures show in
+ * the photo store. Returns the file name, or null if it did not open.
  */
 export async function openStoredPhoto(open: OpenFile, id: string): Promise<string | null> {
   const record = await getPhotoRecord(id);
   if (!record) return null;
-  const blob = await getBlob(id);
-  if (!blob) return null;
-  const file = new File([blob], record.name, { lastModified: record.lastModified });
-  await openPhotoWithPersistence(open, file, id);
-  return record.name;
+  const { startLoading, finishLoading, failLoading } = usePhotoStore.getState();
+  const { name, lastModified } = record;
+  startLoading(name);
+  try {
+    const blob = await getBlob(id);
+    // Draft copy pending owner sign-off.
+    if (!blob) throw new Error('Its original file is not on this device.');
+    await openPhotoWithPersistence(open, new File([blob], name, { lastModified }), id);
+    finishLoading(name);
+    return name;
+  } catch (error) {
+    // A newer open took over and owns the status now.
+    if (!isSuperseded(error)) {
+      const reason = error instanceof Error ? ` ${error.message}` : '';
+      failLoading(`Couldn't open "${name}".${reason}`);
+    }
+    return null;
+  }
 }
 
 /**

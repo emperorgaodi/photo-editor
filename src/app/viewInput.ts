@@ -15,6 +15,8 @@ export interface ViewInputActions {
   fit: () => void;
   /** Called when a drag starts (`true`) and when the last pointer lifts (`false`). */
   onDragChange: (isDragging: boolean) => void;
+  /** True while a brush, spot or picker owns the primary button, so it must not pan. */
+  isToolActive?: () => boolean;
 }
 
 /** Fit ↔ 100%, matching Lightroom. */
@@ -45,6 +47,7 @@ function toDevicePoint(canvas: HTMLCanvasElement, event: MouseEvent): Point {
 export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputActions): () => void {
   const pointers = new Map<number, Point>();
   let hoverPoint: Point | null = null;
+  let isToolDrag = false;
 
   const handlePointerDown = (event: PointerEvent) => {
     // Middle-drag pans too, so you can move around while a brush/spot tool owns the left button.
@@ -58,7 +61,10 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
       // without it (e.g. synthetic events) dragging still works inside it.
     }
     pointers.set(event.pointerId, toDevicePoint(canvas, event));
-    if (pointers.size === 1) actions.onDragChange(true);
+    if (pointers.size === 1) {
+      isToolDrag = event.button === PRIMARY_MOUSE_BUTTON && (actions.isToolActive?.() ?? false);
+      actions.onDragChange(true);
+    }
   };
 
   const handlePointerMove = (event: PointerEvent) => {
@@ -68,7 +74,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
     if (!previous) return;
 
     if (pointers.size === 1) {
-      actions.panBy({ x: point.x - previous.x, y: point.y - previous.y });
+      if (!isToolDrag) actions.panBy({ x: point.x - previous.x, y: point.y - previous.y });
     } else if (pointers.size === 2) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
       if (other) actions.pinch(pinchStep([previous, other], [point, other]));
@@ -116,7 +122,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, actions: ViewInputAct
   };
 
   const handleDblClick = () => {
-    actions.fit();
+    if (!actions.isToolActive?.()) actions.fit(); // Two quick dabs are not a double-click.
   };
 
   canvas.addEventListener('pointerdown', handlePointerDown);

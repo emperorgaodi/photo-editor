@@ -18,6 +18,7 @@ import {
 } from '@/library/db';
 import { useEditStore } from '@/store/editStore';
 import { useLibraryStore } from '@/store/libraryStore';
+import { usePhotoStore } from '@/store/photoStore';
 
 vi.mock('@/io/exif', () => ({ readMetadata: () => Promise.resolve(null) }));
 
@@ -103,4 +104,17 @@ test('a reload does not bring back a deleted photo', async () => {
   expect(await fresh.restoreLastPhoto(open)).toBe('a.jpg');
   expect(await restoreLastPhoto(open)).toBeNull(); // This session already has a photo open.
   await db.resetLibraryDb();
+});
+
+test('opening from the library names the photo, and says so when it cannot be opened', async () => {
+  const [a, b] = [photo('a.jpg'), photo('b.jpg')];
+  await openPhotoWithPersistence(open, a);
+  await openPhotoWithPersistence(open, b);
+
+  await openStoredPhoto(open, photoIdFor(a));
+  expect(usePhotoStore.getState().fileName).toBe('a.jpg');
+
+  await openStoredPhoto(() => Promise.reject(new Error('Corrupt.')), photoIdFor(b));
+  expect(usePhotoStore.getState()).toMatchObject({ fileName: 'a.jpg', status: 'idle' });
+  expect(usePhotoStore.getState().error).toContain('b.jpg');
 });

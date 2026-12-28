@@ -10,6 +10,7 @@ import styles from '@/app/Viewport.module.css';
 import { attachViewInput } from '@/app/viewInput';
 import { useContextMenu, type ContextMenuItem } from '@/app/ContextMenu';
 import { pasteSettingsToSelection } from '@/app/editPersistence';
+import { sampleSourceUv } from '@/edits/geometry';
 import { maskOf } from '@/edits/mask';
 import { defaultSourceFor } from '@/edits/retouch';
 import { EDIT_GROUPS, createDefaultEdits } from '@/edits/ranges';
@@ -21,7 +22,6 @@ import { useAnalysisStore } from '@/store/analysisStore';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
 import { useMaskUiStore } from '@/store/maskUiStore';
-import { usePhotoStore } from '@/store/photoStore';
 import { useToolStore } from '@/store/toolStore';
 import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
@@ -165,7 +165,6 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         retouch: before ? [] : editState.retouch,
         redEye: before ? [] : editState.redEye,
         geometry: editState.geometry,
-        cameraMatrix: usePhotoStore.getState().dcpMatrix ?? undefined,
         split: state.isSplitting ? state.splitX : undefined,
         // Render the half-res proxy while a slider is being dragged so scrubbing
         // stays smooth on large images; the pointer-up redraw lands at full res.
@@ -225,6 +224,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       toggleFitOneToOne: store.toggleFitOneToOne,
       fit: store.fit,
       onDragChange: setIsDragging,
+      isToolActive: () => canvas.dataset.picking === 'true',
     });
     onRendererChangeRef.current?.(renderer);
     scheduleDraw();
@@ -262,7 +262,8 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       };
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return; // clicked the background
-      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      const at = sampleSourceUv(useEditStore.getState().geometry, uv);
+      const rgb = renderer.readSourcePixel(at.x, at.y);
       if (rgb) {
         useEditStore.getState().setParams(neutralizingWhiteBalance(rgb));
         useEditStore.getState().commit('White balance');
@@ -291,7 +292,8 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       };
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
-      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      const at = sampleSourceUv(useEditStore.getState().geometry, uv);
+      const rgb = renderer.readSourcePixel(at.x, at.y);
       const { selectedId: id, componentId } = useMaskUiStore.getState();
       const local = useEditStore.getState().locals.find((l) => l.id === id);
       const mask = local && maskOf(local, componentId);
@@ -354,10 +356,12 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     canvas.addEventListener('pointerdown', handleDown);
     canvas.addEventListener('pointermove', handleMove);
     canvas.addEventListener('pointerup', handleUp);
+    canvas.addEventListener('pointercancel', handleUp);
     return () => {
       canvas.removeEventListener('pointerdown', handleDown);
       canvas.removeEventListener('pointermove', handleMove);
       canvas.removeEventListener('pointerup', handleUp);
+      canvas.removeEventListener('pointercancel', handleUp);
     };
   }, [isBrushingMask]);
 
@@ -415,11 +419,13 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     canvas.addEventListener('pointerdown', handleDown);
     canvas.addEventListener('pointermove', handleMove);
     canvas.addEventListener('pointerup', handleUp);
+    canvas.addEventListener('pointercancel', handleUp);
     canvas.addEventListener('wheel', handleWheel);
     return () => {
       canvas.removeEventListener('pointerdown', handleDown);
       canvas.removeEventListener('pointermove', handleMove);
       canvas.removeEventListener('pointerup', handleUp);
+      canvas.removeEventListener('pointercancel', handleUp);
       canvas.removeEventListener('wheel', handleWheel);
     };
   }, [isRetouching]);
@@ -467,7 +473,8 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       };
       const uv = imagePointAt(view, point, viewport, image);
       if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
-      const rgb = renderer.readSourcePixel(uv.x, uv.y);
+      const at = sampleSourceUv(useEditStore.getState().geometry, uv);
+      const rgb = renderer.readSourcePixel(at.x, at.y);
       if (!rgb) return;
       const [r, g, b] = rgb;
       const max = Math.max(r, g, b),
@@ -522,10 +529,12 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
     canvas.addEventListener('pointerdown', handleDown);
     canvas.addEventListener('pointermove', handleMove);
     canvas.addEventListener('pointerup', handleUp);
+    canvas.addEventListener('pointercancel', handleUp);
     return () => {
       canvas.removeEventListener('pointerdown', handleDown);
       canvas.removeEventListener('pointermove', handleMove);
       canvas.removeEventListener('pointerup', handleUp);
+      canvas.removeEventListener('pointercancel', handleUp);
     };
   }, [isTAT]);
 
@@ -643,7 +652,7 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         disabled: !edit.clipboard,
         action: () => void pasteSettingsToSelection(),
       },
-      { label: 'Reset to defaults', action: edit.reset },
+      { label: 'Reset to defaults', action: edit.resetAll },
     ];
   };
 

@@ -133,6 +133,7 @@ function readSource(renderer: ExportRenderer) {
       useLutStore.getState().cube,
       s.locals,
       s.retouch,
+      s.redEye,
     );
     const full = imageDataToCanvas(image);
     const scale = Math.min(1, PREVIEW_SOURCE_SIDE / Math.max(full.width, full.height));

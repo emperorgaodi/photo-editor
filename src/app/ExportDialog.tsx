@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
+import { getCurrentPhotoId } from '@/app/editPersistence';
 import type { Renderer } from '@/engine/renderer';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
@@ -82,6 +83,33 @@ function saveExportPrefs(prefs: ExportPrefs): void {
   }
 }
 
+/** Renders the open photo with its edits and encodes it as `prefs` asks. */
+export async function renderExport(
+  renderer: Pick<Renderer, 'readImage'>,
+  prefs: ExportPrefs,
+): Promise<Blob> {
+  const edit = useEditStore.getState();
+  const image = renderer.readImage(
+    edit.params,
+    edit.geometry,
+    edit.curve,
+    useLutStore.getState().cube,
+    edit.locals,
+    edit.retouch,
+    edit.redEye,
+  );
+  const { watermarkText, watermarkOpacity = 0.5, watermarkPosition = 'bottomRight' } = prefs;
+  return encodeImage(prefs.longEdge ? resizeImageData(image, prefs.longEdge) : image, {
+    format: prefs.format,
+    quality: prefs.quality,
+    colorSpace: prefs.colorSpace,
+    outputSharpening: prefs.outputSharpening,
+    watermark: watermarkText
+      ? { text: watermarkText, opacity: watermarkOpacity, position: watermarkPosition }
+      : undefined,
+  });
+}
+
 const QUALITY_STEP = 0.01;
 type Section =
   'location' | 'naming' | 'fileSettings' | 'imageSize' | 'sharpening' | 'watermark' | 'metadata';
@@ -147,27 +175,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     setIsExporting(true);
     setError(null);
     try {
-      const editState = useEditStore.getState();
-      const image = renderer.readImage(
-        editState.params,
-        editState.geometry,
-        editState.curve,
-        useLutStore.getState().cube,
-        editState.locals,
-        editState.retouch,
-      );
-      const sized = isLongEdgeLimited ? resizeImageData(image, longEdge) : image;
-      const watermark = watermarkText
-        ? { text: watermarkText, opacity: watermarkOpacity, position: watermarkPosition! }
-        : undefined;
-      const blob = await encodeImage(sized, {
-        format,
-        quality,
-        colorSpace,
-        outputSharpening,
-        watermark,
-      });
-      saveExportPrefs({
+      const prefs: ExportPrefs = {
         format,
         quality,
         colorSpace,
@@ -177,13 +185,15 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         watermarkText,
         watermarkOpacity,
         watermarkPosition,
-      });
+      };
+      const blob = await renderExport(renderer, prefs);
+      saveExportPrefs(prefs);
       const outName = exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined);
       const sub = folder && useSubfolder && subfolder.trim() ? subfolder.trim() : null;
       await saveFile(blob, outName, folder, sub);
       if (exportXmp && fileName) {
         const photos = useLibraryStore.getState().photos;
-        const photo = photos.find((p) => p.name === fileName);
+        const photo = photos.find((p) => p.id === getCurrentPhotoId());
         const xml = serializeXmp(
           { rating: photo?.rating, flag: photo?.flag, label: photo?.label },
           fileName,

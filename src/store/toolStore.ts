@@ -91,19 +91,25 @@ interface ToolState {
 /** Default brush radius (normalised image units). */
 const DEFAULT_BRUSH_RADIUS = 0.05;
 
-/** Turning any other tool on turns Remove off and discards its unapplied strokes. */
+/** Leaving Remove discards its unapplied strokes. */
 const REMOVE_OFF = { isRemoving: false, removeDabs: [] as RemoveDab[] };
+
+/** Only one tool can own the canvas, so starting any of them turns the others off. */
+const ALL_OFF = {
+  isPickingWhiteBalance: false,
+  isPickingMaskColor: false,
+  isCropping: false,
+  isBrushingMask: false,
+  isRetouching: false,
+  isRedEyeing: false,
+  isFilling: false,
+  isTAT: false,
+  ...REMOVE_OFF,
+};
 
 export const useToolStore = create<ToolState>()((set) => ({
   isPickingWhiteBalance: false,
-  startWhiteBalancePick: () =>
-    set({
-      isPickingWhiteBalance: true,
-      isPickingMaskColor: false,
-      isRetouching: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startWhiteBalancePick: () => set({ ...ALL_OFF, isPickingWhiteBalance: true }),
   stopWhiteBalancePick: () => set({ isPickingWhiteBalance: false }),
   isCropping: false,
   cropRatio: -1,
@@ -114,56 +120,20 @@ export const useToolStore = create<ToolState>()((set) => ({
       cropOverlay:
         CROP_OVERLAYS[(CROP_OVERLAYS.indexOf(s.cropOverlay) + 1) % CROP_OVERLAYS.length]!,
     })),
-  // Cropping and the eyedroppers are mutually exclusive canvas tools.
-  startCrop: () =>
-    set({
-      isCropping: true,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isBrushingMask: false,
-      isRetouching: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startCrop: () => set({ ...ALL_OFF, isCropping: true }),
   stopCrop: () => set({ isCropping: false }),
   isPickingMaskColor: false,
-  startMaskColorPick: () =>
-    set({
-      isPickingMaskColor: true,
-      isPickingWhiteBalance: false,
-      isBrushingMask: false,
-      isRetouching: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startMaskColorPick: () => set({ ...ALL_OFF, isPickingMaskColor: true }),
   stopMaskColorPick: () => set({ isPickingMaskColor: false }),
   isBrushingMask: false,
   brushRadius: DEFAULT_BRUSH_RADIUS,
-  startBrushMask: () =>
-    set({
-      isBrushingMask: true,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isCropping: false,
-      isRetouching: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startBrushMask: () => set({ ...ALL_OFF, isBrushingMask: true }),
   stopBrushMask: () => set({ isBrushingMask: false }),
   setBrushRadius: (radius) => set({ brushRadius: Math.min(0.5, Math.max(0.005, radius)) }),
   isRetouching: false,
   retouchKind: 'heal',
   retouchRadius: DEFAULT_BRUSH_RADIUS,
-  startRetouch: () =>
-    set({
-      isRetouching: true,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isCropping: false,
-      isBrushingMask: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startRetouch: () => set({ ...ALL_OFF, isRetouching: true }),
   stopRetouch: () => set({ isRetouching: false }),
   setRetouchKind: (retouchKind) => set({ retouchKind }),
   setRetouchRadius: (radius) => set({ retouchRadius: Math.min(0.5, Math.max(0.005, radius)) }),
@@ -171,50 +141,18 @@ export const useToolStore = create<ToolState>()((set) => ({
   setRetouchFeather: (retouchFeather) => set({ retouchFeather }),
   isRedEyeing: false,
   redEyeRadius: DEFAULT_BRUSH_RADIUS,
-  startRedEye: () =>
-    set({
-      isRedEyeing: true,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isCropping: false,
-      isBrushingMask: false,
-      isRetouching: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    }),
+  startRedEye: () => set({ ...ALL_OFF, isRedEyeing: true }),
   stopRedEye: () => set({ isRedEyeing: false }),
   setRedEyeRadius: (radius) => set({ redEyeRadius: Math.min(0.5, Math.max(0.005, radius)) }),
   isFilling: false,
   fillRadius: DEFAULT_BRUSH_RADIUS,
-  startFill: () =>
-    set({
-      isFilling: true,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isCropping: false,
-      isBrushingMask: false,
-      isRetouching: false,
-      isRedEyeing: false,
-      ...REMOVE_OFF,
-    }),
+  startFill: () => set({ ...ALL_OFF, isFilling: true }),
   stopFill: () => set({ isFilling: false }),
   setFillRadius: (radius) => set({ fillRadius: Math.min(0.5, Math.max(0.005, radius)) }),
   isRemoving: false,
   removeRadius: DEFAULT_BRUSH_RADIUS,
   removeDabs: [],
-  startRemove: () =>
-    set({
-      isRemoving: true,
-      removeDabs: [],
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isCropping: false,
-      isBrushingMask: false,
-      isRetouching: false,
-      isRedEyeing: false,
-      isFilling: false,
-      isTAT: false,
-    }),
+  startRemove: () => set({ ...ALL_OFF, isRemoving: true }),
   stopRemove: () => set({ ...REMOVE_OFF }),
   setRemoveRadius: (radius) => set({ removeRadius: Math.min(0.5, Math.max(0.005, radius)) }),
   addRemoveDab: (dab) => set((s) => ({ removeDabs: [...s.removeDabs, dab] })),
@@ -228,19 +166,7 @@ export const useToolStore = create<ToolState>()((set) => ({
   clearRemoveDabs: () => set({ removeDabs: [] }),
   isTAT: false,
   tatMode: 'sat',
-  startTAT: (mode) =>
-    set((s) => ({
-      isTAT: true,
-      tatMode: mode ?? s.tatMode,
-      isPickingWhiteBalance: false,
-      isPickingMaskColor: false,
-      isBrushingMask: false,
-      isCropping: false,
-      isRetouching: false,
-      isRedEyeing: false,
-      isFilling: false,
-      ...REMOVE_OFF,
-    })),
+  startTAT: (mode) => set((s) => ({ ...ALL_OFF, isTAT: true, tatMode: mode ?? s.tatMode })),
   stopTAT: () => set({ isTAT: false }),
   setTatMode: (tatMode) => set({ tatMode }),
 }));

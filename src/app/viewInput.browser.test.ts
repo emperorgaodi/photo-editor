@@ -50,6 +50,21 @@ const pointer = (type: string, id: number, x: number, y: number, pointerType = '
   });
 
 describe('attachViewInput', () => {
+  test('painting with a tool does not move the photo, but two fingers still zoom it', () => {
+    const { canvas, actions } = setup();
+    (actions as ViewInputActions).isToolActive = () => true;
+
+    canvas.dispatchEvent(pointer('pointerdown', 1, 10, 10));
+    canvas.dispatchEvent(pointer('pointermove', 1, 25, 5));
+    canvas.dispatchEvent(new MouseEvent('dblclick'));
+    expect(actions.panBy).not.toHaveBeenCalled();
+    expect(actions.fit).not.toHaveBeenCalled();
+
+    canvas.dispatchEvent(pointer('pointerdown', 2, 60, 10));
+    canvas.dispatchEvent(pointer('pointermove', 2, 80, 10));
+    expect(actions.pinch).toHaveBeenCalled();
+  });
+
   test('dragging pans by the movement in device pixels', () => {
     const { canvas, actions } = setup();
 
