@@ -37,10 +37,9 @@ flowchart TD
         F[File bytes] --> D{RAW?}
         D -->|no| DJ[decode worker<br/>ImageBitmap]
         DJ --> UP[upload RGBA8] --> SL[pass: srgb_to_linear]
-        D -->|yes| DR[libraw worker<br/>demosaic to Uint16]
-        DR --> UR[upload RGBA16F] --> CM[pass: camera matrix + DCP]
+        D -->|yes| DR[libraw worker<br/>demosaic to sRGB]
+        DR --> UP
         SL --> SRC[(sourceTex<br/>RGBA16F)]
-        CM --> SRC
         SRC --> RT[pass: retouch<br/>heal / clone]
         RT --> WORK[(workingTex<br/>RGBA16F)]
     end
@@ -66,7 +65,7 @@ flowchart TD
 
 | #   | Pass                             | Reads                                                   | Notes                                                                                      |
 | --- | -------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| —   | `srgb_to_linear` / camera matrix | —                                                       | Source prep. Exact piecewise sRGB curve, never `pow(2.2)`.                                 |
+| —   | `srgb_to_linear`                 | —                                                       | Source prep. Exact piecewise sRGB curve, never `pow(2.2)`.                                 |
 | —   | `retouch`                        | `retouch[]`                                             | Patches the source so every later pass sees healed pixels. Re-runs only when spots change. |
 | 0   | geometry                         | `crop`, `angle`, `rotate90`, `flipH/V`, lens            | Vertex transform + UV remap, **not** a pixel pass. Free.                                   |
 | 1   | `white_balance`                  | `temperature`, `tint`                                   | Per-channel multipliers. Must precede exposure so clipping behaves.                        |
@@ -396,7 +395,7 @@ History pushes on the `onCommit` boundary the Slider already emits (drag end, ke
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
 | Main                                                | React, all WebGL calls, pointer input                                       |
 | `decode.worker` (pool of `hardwareConcurrency − 1`) | `createImageBitmap`, EXIF, TIFF/HEIC/JXL/PSD decoding                       |
-| `raw.worker`                                        | libraw-wasm demosaic to 16-bit linear; lazy-loaded (~5 MB) on the first RAW |
+| `raw.worker`                                        | libraw-wasm demosaic to 8-bit sRGB; lazy-loaded (~5 MB) on the first RAW |
 | `thumbnail.worker`                                  | Thumbnail encode, blur score, dHash                                         |
 | `ai.worker`                                         | onnxruntime-web inference                                                   |
 

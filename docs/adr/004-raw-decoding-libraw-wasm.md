@@ -82,3 +82,10 @@ number; cameraMake: string; cameraModel: string; colorMatrix: Float64Array }`)
 - Memory budget: a single 45 MP decode holds ~220 MB in the worker; the worker
   heap is freed after the Uint16Array is transferred (zero-copy `transfer`) back
   to the main thread.
+
+## Update 2026-12
+
+LibRaw now does the camera colour conversion and gamma itself, and `decodeRaw` returns an 8-bit
+sRGB `ImageData` that follows the same path as a JPEG. The linear camera RGB route above never
+rendered correct colours. The cost is highlight headroom beyond 8 bits; going back to 16-bit
+needs a matrix per camera.

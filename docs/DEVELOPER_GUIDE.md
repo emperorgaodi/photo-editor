@@ -131,7 +131,7 @@ type Photo = {
 
 Ordered fragment-shader passes on a full-screen quad. Each pass reads the previous pass's framebuffer (ping-pong, `RGBA16F` textures).
 
-1. **decode → linear**: sRGB/RAW input → linear float texture (once per photo, cached). RAW: demosaic (LibRaw, selectable algorithm) → camera matrix / DCP profile → working space
+1. **decode → linear**: sRGB/RAW input → linear float texture (once per photo, cached). RAW: demosaic (LibRaw, selectable algorithm), which already returns sRGB, so no camera matrix is applied
    1b. **retouch**: heal/clone spots patched into the linear source (cached until spots change)
 2. **geometry**: crop, rotate, flip, lens distortion (vertex transform + UV remap, not a pass)
 3. **white balance**: temperature/tint as channel multipliers

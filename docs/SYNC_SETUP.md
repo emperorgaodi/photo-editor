@@ -56,7 +56,7 @@ create policy "own originals update" on storage.objects
   for update using (bucket_id = 'originals' and (storage.foldername(name))[1] = auth.uid()::text);
 ```
 
-Originals are stored at `originals/<user-id>/<photo-id>`.
+Originals are stored at `originals/<user-id>/<photo-id>` (the id is base64url-encoded).
 
 ## 5. Create your user
 
