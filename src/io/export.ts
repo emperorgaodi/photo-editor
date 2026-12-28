@@ -139,14 +139,8 @@ export async function encodeImage(image: ImageData, options: ExportOptions): Pro
   const colorSpace = options.colorSpace ?? 'srgb';
   const context = canvas.getContext('2d', { colorSpace } as CanvasRenderingContext2DSettings);
   if (!context) throw new Error('This browser cannot encode images.');
-  // Re-create ImageData in the target color space so the browser embeds the correct ICC profile.
-  const sourceData =
-    colorSpace === 'display-p3'
-      ? new ImageData(sharpened.data, sharpened.width, sharpened.height, {
-          colorSpace: 'display-p3',
-        })
-      : sharpened;
-  context.putImageData(sourceData, 0, 0);
+  // The pixels are sRGB; a wide-gamut canvas converts them as they are drawn.
+  context.putImageData(sharpened, 0, 0);
 
   if (options.watermark?.text) {
     const { text, opacity, position } = options.watermark;
@@ -227,6 +221,9 @@ export function resizeImageData(image: ImageData, maxLongEdge: number): ImageDat
   return resized;
 }
 
+/** How long a download may take to start reading its data. */
+const REVOKE_DELAY_MS = 60_000;
+
 /** Saves a blob through the browser's normal download flow. */
 export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -234,6 +231,6 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   anchor.href = url;
   anchor.download = fileName;
   anchor.click();
-  // Revoking synchronously can cancel the download in some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  // Safari and Firefox may still be reading a large file well after the click.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

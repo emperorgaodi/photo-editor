@@ -66,6 +66,12 @@ describe('export', () => {
     expect(blob.size).toBeGreaterThan(0);
   });
 
+  test('a Display P3 export looks the same as the photo, not more saturated', async () => {
+    const image = new ImageData(new Uint8ClampedArray([200, 60, 60, 255]), 1, 1);
+    const blob = await encodeImage(image, { format: 'png', quality: 1, colorSpace: 'display-p3' });
+    expectBytesClose((await decodePixels(blob)).data, new Uint8Array([200, 60, 60, 255]));
+  });
+
   test('readImage refuses when no photo is loaded', () => {
     expect(() => createRenderer().readImage()).toThrow(/no photo/);
   });

@@ -13,7 +13,8 @@ import JSZip from 'jszip';
 import { migrate } from '@/edits/migrate';
 import { Renderer } from '@/engine/renderer';
 import { encodeImage, exportFileName, type ExportOptions } from '@/io/export';
-import { getBlob, getPhotoRecord } from '@/library/db';
+import { decodeInBackground } from '@/io/decoder';
+import { fileNameFromId, getBlob, getPhotoRecord, type PhotoRecord } from '@/library/db';
 import { composeSource } from '@/app/patchCompositor';
 
 /** Progress for a running batch export. */
@@ -56,54 +57,76 @@ function uniqueName(name: string, used: Set<string>): string {
   return candidate;
 }
 
+/** Renders one photo at full size with its saved edits. */
+async function renderToJpeg(
+  renderer: Renderer,
+  record: PhotoRecord,
+  blob: Blob,
+  maxEdge: number,
+): Promise<Blob> {
+  const state = migrate(record.edits);
+  const decoded = await decodeInBackground(blob, record.name, state.global.demosaicQual);
+  const fitted = await fitToGpu(decoded, maxEdge);
+  // Bake content-aware-fill patches onto the source, matching the editor.
+  const bitmap = await composeSource(fitted, state.patches);
+  try {
+    renderer.setImage(record.id, bitmap);
+    const image = renderer.readImage(
+      state.global,
+      state.geometry,
+      state.curve,
+      null,
+      state.locals,
+      state.retouch,
+      state.redEye,
+    );
+    return await encodeImage(image, EXPORT_OPTIONS);
+  } finally {
+    if (bitmap !== fitted) bitmap.close();
+    fitted.close();
+  }
+}
+
 /**
  * Renders every photo in `ids` with its saved edits and returns a ZIP blob.
- * Reports progress after each photo. Skips ids whose blob or record is missing.
+ * Reports progress after each photo. A photo that cannot be exported is left out and
+ * named in `failed`, so one bad file does not cost the user the other hundred.
  * Rejects with an `AbortError` if `signal` aborts between photos.
  */
 export async function exportPhotosToZip(
   ids: readonly string[],
   onProgress: (progress: BatchProgress) => void,
   signal?: AbortSignal,
-): Promise<Blob> {
+): Promise<{ blob: Blob; failed: string[] }> {
   const canvas = document.createElement('canvas');
   const renderer = new Renderer(canvas);
   const zip = new JSZip();
   const total = ids.length;
   const usedNames = new Set<string>();
+  const failed: string[] = [];
   try {
     const maxEdge = renderer.capabilities?.maxTextureSize ?? 4096;
     let done = 0;
     for (const id of ids) {
       if (signal?.aborted) throw new DOMException('Batch export cancelled.', 'AbortError');
       const [record, blob] = await Promise.all([getPhotoRecord(id), getBlob(id)]);
-      if (record && blob) {
-        const fitted = await fitToGpu(await createImageBitmap(blob), maxEdge);
-        const state = migrate(record.edits);
-        // Bake content-aware-fill patches onto the source, matching the editor.
-        const bitmap = await composeSource(fitted, state.patches);
-        try {
-          renderer.setImage(id, bitmap);
-          const image = renderer.readImage(
-            state.global,
-            state.geometry,
-            state.curve,
-            null,
-            state.locals,
-            state.retouch,
-          );
-          const jpeg = await encodeImage(image, EXPORT_OPTIONS);
-          zip.file(uniqueName(exportFileName(record.name, 'jpeg'), usedNames), jpeg);
-        } finally {
-          if (bitmap !== fitted) bitmap.close();
-          fitted.close();
-        }
+      try {
+        if (!record || !blob) throw new Error('The original file is missing.');
+        const jpeg = await renderToJpeg(renderer, record, blob, maxEdge);
+        zip.file(uniqueName(exportFileName(record.name, 'jpeg'), usedNames), jpeg);
+      } catch (error) {
+        const name = record?.name ?? fileNameFromId(id);
+        console.warn(`Could not export "${name}": ${String(error)}`);
+        failed.push(name);
       }
       done += 1;
       onProgress({ done, total });
     }
-    return await zip.generateAsync({ type: 'blob' });
+    if (failed.length === total) throw new Error('None of the photos could be exported.');
+    return { blob: await zip.generateAsync({ type: 'blob' }), failed };
   } finally {
     renderer.dispose();
+    // Browsers allow few GPU contexts; give this one back now, not at garbage collection.
+    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

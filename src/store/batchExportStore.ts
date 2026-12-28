@@ -3,6 +3,7 @@
  * it, exposing live progress and a cancel. Session-only.
  */
 import { create } from 'zustand';
+import { flushPendingSave } from '@/app/editPersistence';
 import { downloadBlob } from '@/io/export';
 import { exportPhotosToZip, type BatchProgress } from '@/library/batchExport';
 import { useJobStore } from '@/store/jobStore';
@@ -36,19 +37,26 @@ export const useBatchExportStore = create<BatchExportState>()((set, get) => ({
       cancel: () => controller?.abort(),
     });
     set({ progress: { done: 0, total: ids.length }, error: null });
-    exportPhotosToZip(
-      ids,
-      (progress) => {
-        set({ progress });
-        jobs.update(jobId, {
-          progress: progress.total > 0 ? progress.done / progress.total : 0,
-        });
-      },
-      controller.signal,
-    )
-      .then((blob) => {
+    const { signal } = controller;
+    const onProgress = (progress: BatchProgress) => {
+      set({ progress });
+      jobs.update(jobId, {
+        progress: progress.total > 0 ? progress.done / progress.total : 0,
+      });
+    };
+    // The open photo's last edits may still be waiting for autosave.
+    flushPendingSave()
+      .then(() => exportPhotosToZip(ids, onProgress, signal))
+      .then(({ blob, failed }) => {
         downloadBlob(blob, ZIP_NAME);
-        jobs.finish(jobId, 'done');
+        if (failed.length === 0) {
+          jobs.finish(jobId, 'done');
+          return;
+        }
+        // Draft copy pending owner sign-off.
+        const message = `${failed.length} of ${ids.length} photos could not be exported: ${failed.join(', ')}`;
+        set({ error: message });
+        jobs.finish(jobId, 'error', message);
       })
       .catch((caught: unknown) => {
         if (caught instanceof DOMException && caught.name === 'AbortError') {
