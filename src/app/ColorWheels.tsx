@@ -19,7 +19,11 @@ const WHEELS: readonly WheelDef[] = [
 ];
 
 /** Hue (deg, clockwise from the right) and saturation (0..100) for a point inside the wheel. */
-export function pointToHueSat(dx: number, dy: number, radius: number): { hue: number; sat: number } {
+export function pointToHueSat(
+  dx: number,
+  dy: number,
+  radius: number,
+): { hue: number; sat: number } {
   const hue = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
   const sat = Math.round(Math.min(1, Math.hypot(dx, dy) / radius) * 100);
   return { hue, sat };
@@ -64,7 +68,10 @@ function Wheel({ def }: { def: WheelDef }) {
         }}
         onPointerUp={() => commit(`${def.label} colour`, def.hue)}
         onDoubleClick={() => {
-          setParams({ [def.hue]: EDIT_RANGES[def.hue].default, [def.sat]: EDIT_RANGES[def.sat].default });
+          setParams({
+            [def.hue]: EDIT_RANGES[def.hue].default,
+            [def.sat]: EDIT_RANGES[def.sat].default,
+          });
           commit(`Reset ${def.label} colour`);
         }}
       >
