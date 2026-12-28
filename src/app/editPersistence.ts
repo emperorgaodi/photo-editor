@@ -11,7 +11,7 @@
 import { writeCatalog, readAndMergeCatalog } from '@/library/catalogSync';
 import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
-import { EditMigrationError, migrate, toEditState } from '@/edits/migrate';
+import { EditMigrationError, migrate, toEditState, type EditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
 import { readMetadata } from '@/io/exif';
 import {
@@ -22,6 +22,8 @@ import {
   photoIdFor,
   putBlob,
   putPhotoRecord,
+  restorePhotoRecord,
+  updatePhotoRecord,
 } from '@/library/db';
 import { useEditStore } from '@/store/editStore';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -52,15 +54,19 @@ let syncWriteTimer: ReturnType<typeof setTimeout> | undefined;
 /** Opens a photo on the GPU, then loads or resets its edits. */
 export type OpenFile = (file: File) => Promise<void>;
 
-async function persistRecord(file: File): Promise<void> {
-  const id = photoIdFor(file);
+/** The edits on screen, in their stored form. */
+function currentEditState(): EditState {
   const { params, geometry, curve, locals, retouch, redEye, patches } = useEditStore.getState();
+  return toEditState(params, geometry, curve, locals, retouch, patches, redEye);
+}
+
+async function persistRecord(id: string, file: File): Promise<void> {
   await putPhotoRecord({
     id,
     name: file.name,
     size: file.size,
     lastModified: file.lastModified,
-    edits: toEditState(params, geometry, curve, locals, retouch, patches, redEye),
+    edits: currentEditState(),
     updatedAt: Date.now(),
   });
   const pressure = await checkStoragePressure();
@@ -77,11 +83,15 @@ async function persistRecord(file: File): Promise<void> {
  * per-photo: a photo with stored edits gets them back; a new one is reset to
  * defaults and its original bytes are kept for a later reload.
  *
+ * @param id The library id. Pass it for a stored photo: a virtual copy's id cannot be
+ *   derived from its file.
  * @throws Whatever `open` throws (e.g. DecodeError) — persistence is left untouched.
  */
-export async function openPhotoWithPersistence(open: OpenFile, file: File): Promise<void> {
-  await flushPendingSave();
-  const id = photoIdFor(file);
+export async function openPhotoWithPersistence(
+  open: OpenFile,
+  file: File,
+  id: string = photoIdFor(file),
+): Promise<void> {
   latestOpenedId = id;
   await open(file);
 
@@ -92,8 +102,12 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
     if (latestOpenedId === id) useMetadataStore.getState().setMetadata(metadata);
   });
 
+  // The previous photo stays editable while this one decodes, so save it only now.
+  await flushPendingSave();
   const record = await getPhotoRecord(id);
+  if (latestOpenedId !== id) return; // Another photo was opened meanwhile.
   if (record) {
+    if (record.deletedAt) void restorePhotoRecord(id);
     useVersionStore.getState().setPhoto(id, record.versions ?? []);
     try {
       const state = migrate(record.edits);
@@ -140,7 +154,7 @@ export async function openPhotoWithPersistence(open: OpenFile, file: File): Prom
   });
   try {
     await putBlob(id, file);
-    await persistRecord(file);
+    await persistRecord(id, file);
   } catch (error) {
     // Some browsers (Safari private mode, WebKit on Windows) refuse to store Files in
     // IndexedDB. The photo is already on screen, so keep it open but session-only.
@@ -153,14 +167,15 @@ async function saveCurrentEdits(): Promise<void> {
   autosavePending = false;
   const id = currentPhotoId;
   if (!id) return;
-  const record = await getPhotoRecord(id);
-  if (!record) return; // The blob/metadata are written when the photo is first opened.
-  const { params, geometry, curve, locals, retouch, redEye, patches } = useEditStore.getState();
-  await putPhotoRecord({
-    ...record,
-    edits: toEditState(params, geometry, curve, locals, retouch, patches, redEye),
-    updatedAt: Date.now(),
-  });
+  // Taken before any await: by the time the database answers, another photo's edits may be
+  // on screen, and they must not be written over this one's.
+  const edits = currentEditState();
+  try {
+    await updatePhotoRecord(id, (record) => ({ ...record, edits, updatedAt: Date.now() }));
+  } catch (error) {
+    console.warn(`Could not save the latest edits: ${String(error)}`);
+    return;
+  }
   // Schedule a debounced catalog write to the sync folder (if one is set).
   clearTimeout(syncWriteTimer);
   syncWriteTimer = setTimeout(() => void writeCatalog(), SYNC_WRITE_MS);
@@ -177,8 +192,8 @@ export async function flushPendingSave(): Promise<void> {
 }
 
 /**
- * Starts debounced autosave of the current photo's edits. Returns a stop function
- * that unsubscribes and cancels any pending save.
+ * Starts debounced autosave of the current photo's edits, which also saves at once when
+ * the tab is hidden or closed. Returns a stop function that saves what is pending.
  */
 export function startEditAutosave(): () => void {
   const unsubscribe = useEditStore.subscribe((state, previous) => {
@@ -188,6 +203,7 @@ export function startEditAutosave(): () => void {
       state.curve === previous.curve &&
       state.locals === previous.locals &&
       state.retouch === previous.retouch &&
+      state.redEye === previous.redEye &&
       state.patches === previous.patches
     ) {
       return;
@@ -197,9 +213,15 @@ export function startEditAutosave(): () => void {
     autosavePending = true;
     autosaveTimer = setTimeout(() => void saveCurrentEdits(), AUTOSAVE_MS);
   });
+  const saveNow = () => void flushPendingSave();
+  // Phones often kill a hidden tab without any further event, so this is the last chance.
+  document.addEventListener('visibilitychange', saveNow);
+  window.addEventListener('pagehide', saveNow);
   return () => {
-    clearTimeout(autosaveTimer);
+    document.removeEventListener('visibilitychange', saveNow);
+    window.removeEventListener('pagehide', saveNow);
     unsubscribe();
+    saveNow();
   };
 }
 
@@ -214,9 +236,9 @@ export async function restoreLastPhoto(open: OpenFile): Promise<string | null> {
   const record = await getMostRecentPhoto();
   if (!record) return null;
   const blob = await getBlob(record.id);
-  if (!blob) return null;
+  if (!blob || latestOpenedId) return null; // The user already opened something else.
   const file = new File([blob], record.name, { lastModified: record.lastModified });
-  await openPhotoWithPersistence(open, file);
+  await openPhotoWithPersistence(open, file, record.id);
   return record.name;
 }
 
@@ -231,7 +253,7 @@ export async function openStoredPhoto(open: OpenFile, id: string): Promise<strin
   const blob = await getBlob(id);
   if (!blob) return null;
   const file = new File([blob], record.name, { lastModified: record.lastModified });
-  await openPhotoWithPersistence(open, file);
+  await openPhotoWithPersistence(open, file, id);
   return record.name;
 }
 
@@ -243,11 +265,14 @@ export async function pasteSettingsToSelection(): Promise<void> {
   const { clipboard, pasteSettings } = useEditStore.getState();
   if (!clipboard) return;
   pasteSettings();
-  const { params, geometry, curve, locals, retouch, patches, redEye } = clipboard;
-  const edits = toEditState(params, geometry, curve, locals, retouch, patches, redEye);
+  const { params, geometry, curve, locals, retouch, redEye } = clipboard;
   for (const id of useLibraryStore.getState().selectedIds) {
     if (id === currentPhotoId) continue;
-    const record = await getPhotoRecord(id);
-    if (record) await putPhotoRecord({ ...record, edits, updatedAt: Date.now() });
+    await updatePhotoRecord(id, (record) => {
+      // Fill patches are pixels of one particular photo, so each photo keeps its own.
+      const { patches } = record.edits;
+      const edits = toEditState(params, geometry, curve, locals, retouch, patches, redEye);
+      return { ...record, edits, updatedAt: Date.now() };
+    });
   }
 }

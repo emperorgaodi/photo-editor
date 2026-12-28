@@ -12,7 +12,15 @@ import { defaultChannelCurves } from '@/edits/curve';
 import { IDENTITY_GEOMETRY } from '@/edits/geometry';
 import { toEditState } from '@/edits/migrate';
 import { createDefaultEdits } from '@/edits/ranges';
-import { getPhotoRecord, photoIdFor, putBlob, putPhotoRecord } from '@/library/db';
+import {
+  getBlob,
+  getPhotoRecord,
+  photoIdFor,
+  putBlob,
+  putPhotoRecord,
+  restorePhotoRecord,
+  updatePhotoRecord,
+} from '@/library/db';
 import { detectFormatLabel, FORMAT_SNIFF_BYTES } from '@/io/imageFormat';
 
 /** Outcome of an import run. */
@@ -72,9 +80,15 @@ export async function importFiles(
       // Lets a re-import via "Import folder" group photos that were first added
       // without a folder.
       if (folder !== undefined && existing.folder !== folder) {
-        await putPhotoRecord({ ...existing, folder, updatedAt: Date.now() });
+        await updatePhotoRecord(id, (record) => ({ ...record, folder, updatedAt: Date.now() }));
       }
-      skipped++;
+      // Importing a deleted photo brings it back, and one that only arrived through
+      // sync (its edits without its file) gets the file it was missing.
+      const isFileMissing = !(await getBlob(id));
+      if (isFileMissing) await putBlob(id, file);
+      if (existing.deletedAt) await restorePhotoRecord(id);
+      if (isFileMissing || existing.deletedAt) imported++;
+      else skipped++;
       onProgress?.(i + 1, total);
       continue;
     }

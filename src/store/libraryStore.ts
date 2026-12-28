@@ -347,7 +347,6 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
         },
         folder,
       );
-      await get().refresh();
       jobs.finish(jobId, 'done');
       return result;
     } catch (error) {
@@ -355,6 +354,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
       throw error;
     } finally {
       set({ progress: null });
+      await get().refresh(); // Also after a failure: some photos may have made it in.
     }
   },
   deletePhotos: async (ids) => {

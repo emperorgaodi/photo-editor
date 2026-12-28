@@ -107,7 +107,8 @@ export function photoIdFor(file: File): string {
 let dbPromise: Promise<IDBPDatabase<LibrarySchema>> | null = null;
 
 function openLibraryDb(): Promise<IDBPDatabase<LibrarySchema>> {
-  dbPromise ??= openDB<LibrarySchema>(DB_NAME, DB_VERSION, {
+  if (dbPromise) return dbPromise;
+  const opening = openDB<LibrarySchema>(DB_NAME, DB_VERSION, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         const photos = db.createObjectStore('photos', { keyPath: 'id' });
@@ -123,14 +124,43 @@ function openLibraryDb(): Promise<IDBPDatabase<LibrarySchema>> {
         db.createObjectStore('analysisMaps');
       }
     },
+    // Another tab is opening a newer version: let go so its upgrade can run.
+    blocking() {
+      dbPromise = null;
+      void opening.then((db) => db.close());
+    },
+    terminated() {
+      dbPromise = null;
+    },
   });
-  return dbPromise;
+  dbPromise = opening;
+  // Do not cache a failure: storage can be busy for a moment, and the next call may work.
+  opening.catch(() => {
+    if (dbPromise === opening) dbPromise = null;
+  });
+  return opening;
 }
 
 /** Writes (or replaces) a photo's record. */
 export async function putPhotoRecord(record: PhotoRecord): Promise<void> {
   const db = await openLibraryDb();
   await db.put('photos', record);
+}
+
+/**
+ * Replaces a photo's record with `change(record)`; no-op if it was never catalogued.
+ * The read and write share one transaction, so two changes made at the same moment
+ * (an autosave and a star rating, say) cannot undo each other.
+ */
+export async function updatePhotoRecord(
+  id: string,
+  change: (record: PhotoRecord) => PhotoRecord,
+): Promise<void> {
+  const db = await openLibraryDb();
+  const tx = db.transaction('photos', 'readwrite');
+  const record = await tx.store.get(id);
+  if (record) await tx.store.put(change(record));
+  await tx.done;
 }
 
 /** Reads a photo's record, or `undefined` if it was never catalogued. */
@@ -152,14 +182,10 @@ export async function getBlob(id: string): Promise<Blob | undefined> {
 }
 
 /**
- * Replaces a photo's named versions. Read-modify-write on the record; no-op if
- * the photo was never catalogued (it always is by the time versions are saved).
+ * Replaces a photo's named versions. No-op if the photo was never catalogued (it always is by the time versions are saved).
  */
 export async function saveVersions(id: string, versions: Version[]): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  await db.put('photos', { ...record, versions });
+  await updatePhotoRecord(id, (record) => ({ ...record, versions }));
 }
 
 /**
@@ -168,30 +194,15 @@ export async function saveVersions(id: string, versions: Version[]): Promise<voi
  * `updatedAt` — organising a photo is not an edit.
  */
 export async function setPhotoAttributes(id: string, patch: PhotoAttributes): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  const next: PhotoRecord = { ...record };
-  if ('rating' in patch) {
-    if (patch.rating === undefined) delete next.rating;
-    else next.rating = patch.rating;
-  }
-  if ('flag' in patch) {
-    if (patch.flag === undefined) delete next.flag;
-    else next.flag = patch.flag;
-  }
-  if ('label' in patch) {
-    if (patch.label === undefined) delete next.label;
-    else next.label = patch.label;
-  }
-  await db.put('photos', next);
+  await updatePhotoRecord(id, (record) => {
+    const next: PhotoRecord = { ...record, ...patch };
+    for (const key of ['rating', 'flag', 'label'] as const) {
+      if (next[key] === undefined) delete next[key];
+    }
+    return next;
+  });
 }
 
-/**
- * Merges import-time analysis (blur score, dHash) onto a photo's record (M6).
- * Read-modify-write; no-op if the photo was never catalogued. Leaves `updatedAt`
- * alone — analysis is not an edit.
- */
 /** Persists a custom order: each id's index in `ids` becomes its `order`. */
 export async function setPhotoOrder(ids: readonly string[]): Promise<void> {
   const db = await openLibraryDb();
@@ -205,46 +216,47 @@ export async function setPhotoOrder(ids: readonly string[]): Promise<void> {
   await tx.done;
 }
 
+/**
+ * Merges import-time analysis (blur score, dHash) onto a photo's record (M6).
+ * No-op if the photo was never catalogued. Leaves `updatedAt` alone — analysis is
+ * not an edit.
+ */
 export async function setPhotoAnalysis(id: string, analysis: PhotoAnalysis): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  await db.put('photos', { ...record, ...analysis });
+  await updatePhotoRecord(id, (record) => ({ ...record, ...analysis }));
 }
 
 /** Stores the face cull summary on a photo (M6). No-op if uncatalogued. */
 export async function setPhotoFaces(id: string, faces: FaceSummary): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  await db.put('photos', { ...record, faces });
+  await updatePhotoRecord(id, (record) => ({ ...record, faces }));
 }
 
 /** Soft-deletes a photo by stamping `deletedAt` — it moves to Recently Deleted. */
 export async function softDeletePhotoRecord(id: string): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  await db.put('photos', { ...record, deletedAt: Date.now() });
+  await updatePhotoRecord(id, (record) => ({ ...record, deletedAt: Date.now() }));
 }
 
 /** Clears `deletedAt`, restoring a photo to the main library. */
 export async function restorePhotoRecord(id: string): Promise<void> {
-  const db = await openLibraryDb();
-  const record = await db.get('photos', id);
-  if (!record) return;
-  const next = { ...record };
-  delete next.deletedAt;
-  await db.put('photos', next);
+  await updatePhotoRecord(id, (record) => {
+    const next = { ...record };
+    delete next.deletedAt;
+    return next;
+  });
 }
 
-/** Removes a photo, its blob and its analysis maps from the database (permanent). */
+/** Key of a photo's cached thumbnail in the `blobs` store. */
+export const thumbnailKey = (id: string): string => `thumb:${id}`;
+
+/** Key of a photo's cached loupe preview in the `blobs` store. */
+export const previewKey = (id: string): string => `preview:${id}`;
+
+/** Removes a photo and everything stored for it from the database (permanent). */
 export async function deletePhotoRecord(id: string): Promise<void> {
   const db = await openLibraryDb();
   const tx = db.transaction(['photos', 'blobs', 'analysisMaps'], 'readwrite');
   await Promise.all([
     tx.objectStore('photos').delete(id),
-    tx.objectStore('blobs').delete(id),
+    ...[id, thumbnailKey(id), previewKey(id)].map((key) => tx.objectStore('blobs').delete(key)),
     ...ANALYSIS_KINDS.map((kind) => tx.objectStore('analysisMaps').delete(analysisKey(id, kind))),
   ]);
   await tx.done;
@@ -291,10 +303,11 @@ export async function getDeletedPhotos(): Promise<PhotoRecord[]> {
   return records.filter((r) => r.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
 }
 
-/** The most recently edited photo, or `undefined` if the library is empty. */
+/** The most recently edited photo that is not deleted, or `undefined` if there is none. */
 export async function getMostRecentPhoto(): Promise<PhotoRecord | undefined> {
   const db = await openLibraryDb();
-  const cursor = await db.transaction('photos').store.index('updatedAt').openCursor(null, 'prev');
+  let cursor = await db.transaction('photos').store.index('updatedAt').openCursor(null, 'prev');
+  while (cursor?.value.deletedAt) cursor = await cursor.continue();
   return cursor?.value;
 }
 

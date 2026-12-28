@@ -2,7 +2,14 @@
 // Node's Blob/File structured-clone cleanly for fake-indexeddb (gotcha G12).
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getAllPhotos, resetLibraryDb } from '@/library/db';
+import {
+  deletePhotoRecord,
+  getAllPhotos,
+  getBlob,
+  putPhotoRecord,
+  resetLibraryDb,
+  softDeletePhotoRecord,
+} from '@/library/db';
 import { importFiles } from '@/library/importPhotos';
 
 /** Closes the connection and wipes the data (resetLibraryDb only closes). */
@@ -59,5 +66,29 @@ describe('importFiles', () => {
     const result = await importFiles([doc]);
     expect(result).toEqual({ imported: 0, skipped: 1 });
     expect(await getAllPhotos()).toHaveLength(0);
+  });
+});
+
+describe('importing a photo the library already knows', () => {
+  beforeEach(wipeDb);
+
+  it('brings back a deleted photo', async () => {
+    await importFiles([imageFile('a.png')]);
+    await softDeletePhotoRecord((await getAllPhotos())[0]!.id);
+
+    expect(await importFiles([imageFile('a.png')])).toEqual({ imported: 1, skipped: 0 });
+    expect(await getAllPhotos()).toHaveLength(1);
+  });
+
+  it('stores the file when only its edits arrived through sync', async () => {
+    const file = imageFile('a.png');
+    await importFiles([file]);
+    const [record] = await getAllPhotos();
+    await deletePhotoRecord(record!.id);
+    await putPhotoRecord(record!);
+
+    await importFiles([file]);
+
+    expect(await getBlob(record!.id)).toBeDefined();
   });
 });

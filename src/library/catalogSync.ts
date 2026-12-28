@@ -50,7 +50,7 @@ export async function writeCatalog(): Promise<boolean> {
   if (!entry) return false;
   const perm = await fsaHandle(entry.handle).queryPermission({ mode: 'readwrite' });
   if (perm !== 'granted') return false;
-  const records = await getAllPhotos();
+  const records = (await getAllPhotos()).map(withoutPatches);
   const catalog: CatalogFile = { version: 1, exportedAt: Date.now(), records };
   try {
     const fileHandle = await entry.handle.getFileHandle(CATALOG_FILE, { create: true });
@@ -91,6 +91,11 @@ export async function readAndMergeCatalog(): Promise<{ merged: number }> {
   }
 }
 
+/** Fill patches are image blobs, which JSON cannot carry, so they stay on their own device. */
+export function withoutPatches(record: PhotoRecord): PhotoRecord {
+  return { ...record, edits: { ...record.edits, patches: [] } };
+}
+
 /** Merges incoming records, keeping the newer `updatedAt` for each photo. */
 async function mergeCatalogRecords(incoming: PhotoRecord[]): Promise<{ merged: number }> {
   let merged = 0;
@@ -102,7 +107,8 @@ async function mergeCatalogRecords(incoming: PhotoRecord[]): Promise<{ merged: n
     }
     const existing = await getPhotoRecord(record.id);
     if (!existing || existing.updatedAt < record.updatedAt) {
-      await putPhotoRecord(record);
+      const patches = existing?.edits.patches ?? [];
+      await putPhotoRecord({ ...record, edits: { ...record.edits, patches } });
       merged++;
     }
   }

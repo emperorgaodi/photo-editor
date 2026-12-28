@@ -156,7 +156,7 @@ interface EditState {
   resetGroup: (keys: readonly string[]) => void;
   /** The last copied settings, or null. */
   clipboard: EditSnapshot | null;
-  /** Copies the current params + geometry for pasting onto another photo. */
+  /** Copies the current edits for pasting onto another photo. */
   copySettings: () => void;
   /** Applies the copied settings (if any) as one undo step. */
   pasteSettings: () => void;
@@ -491,7 +491,8 @@ export const useEditStore = create<EditState>()((set) => ({
   pasteSettings: () =>
     set((state) => {
       if (!state.clipboard) return state;
-      const snapshot = state.clipboard;
+      // Fill patches are pixels of the photo they were made on; this one keeps its own.
+      const snapshot = { ...state.clipboard, patches: state.patches };
       return {
         ...snapshotState(snapshot),
         history: pushHistory(state.history, snapshot, 'Paste settings', null, Date.now()),

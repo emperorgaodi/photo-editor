@@ -5,7 +5,7 @@
  * `createImageBitmap`, so no explicit worker is needed (ponytail: a dedicated
  * worker pool is the upgrade only if decoding ever blocks visibly).
  */
-import { getBlob, putBlob, setPhotoAnalysis } from '@/library/db';
+import { getBlob, previewKey, putBlob, setPhotoAnalysis, thumbnailKey } from '@/library/db';
 import { dHash, toGrayscale, varianceOfLaplacian } from '@/library/imageAnalysis';
 
 /** Long-edge size of a generated thumbnail, in CSS-ish px (retina-friendly). */
@@ -19,16 +19,6 @@ const THUMBNAIL_QUALITY = 0.82;
 
 /** JPEG quality for the larger loupe preview. */
 const PREVIEW_QUALITY = 0.88;
-
-/** The cache key for a photo's thumbnail. */
-function thumbKey(id: string): string {
-  return `thumb:${id}`;
-}
-
-/** The cache key for a photo's loupe preview. */
-function previewKey(id: string): string {
-  return `preview:${id}`;
-}
 
 /** Encodes a canvas to a JPEG blob, rejecting if the browser returns none. */
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
@@ -95,7 +85,7 @@ async function analyzeAndStore(id: string, imageData: ImageData): Promise<void> 
  * cannot be decoded (a broken/unsupported file), so the grid can show a fallback.
  */
 export async function getThumbnail(id: string): Promise<Blob | null> {
-  const cached = await getBlob(thumbKey(id));
+  const cached = await getBlob(thumbnailKey(id));
   if (cached) return cached;
 
   const source = await getBlob(id);
@@ -109,7 +99,7 @@ export async function getThumbnail(id: string): Promise<Blob | null> {
   }
   try {
     const { blob, imageData } = await encodeThumbnail(bitmap);
-    await putBlob(thumbKey(id), blob);
+    await putBlob(thumbnailKey(id), blob);
     await analyzeAndStore(id, imageData);
     return blob;
   } finally {
