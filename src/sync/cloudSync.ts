@@ -22,6 +22,7 @@ import {
   putPhotoRecord,
   type PhotoRecord,
 } from '@/library/db';
+import { withoutPatches } from '@/library/catalogSync';
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -107,12 +108,27 @@ interface PhotoRow {
   record: PhotoRecord;
 }
 
+/**
+ * A photo id as Postgres and Storage can hold it. Local ids contain a NUL character, which
+ * both reject, so the cloud only ever sees this URL-safe form.
+ */
+export function toRemoteId(id: string): string {
+  const binary = String.fromCharCode(...new TextEncoder().encode(id));
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+/** The local id behind {@link toRemoteId}. */
+export function fromRemoteId(remoteId: string): string {
+  const binary = atob(remoteId.replaceAll('-', '+').replaceAll('_', '/'));
+  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+}
+
 /** Progress callback for a sync run. */
 export type SyncProgress = (done: number, total: number, phase: 'push' | 'pull') => void;
 
 /** The storage path for a photo's original, namespaced per user. */
 function originalPath(userId: string, id: string): string {
-  return `${userId}/${id}`;
+  return `${userId}/${toRemoteId(id)}`;
 }
 
 /**
@@ -134,7 +150,9 @@ export async function syncNow(
     .select('id, updated_at')
     .eq('user_id', user.id);
   if (error) throw error;
-  const remoteAt = new Map((remoteRows ?? []).map((r) => [r.id as string, r.updated_at as number]));
+  const remoteAt = new Map(
+    (remoteRows ?? []).map((r) => [fromRemoteId(r.id as string), r.updated_at as number]),
+  );
 
   // --- Push: local rows newer than (or missing from) the cloud. ---
   const toPush = local.filter((p) => (remoteAt.get(p.id) ?? -1) < p.updatedAt);
@@ -142,18 +160,19 @@ export async function syncNow(
   for (const record of toPush) {
     const blob = await getBlob(record.id);
     if (blob) {
-      await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from(ORIGINALS_BUCKET)
         .upload(originalPath(user.id, record.id), blob, { upsert: true });
+      if (uploadError) throw uploadError; // Else the row would say it is safely stored.
     }
     const row: PhotoRow = {
-      id: record.id,
+      id: toRemoteId(record.id),
       user_id: user.id,
       name: record.name,
       size: record.size,
       last_modified: record.lastModified,
       updated_at: record.updatedAt,
-      record,
+      record: { ...withoutPatches(record), id: toRemoteId(record.id) },
     };
     const { error: upErr } = await supabase.from(PHOTOS_TABLE).upsert(row);
     if (upErr) throw upErr;
@@ -162,16 +181,16 @@ export async function syncNow(
 
   // --- Pull: cloud rows newer than (or missing from) local. ---
   const localAt = new Map(local.map((p) => [p.id, p.updatedAt]));
-  const stale = (remoteRows ?? []).filter((r) => (localAt.get(r.id) ?? -1) < r.updated_at);
+  const stale = [...remoteAt].filter(([id, updatedAt]) => (localAt.get(id) ?? -1) < updatedAt);
   let pulled = 0;
-  for (const { id } of stale) {
+  for (const [id] of stale) {
     const { data, error: rowErr } = await supabase
       .from(PHOTOS_TABLE)
       .select('record')
-      .eq('id', id)
+      .eq('id', toRemoteId(id))
       .single();
     if (rowErr) throw rowErr;
-    const record = (data as { record: PhotoRecord }).record;
+    const record = { ...(data as { record: PhotoRecord }).record, id };
     if (!(await getBlob(id))) {
       const { data: file } = await supabase.storage
         .from(ORIGINALS_BUCKET)
@@ -180,7 +199,10 @@ export async function syncNow(
     }
     // Keep local edits if they are newer than what we're pulling.
     const existing = await getPhotoRecord(id);
-    if (!existing || existing.updatedAt < record.updatedAt) await putPhotoRecord(record);
+    if (!existing || existing.updatedAt < record.updatedAt) {
+      const patches = existing?.edits.patches ?? [];
+      await putPhotoRecord({ ...record, edits: { ...record.edits, patches } });
+    }
     onProgress?.(++pulled, stale.length, 'pull');
   }
 
