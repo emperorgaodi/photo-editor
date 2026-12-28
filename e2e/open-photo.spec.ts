@@ -3,6 +3,7 @@
  * worker, GPU upload and render, in the production build.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { makeDng } from '../src/io/testDng';
 
 /**
  * Generates a PNG in the page (red left half, blue right half) so no binary
@@ -35,6 +36,23 @@ const openButton = (page: Page) => page.getByRole('button', { name: 'Open photoâ
 // The editor has several file inputs (presets, camera profiles); this is the photo one.
 const photoInput = (page: Page) => page.locator('input[type="file"][accept*="image/png"]');
 
+/** How many files the library has saved; saving runs in the background after opening. */
+const storedFileCount = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('photo-editor');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const count = open.result.transaction('blobs').objectStore('blobs').count();
+          count.onsuccess = () => {
+            open.result.close();
+            resolve(count.result);
+          };
+        };
+      }),
+  );
+
 test.beforeEach(async ({ page }) => {
   // Skip the first-visit tutorial dialogs so they don't cover the editor.
   await page.addInitScript(() => {
@@ -58,6 +76,32 @@ test('opening a photo with the file picker renders it on the canvas', async ({ p
   await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
   await expect(openButton(page)).toBeHidden();
   await expect.poll(async () => (await canvas(page).screenshot()).equals(before)).toBe(false);
+});
+
+// Needs the production build: LibRaw's worker breaks under a too strict security policy.
+test('a camera RAW photo opens', async ({ page }) => {
+  await photoInput(page).setInputFiles({
+    name: 'photo.dng',
+    mimeType: 'image/x-adobe-dng',
+    buffer: Buffer.from(makeDng([0.5, 0.2, 0.1])),
+  });
+
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'true', { timeout: 15_000 });
+});
+
+// WebKit runs this like a private window, where it cannot store a Blob.
+test('the open photo is still there after a reload', async ({ page }) => {
+  await photoInput(page).setInputFiles({
+    name: 'halves.png',
+    mimeType: 'image/png',
+    buffer: await makeTestPng(page),
+  });
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
+  await expect.poll(() => storedFileCount(page)).toBeGreaterThan(0);
+
+  await page.reload();
+
+  await expect(canvas(page)).toHaveAttribute('data-has-image', 'true');
 });
 
 test('dropping a photo anywhere on the app opens it', async ({ page }) => {

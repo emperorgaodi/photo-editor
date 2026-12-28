@@ -91,7 +91,8 @@ interface LibrarySchema extends DBSchema {
   };
   blobs: {
     key: string;
-    value: Blob;
+    /** Raw bytes where the browser cannot store a Blob, see {@link putBlob}. */
+    value: Blob | { rawBytes: ArrayBuffer; type: string };
   };
   watchedFolders: {
     key: string;
@@ -177,13 +178,22 @@ export async function getPhotoRecord(id: string): Promise<PhotoRecord | undefine
 /** Stores the original file bytes for later re-decode. */
 export async function putBlob(id: string, blob: Blob): Promise<void> {
   const db = await openLibraryDb();
-  await db.put('blobs', blob, id);
+  try {
+    await db.put('blobs', blob, id);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'QuotaExceededError') throw error;
+    // Safari's private windows refuse to store a Blob but accept the same bytes.
+    await db.put('blobs', { rawBytes: await blob.arrayBuffer(), type: blob.type }, id);
+  }
 }
 
 /** Reads the stored original bytes, or `undefined` if none were kept. */
 export async function getBlob(id: string): Promise<Blob | undefined> {
   const db = await openLibraryDb();
-  return db.get('blobs', id);
+  const stored = await db.get('blobs', id);
+  return stored && 'rawBytes' in stored
+    ? new Blob([stored.rawBytes], { type: stored.type })
+    : stored;
 }
 
 /**
