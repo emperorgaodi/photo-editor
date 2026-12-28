@@ -8,9 +8,8 @@
  * Reference patch values: Wikipedia "ColorChecker", manufacturer's sRGB column
  * (pre-2014 card data) — https://en.wikipedia.org/wiki/ColorChecker
  */
-/* eslint-disable no-console -- printing the measured tables is the point of this file */
-import { afterEach, describe, expect, test } from 'vitest';
-import { createDefaultEdits, EDIT_RANGES } from '@/edits/ranges';
+import { afterAll, afterEach, describe, expect, test } from 'vitest';
+import { createDefaultEdits } from '@/edits/ranges';
 import type { EditParams } from '@/edits/types';
 import { onCleanup, releaseTestResources } from '@/engine/glTestUtils';
 import { linearToSrgb, srgbToLinear } from '@/engine/colorMath';
@@ -182,10 +181,32 @@ async function createRendererFor(bitmap: ImageBitmap) {
     renderer.readImage({ ...createDefaultEdits(false), ...overrides });
 }
 
+/**
+ * Renders the chart. All tests share one renderer: building it, not drawing, is what is
+ * slow, and each render starts again from default edits.
+ */
+let sharedChart: Promise<{ renderer: Renderer; canvas: HTMLCanvasElement }> | null = null;
+
 async function createChartRenderer() {
-  const read = await createRendererFor(await chartBitmap());
-  return (overrides: Partial<EditParams> = {}): Lab[] => measurePatches(read(overrides));
+  sharedChart ??= (async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 4;
+    const renderer = new Renderer(canvas, {});
+    const bitmap = await chartBitmap();
+    renderer.setImage('calibration-chart', bitmap);
+    return { renderer, canvas };
+  })();
+  const { renderer } = await sharedChart;
+  return (overrides: Partial<EditParams> = {}): Lab[] =>
+    measurePatches(renderer.readImage({ ...createDefaultEdits(false), ...overrides }));
 }
+
+afterAll(async () => {
+  const chart = await sharedChart;
+  chart?.renderer.dispose();
+  chart?.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+});
 
 /** Builds a bitmap from a per-pixel function, with no colour-space conversion. */
 async function bitmapOf(
@@ -245,57 +266,7 @@ describe('colour calibration: unedited render vs the reference chart', () => {
       name: CHART[i]![0],
       de: deltaE2000(REFERENCE[i]!, lab),
     }));
-    console.log(
-      'BASELINE ΔE2000 per patch:\n' +
-        worst.map((w) => `  ${w.name.padEnd(14)} ${w.de.toFixed(2)}`).join('\n'),
-    );
     for (const w of worst) expect(w.de, w.name).toBeLessThan(1);
-  });
-});
-
-describe('colour calibration: slider sweep report', () => {
-  test('prints each slider’s measured effect', async () => {
-    const render = await createChartRenderer();
-    const before = render();
-    const keys = Object.keys(createDefaultEdits(false)) as Array<keyof EditParams>;
-    const skip = new Set<keyof EditParams>([
-      'gradingModel',
-      'look',
-      'demosaicQual',
-      'bwAmount',
-      'vignetteMidpoint',
-      'vignetteFeather',
-      'vignetteRoundness',
-      'grainSize',
-      'grainRoughness',
-    ]);
-    const lines: string[] = [];
-    lines.push(
-      'slider                value   meanΔE  maxΔE(patch)             ΔL(mean)  ΔC(mean)  neutralΔE  colourΔE',
-    );
-    for (const key of keys) {
-      if (skip.has(key)) continue;
-      const base = createDefaultEdits(false)[key] as number;
-      const range = EDIT_RANGES[key];
-      const amounts =
-        key === 'exposure'
-          ? [1, -1]
-          : key.startsWith('grade') && key.endsWith('Hue')
-            ? []
-            : [50, -50].filter((a) => base + a >= range.min && base + a <= range.max);
-      for (const amount of amounts) {
-        const value = base + amount;
-        const after = render({ [key]: value } as Partial<EditParams>);
-        const all = summarise(after, before, ALL);
-        const neu = summarise(after, before, NEUTRALS);
-        const col = summarise(after, before, COLOURS);
-        lines.push(
-          `${key.padEnd(21)} ${String(value).padStart(5)}   ${all.meanDE.toFixed(2).padStart(6)}  ${all.maxDE.toFixed(2).padStart(5)} (${all.maxPatch.padEnd(13)})  ${all.dL.toFixed(2).padStart(8)}  ${all.dC.toFixed(2).padStart(8)}  ${neu.meanDE.toFixed(2).padStart(9)}  ${col.meanDE.toFixed(2).padStart(8)}`,
-        );
-      }
-    }
-    console.log('SWEEP\n' + lines.join('\n'));
-    expect(lines.length).toBeGreaterThan(10);
   });
 });
 
@@ -358,17 +329,19 @@ describe('greys stay grey for every tone/colour slider that should not tint', ()
       `hslLum${b}`,
     ]) as Array<keyof EditParams>),
   ];
-  for (const key of neutralSafe) {
-    test(`${key} adds no colour cast to the grey ramp`, async () => {
-      const render = await createChartRenderer();
+  test('no colour cast on the grey ramp', async () => {
+    const render = await createChartRenderer();
+    for (const key of neutralSafe) {
       for (const value of key === 'exposure' ? [-1, 1] : [-50, 50]) {
         const after = render({ [key]: value } as Partial<EditParams>);
         for (const i of NEUTRALS) {
-          expect.soft(chroma(after[i]!), `${CHART[i]![0]} chroma @ ${value}`).toBeLessThan(1.5);
+          expect
+            .soft(chroma(after[i]!), `${key} ${CHART[i]![0]} chroma @ ${value}`)
+            .toBeLessThan(1.5);
         }
       }
-    });
-  }
+    }
+  });
 });
 
 describe('tone sliders never invert the grey ramp', () => {
@@ -384,20 +357,20 @@ describe('tone sliders never invert the grey ramp', () => {
     'parametricDarks',
     'parametricShadows',
   ];
-  for (const key of tone) {
-    test(`${key} at both extremes keeps White ≥ N8 ≥ N6.5 ≥ N5 ≥ N3.5 ≥ Black`, async () => {
-      const render = await createChartRenderer();
+  test('both extremes keep White ≥ N8 ≥ N6.5 ≥ N5 ≥ N3.5 ≥ Black', async () => {
+    const render = await createChartRenderer();
+    for (const key of tone) {
       for (const value of key === 'exposure' ? [-3, 3] : [-100, 100]) {
         const after = render({ [key]: value } as Partial<EditParams>);
         const L = NEUTRALS.map((i) => after[i]![0]);
         for (let k = 1; k < L.length; k++) {
           expect
-            .soft(L[k - 1]! - L[k]!, `step ${k} @ ${value} (L=${L.map(f2).join(',')})`)
+            .soft(L[k - 1]! - L[k]!, `${key} step ${k} @ ${value} (L=${L.map(f2).join(',')})`)
             .toBeGreaterThanOrEqual(-0.01);
         }
       }
-    });
-  }
+    }
+  });
 });
 
 describe('tone sliders act on the tonal range they are named for', () => {
@@ -465,7 +438,6 @@ describe('white balance moves in the same direction as Lightroom', () => {
     const warm = meanOver(render({ temperature: 50 }), (l) => l[2]) - meanOver(before, (l) => l[2]);
     const cool =
       meanOver(render({ temperature: -50 }), (l) => l[2]) - meanOver(before, (l) => l[2]);
-    console.log(`WB temperature ±50 → neutral Δb*: ${f2(warm)} / ${f2(cool)}`);
     expect.soft(warm, 'Δb* @ +50').toBeGreaterThan(3);
     expect.soft(cool, 'Δb* @ −50').toBeLessThan(-3);
     expect.soft(Math.abs(warm) / Math.abs(cool), 'warm/cool symmetry').toBeGreaterThan(0.5);
@@ -476,7 +448,6 @@ describe('white balance moves in the same direction as Lightroom', () => {
     const before = render();
     const mag = meanOver(render({ tint: 50 }), (l) => l[1]) - meanOver(before, (l) => l[1]);
     const grn = meanOver(render({ tint: -50 }), (l) => l[1]) - meanOver(before, (l) => l[1]);
-    console.log(`WB tint ±50 → neutral Δa*: ${f2(mag)} / ${f2(grn)}`);
     expect.soft(mag, 'Δa* @ +50').toBeGreaterThan(3);
     expect.soft(grn, 'Δa* @ −50').toBeLessThan(-3);
   });
@@ -523,9 +494,6 @@ describe('saturation and vibrance', () => {
     const muted = byChroma.slice(0, 6);
     const vivid = byChroma.slice(-6);
     const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
-    console.log(
-      `VIBRANCE +50 mean chroma gain — muted ${f2(mean(muted.map(rel)) * 100)}%, vivid ${f2(mean(vivid.map(rel)) * 100)}%`,
-    );
     expect.soft(mean(muted.map(rel)), 'muted gain').toBeGreaterThan(mean(vivid.map(rel)));
   });
 });
@@ -565,7 +533,6 @@ describe('HSL bands move their own colour and leave distant ones alone', () => {
       const t = idx(target);
       const fa = idx(far);
       const shift = hueDiff(hueOf(before[t]!), hueOf(after[t]!));
-      console.log(`HSL ${band} hue +50 → ${target} hue shift ${f2(shift)}°`);
       expect.soft(shift, `${target} Δh`).toBeGreaterThan(3);
       expect.soft(deltaE2000(before[fa]!, after[fa]!), `${far} ΔE`).toBeLessThan(1);
     });
@@ -602,9 +569,6 @@ describe('colour grading tints only its own tonal zone', () => {
       const after = render({ [`grade${z}Hue`]: 240, [`grade${z}Sat`]: 60 } as Partial<EditParams>);
       const own = deltaE2000(before[idx(patch)]!, after[idx(patch)]!);
       const away = deltaE2000(before[idx(other)]!, after[idx(other)]!);
-      console.log(
-        `GRADE ${z}: ${patch} ΔE ${f2(own)}, ${other} ΔE ${f2(away)}, hue of ${patch} → ${f2(hueOf(after[idx(patch)]!))}°`,
-      );
       expect.soft(own, `${patch} ΔE`).toBeGreaterThan(3);
       expect.soft(own / Math.max(away, 0.01), 'own/away ratio').toBeGreaterThan(ratio);
     });
@@ -636,22 +600,25 @@ describe('calibration primaries move their own colour', () => {
 });
 
 describe('HSL band sliders leave the grey ramp alone (hue is undefined for greys)', () => {
-  for (const kind of ['Hue', 'Sat', 'Lum']) {
-    for (const band of Object.keys(BAND_PATCH)) {
-      test(`hsl${kind}${band} ±50 does not change any grey’s lightness`, async () => {
-        const render = await createChartRenderer();
-        const before = render();
+  test('±50 on any band does not change a grey’s lightness', async () => {
+    const render = await createChartRenderer();
+    const before = render();
+    for (const kind of ['Hue', 'Sat', 'Lum']) {
+      for (const band of Object.keys(BAND_PATCH)) {
         for (const value of [50, -50]) {
           const after = render({ [`hsl${kind}${band}`]: value } as Partial<EditParams>);
           for (const i of NEUTRALS) {
             expect
-              .soft(Math.abs(after[i]![0] - before[i]![0]), `${CHART[i]![0]} |ΔL| @ ${value}`)
+              .soft(
+                Math.abs(after[i]![0] - before[i]![0]),
+                `${kind}${band} ${CHART[i]![0]} |ΔL| @ ${value}`,
+              )
               .toBeLessThan(1);
           }
         }
-      });
+      }
     }
-  }
+  });
 });
 
 describe('dehaze removes haze: darker and more saturated, negative does the reverse', () => {
@@ -717,9 +684,6 @@ describe('detail sliders on structured images', () => {
     const base = stdDev(centreValues(read()));
     const smoothed = stdDev(centreValues(read({ noiseReduction: 60 })));
     const sharpened = stdDev(centreValues(read({ sharpness: 60 })));
-    console.log(
-      `NOISE std dev — base ${f2(base)}, NR 60 ${f2(smoothed)}, sharpen 60 ${f2(sharpened)}`,
-    );
     expect.soft(smoothed, 'noise reduction').toBeLessThan(base * 0.7);
     expect.soft(sharpened, 'sharpening').toBeGreaterThan(base);
   });
@@ -732,7 +696,6 @@ describe('detail sliders on structured images', () => {
       return v.reduce((s, x) => s + x, 0) / v.length;
     };
     const [s0, s25, s50, s100] = [sd(0), sd(25), sd(50), sd(100)];
-    console.log(`GRAIN std dev — 0: ${f2(s0)}, 25: ${f2(s25)}, 50: ${f2(s50)}, 100: ${f2(s100)}`);
     expect.soft(s0, 'amount 0').toBeLessThan(0.5);
     expect.soft(s25, '25 > 0').toBeGreaterThan(s0 + 0.5);
     expect.soft(s50, '50 > 25').toBeGreaterThan(s25);
@@ -752,14 +715,6 @@ describe('detail sliders on structured images', () => {
     };
     const texture = read({ texture: 70 });
     const clarity = read({ clarity: 70 });
-    const profile = (img: ImageData) =>
-      [0, 1, 2, 4, 8, 16, 32, 64].map((dist) => `${dist}px:${d(img, 256 + dist)}`).join(' ');
-    console.log(
-      `TEXTURE +70 Δ by distance from edge — ${profile(texture)} (reach ${reach(texture)}px)`,
-    );
-    console.log(
-      `CLARITY +70 Δ by distance from edge — ${profile(clarity)} (reach ${reach(clarity)}px)`,
-    );
     expect.soft(d(texture, 256), 'texture + bright side beside edge').toBeGreaterThan(0.5);
     expect.soft(d(texture, 255), 'texture + dark side beside edge').toBeLessThan(-0.5);
     expect.soft(d(clarity, 256), 'clarity + bright side beside edge').toBeGreaterThan(0.5);
@@ -791,9 +746,6 @@ describe('effect sliders on flat images', () => {
     const dip = (midpoint: number) =>
       base - valueAt(read({ vignetteAmount: -60, vignetteMidpoint: midpoint }), 224, 224);
     const [near, mid, far] = [dip(20), dip(50), dip(80)];
-    console.log(
-      `VIGNETTE midpoint darkening at 75% radius — 20: ${f2(near)}, 50: ${f2(mid)}, 80: ${f2(far)}`,
-    );
     expect.soft(near, 'midpoint 20 vs 50').toBeGreaterThan(mid);
     expect.soft(mid, 'midpoint 50 vs 80').toBeGreaterThan(far);
   });
@@ -839,9 +791,6 @@ describe('lens corrections on a straight line and a high-contrast edge', () => {
       const base = bow(read());
       const plus = bow(read({ lensDistortion: 50 }));
       const minus = bow(read({ lensDistortion: -50 }));
-      console.log(
-        `DISTORTION line bow (mid − top, px): 0 → ${f2(base)}, +50 → ${f2(plus)}, −50 → ${f2(minus)}`,
-      );
       expect.soft(Math.abs(base), 'untouched line is straight').toBeLessThan(0.5);
       expect.soft(Math.sign(plus), '+ and − bow opposite ways').toBe(-Math.sign(minus));
       expect
@@ -870,9 +819,6 @@ describe('lens corrections on a straight line and a high-contrast edge', () => {
     const r100 = shift({ caRed: 100 }, 0);
     const rNeg = shift({ caRed: -50 }, 0);
     const b50 = shift({ caBlue: 50 }, 2);
-    console.log(
-      `CA edge shift (px): red +50 ${f2(r50)}, +100 ${f2(r100)}, −50 ${f2(rNeg)}; blue +50 ${f2(b50)}`,
-    );
     expect.soft(Math.abs(r50), 'red +50 moves').toBeGreaterThan(0.2);
     expect.soft(Math.sign(r50), 'red + and − opposite').toBe(-Math.sign(rNeg));
     expect.soft(r100 / r50, 'proportional to the slider').toBeGreaterThan(1.6);
@@ -880,8 +826,4 @@ describe('lens corrections on a straight line and a high-contrast edge', () => {
     expect.soft(Math.abs(b50), 'blue +50 moves').toBeGreaterThan(0.2);
     expect.soft(Math.abs(shift({ caRed: 50 }, 1)), 'green stays put').toBeLessThan(0.05);
   });
-});
-
-describe('sliders that currently do nothing', () => {
-  test.todo('Defringe Purple / Defringe Green: no shader or render step reads these values yet');
 });

@@ -10,7 +10,7 @@ Every adjustment is a fragment shader, and the guide requires a golden-pixel tes
 
 ## Decision
 
-Use **Vitest browser mode with the Playwright provider and headless Chromium**. GPU tests live in `*.gl.test.ts` and run in a separate Vitest project named `gl`; everything else stays in the `unit` project (jsdom, or Node via `// @vitest-environment node`). `npm run test` runs both. CI installs Chromium with `npx playwright install --with-deps chromium`.
+Use **Vitest browser mode with the Playwright provider and headless Chromium**. GPU tests live in `*.gl.test.ts` and run in a separate Vitest project named `gl`; everything else stays in the `unit` project (Node, or jsdom via `// @vitest-environment jsdom`). `npm run test` runs both. CI installs Chromium with `npx playwright install --with-deps chromium`.
 
 ## Alternatives considered
 

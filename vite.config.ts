@@ -144,7 +144,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          environment: 'jsdom',
+          // Tests that need a DOM ask for it with `// @vitest-environment jsdom`.
+          environment: 'node',
           setupFiles: ['./vitest.setup.ts'],
           include: ['src/**/*.test.{ts,tsx}'],
           exclude: ['src/**/*.gl.test.ts', 'src/**/*.browser.test.{ts,tsx}'],
@@ -152,8 +153,8 @@ export default defineConfig({
       },
       {
         extends: true,
-        // Pre-bundle React with the testing library in one pass. Otherwise the
-        // browser runner can load two React copies and hooks see a null dispatcher.
+        // Pre-bundle everything in one pass. A dependency found mid-run makes Vite reload the
+        // page, which fails whichever test is running and can load two copies of React.
         optimizeDeps: {
           include: [
             'react',
@@ -161,6 +162,16 @@ export default defineConfig({
             'react-dom/client',
             'react/jsx-dev-runtime',
             '@testing-library/react',
+            '@supabase/supabase-js',
+            '@vladmandic/face-api',
+            'ag-psd',
+            'exifr',
+            'idb',
+            'jszip',
+            'onnxruntime-web',
+            'utif',
+            'zustand',
+            'zustand/middleware',
           ],
         },
         test: {

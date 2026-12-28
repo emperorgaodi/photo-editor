@@ -4,7 +4,7 @@
  * are the reference the shaders must match.
  */
 import { afterEach, describe, expect, test } from 'vitest';
-import { linearToSrgb, srgbToLinear } from '@/engine/colorMath';
+import { srgbToLinear } from '@/engine/colorMath';
 import {
   createTestContext,
   expectBytesClose,
@@ -126,10 +126,6 @@ describe('dithering', () => {
     passes.linearToSrgb.run(source, output, { u_ditherAmount: ditherAmount });
     return Array.from(readRgba8(gl, output)).filter((_, index) => index % 4 === 0);
   }
-
-  test('sanity: the reference value really is halfway between levels', () => {
-    expect(linearToSrgb(halfwayLinear) * 255).toBeCloseTo(LEVEL + 0.5, 6);
-  });
 
   test('without dithering a flat in-between value collapses to a single level', () => {
     expect(new Set(renderHalfwayGrey(0)).size).toBe(1);

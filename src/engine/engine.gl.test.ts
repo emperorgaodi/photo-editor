@@ -14,6 +14,7 @@ import {
   testPattern,
 } from '@/engine/glTestUtils';
 import { Pass } from '@/engine/pass';
+import { createStandardPasses } from '@/engine/passes';
 import { Pipeline } from '@/engine/pipeline';
 import { createRenderTarget, PingPong, readFloat, readRgba8 } from '@/engine/renderTarget';
 import { SHADERS } from '@/engine/shaders';
@@ -244,4 +245,14 @@ describe('createTexture', () => {
       createTexture(gl, { width: capabilities.maxTextureSize + 1, height: 1, format: 'rgba8' }),
     ).toThrow(TextureTooLargeError);
   });
+});
+
+test('every built-in shader compiles', () => {
+  // They compile on first use, so a broken one would otherwise only show in the app.
+  const { gl } = createTestContext();
+  const passes = createStandardPasses(gl);
+  onCleanup(() => passes.dispose());
+  for (const name of Object.keys(passes) as (keyof typeof passes)[])
+    expect(passes[name]).toBeDefined();
+  expect(gl.getError()).toBe(gl.NO_ERROR);
 });

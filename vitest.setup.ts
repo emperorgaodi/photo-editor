@@ -1,10 +1,14 @@
 /** Global test setup: jest-dom matchers, DOM cleanup and storage reset per test. */
-import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+// Only component tests run in jsdom; loading React and jest-dom for the rest is most of
+// what they would cost.
+if (typeof document !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { cleanup } = await import('@testing-library/react');
+  afterEach(cleanup);
+}
+
 afterEach(() => {
-  cleanup();
-  // Tests that opt into `@vitest-environment node` have no localStorage.
   if (typeof localStorage !== 'undefined') localStorage.clear();
 });
