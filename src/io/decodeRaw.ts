@@ -1,28 +1,24 @@
 /**
  * RAW decode via libraw-wasm (issue #42, ADR-004).
  *
- * Returns linear 16-bit RGB pixels in camera color space plus the 3×3
- * camera-to-XYZ_D50 matrix extracted from the file's metadata, so the
- * renderer can apply a color-space transform (issue #43).
+ * LibRaw converts the camera's own colours to sRGB, using the matrix in its database or
+ * in the file, and applies the sRGB curve. The result is an ordinary sRGB image, which
+ * is what the rest of the app expects of every photo.
+ *
+ * ponytail: 8 bits per channel, like every other format, because photos travel as
+ * `ImageBitmap`. Keeping RAW's extra highlight range needs a 16-bit path to the GPU.
  */
 import LibRaw from 'libraw-wasm';
 
-export interface RawDecodeResult {
-  /** Linear 16-bit RGB, interleaved, in camera color space. */
-  pixels: Uint16Array;
-  width: number;
-  height: number;
-  cameraMake: string;
-  cameraModel: string;
-  /**
-   * 3×3 camera-to-XYZ_D50 matrix (row-major), derived from the
-   * 4×3 `cam_xyz` block in LibRaw's color metadata.
-   * Falls back to identity if not present in the file.
-   */
-  colorMatrix: Float64Array;
-}
-
-const IDENTITY_3X3 = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+/** LibRaw `output_color`: 0 = camera, 1 = sRGB. */
+const OUTPUT_SRGB = 1;
+/**
+ * The sRGB transfer curve as LibRaw takes it: 1/power, then the slope of the linear toe.
+ * libraw-wasm silently ignores anything but LibRaw's full six values, although its types
+ * ask for two.
+ */
+const SRGB_GAMMA = [1 / 2.4, 12.92, 0, 0, 0, 0] as unknown as [number, number];
+const DEFAULT_DEMOSAIC = 3;
 
 export interface DecodeRawOptions {
   /**
@@ -33,64 +29,36 @@ export interface DecodeRawOptions {
 }
 
 /**
- * Decode a RAW image buffer.
+ * Decodes a RAW image buffer to upright sRGB pixels.
  *
- * The promise rejects if LibRaw cannot decode the file (unsupported format,
- * corrupt data, etc.).
+ * @throws If LibRaw cannot decode the file (unsupported camera, corrupt data, etc.).
  */
 export async function decodeRaw(
   buffer: ArrayBuffer,
-  options: DecodeRawOptions = {},
-): Promise<RawDecodeResult> {
-  const { userQual = 3 } = options;
+  { userQual = DEFAULT_DEMOSAIC }: DecodeRawOptions = {},
+): Promise<ImageData> {
   const raw = new LibRaw();
   try {
-    await raw.open(buffer, {
-      outputBps: 16,
-      outputColor: 0, // camera color space (no profile)
+    await raw.open(new Uint8Array(buffer), {
+      outputBps: 8,
+      outputColor: OUTPUT_SRGB,
+      gamm: SRGB_GAMMA,
       useCameraWb: true,
-      noAutoBright: true,
-      gamm: [1, 1], // linear — no gamma
+      noAutoBright: true, // Keep the exposure the photographer chose.
       userQual,
     });
-
-    const [meta, imgData] = await Promise.all([raw.metadata(false), raw.imageData()]);
-
-    if (!imgData) throw new Error('libraw-wasm: imageData() returned nothing');
-
-    const pixels =
-      imgData.data instanceof Uint16Array
-        ? imgData.data
-        : new Uint16Array(
-            imgData.data.buffer,
-            imgData.data.byteOffset,
-            imgData.data.byteLength / 2,
-          );
-
-    // cam_xyz is a 4×3 matrix; take the first 3 rows (R, G, B channels).
-    const camXyz = meta?.color_data?.cam_xyz;
-    const colorMatrix = camXyz
-      ? new Float64Array([
-          camXyz[0]![0]!,
-          camXyz[0]![1]!,
-          camXyz[0]![2]!,
-          camXyz[1]![0]!,
-          camXyz[1]![1]!,
-          camXyz[1]![2]!,
-          camXyz[2]![0]!,
-          camXyz[2]![1]!,
-          camXyz[2]![2]!,
-        ])
-      : IDENTITY_3X3.slice();
-
-    return {
-      pixels,
-      width: imgData.width,
-      height: imgData.height,
-      cameraMake: meta?.camera_make ?? '',
-      cameraModel: meta?.camera_model ?? '',
-      colorMatrix,
-    };
+    const image = await raw.imageData();
+    if (!image) throw new Error('LibRaw returned no image.');
+    const { width, height, colors, data } = image;
+    const isColor = colors >= 3; // Monochrome cameras produce a single channel.
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let from = 0, to = 0; to < rgba.length; from += colors, to += 4) {
+      rgba[to] = data[from]!;
+      rgba[to + 1] = data[isColor ? from + 1 : from]!;
+      rgba[to + 2] = data[isColor ? from + 2 : from]!;
+      rgba[to + 3] = 255;
+    }
+    return new ImageData(rgba, width, height);
   } finally {
     raw.dispose();
   }

@@ -10,7 +10,7 @@ import styles from '@/app/PhotoOpener.module.css';
 import { openPhotoWithPersistence } from '@/app/editPersistence';
 import { isSuperseded, type PhotoLoader } from '@/app/photoLoader';
 import { isModKey, modShortcutLabel } from '@/app/platform';
-import { SUPPORTED_MIME_TYPES } from '@/io/imageFormat';
+import { PHOTO_FILE_ACCEPT } from '@/io/imageFormat';
 import { useLibraryStore } from '@/store/libraryStore';
 import { usePhotoStore } from '@/store/photoStore';
 import { useViewStore } from '@/store/viewStore';
@@ -20,7 +20,6 @@ export interface PhotoOpenerProps {
 }
 
 const OPEN_SHORTCUT_KEY = 'o';
-const ACCEPT = SUPPORTED_MIME_TYPES.join(',');
 
 function describeOpenError(error: unknown, fileName: string): string {
   const reason = error instanceof Error ? ` ${error.message}` : '';
@@ -130,7 +129,7 @@ export function PhotoOpener({ loader }: PhotoOpenerProps) {
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT}
+        accept={PHOTO_FILE_ACCEPT}
         multiple
         className="sr-only"
         tabIndex={-1}

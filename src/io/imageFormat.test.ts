@@ -52,13 +52,19 @@ describe('detectImageFormat', () => {
   });
 
   test('rejects formats that are still not supported', () => {
-    expect(detectImageFormat(bytes(...ascii('GIF89a')))).toBeNull();
     // An ISO-BMFF file with a non-HEIF brand is not our HEIC.
     expect(detectImageFormat(bytes(0, 0, 0, 0x18, ...ascii('ftypmp42')))).toBeNull();
   });
 
   test('rejects text disguised with an image extension', () => {
     expect(detectImageFormat(bytes(...ascii('<html><body>')))).toBeNull();
+  });
+
+  test('a TIFF header is a RAW photo only when the file name says so', () => {
+    const header = bytes(0x49, 0x49, 0x2a, 0x00);
+    expect(detectImageFormat(header, 'DSC_1.NEF')).toBe('raw');
+    expect(detectImageFormat(header, 'scan.tif')).toBe('tiff');
+    expect(detectImageFormat(bytes(0xff, 0xd8, 0xff), 'renamed.dng')).toBe('jpeg');
   });
 
   test('returns null for truncated or empty input instead of reading past the end', () => {
@@ -78,6 +84,9 @@ describe('format constants', () => {
       'JPEG',
       'PNG',
       'WebP',
+      'GIF',
+      'BMP',
+      'AVIF',
       'CR2',
       'CR3',
       'RAF',
@@ -108,5 +117,6 @@ describe('format helpers', () => {
   test('detectFormatLabel returns a label or null for the grid badge', () => {
     expect(detectFormatLabel(bytes(...ascii('8BPS')))).toBe('PSD');
     expect(detectFormatLabel(bytes(...ascii('nope')))).toBeNull();
+    expect(detectFormatLabel(bytes(0x49, 0x49, 0x2a, 0x00), 'DSC_1.NEF')).toBe('NEF');
   });
 });

@@ -7,7 +7,8 @@
  */
 
 /** Formats the decoder currently accepts. */
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'tiff' | 'heic' | 'jxl' | 'psd' | 'raw';
+export type ImageFormat =
+  'jpeg' | 'png' | 'webp' | 'gif' | 'bmp' | 'avif' | 'tiff' | 'heic' | 'jxl' | 'psd' | 'raw';
 
 /** How a format reaches pixels: the browser natively, or a JS decoder (M6). */
 export type DecodeStrategy = 'native' | 'tiff' | 'psd' | 'raw';
@@ -53,6 +54,21 @@ const JXL_CONTAINER_MAGIC = [
   0x00, 0x00, 0x00, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a,
 ] as const;
 
+const GIF_MAGIC = [0x47, 0x49, 0x46, 0x38] as const; // "GIF8"
+const BMP_MAGIC = [0x42, 0x4d] as const; // "BM"
+const AVIF_BRANDS = ['avif', 'avis'];
+
+/**
+ * Extensions of camera RAW files. Nikon, Sony, Pentax and DNG files carry an ordinary
+ * TIFF header, so for these the name is the only cheap way to tell them from a scan.
+ */
+const RAW_EXTENSIONS = 'cr2 cr3 nef nrw arw srf sr2 dng raf rw2 orf pef'.split(' ');
+
+/** Whether a file name ends in a camera RAW extension. */
+export function isRawFileName(name: string): boolean {
+  return RAW_EXTENSIONS.includes(name.slice(name.lastIndexOf('.') + 1).toLowerCase());
+}
+
 /** True when `bytes` contains `signature` starting at `offset`. */
 function hasBytesAt(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
   if (bytes.length < offset + signature.length) return false;
@@ -87,6 +103,29 @@ const SIGNATURES: readonly FormatSignature[] = [
     strategy: 'native',
     matches: (header) =>
       hasBytesAt(header, RIFF_MAGIC) && hasBytesAt(header, WEBP_MAGIC, WEBP_FOURCC_OFFSET),
+  },
+  {
+    format: 'gif',
+    label: 'GIF',
+    mimeType: 'image/gif',
+    strategy: 'native',
+    matches: (header) => hasBytesAt(header, GIF_MAGIC),
+  },
+  {
+    format: 'bmp',
+    label: 'BMP',
+    mimeType: 'image/bmp',
+    strategy: 'native',
+    matches: (header) => hasBytesAt(header, BMP_MAGIC),
+  },
+  {
+    format: 'avif',
+    label: 'AVIF',
+    mimeType: 'image/avif',
+    strategy: 'native',
+    matches: (header) =>
+      hasBytesAt(header, FTYP_MAGIC, FTYP_OFFSET) &&
+      AVIF_BRANDS.includes(fourCharAt(header, FTYP_BRAND_OFFSET)),
   },
   {
     // CR2 (Canon): TIFF-LE byte-order mark + "CR" at offset 8 — must precede the TIFF entry.
@@ -179,25 +218,40 @@ export function decodeStrategyFor(format: ImageFormat): DecodeStrategy {
   return SIGNATURES.find((s) => s.format === format)?.strategy ?? 'native';
 }
 
-/** Detects the format label from a file's leading bytes, or null. For the grid badge. */
-export function detectFormatLabel(header: Uint8Array): string | null {
-  const format = detectImageFormat(header);
+/**
+ * The format label for the grid badge, or null if unknown.
+ *
+ * @param fileName Names the kind of RAW file, which the bytes alone often cannot.
+ */
+export function detectFormatLabel(header: Uint8Array, fileName = ''): string | null {
+  const format = detectImageFormat(header, fileName);
+  if (format === 'raw' && isRawFileName(fileName)) {
+    return fileName.slice(fileName.lastIndexOf('.') + 1).toUpperCase();
+  }
   return format ? formatLabel(format) : null;
 }
 
 /** Display names of the supported formats, in detection order. */
 export const SUPPORTED_FORMAT_LABELS: readonly string[] = SIGNATURES.map(({ label }) => label);
 
-/** MIME types of the supported formats, for a file input's `accept` hint. */
-export const SUPPORTED_MIME_TYPES: readonly string[] = SIGNATURES.map(({ mimeType }) => mimeType);
+/**
+ * A file input's `accept` hint. Extensions are listed as well because most systems know no
+ * MIME type for RAW or PSD files and would grey them out.
+ */
+export const PHOTO_FILE_ACCEPT = [
+  ...SIGNATURES.map(({ mimeType }) => mimeType),
+  ...['heic', 'heif', 'jxl', 'psd', 'tif', 'tiff', ...RAW_EXTENSIONS].map((ext) => `.${ext}`),
+].join(',');
 
 /**
  * Identifies an image format from the first bytes of a file.
  *
  * @param header Bytes from the start of the file. Fewer than
  *   {@link FORMAT_SNIFF_BYTES} is allowed; it simply may not match.
+ * @param fileName Consulted only to tell a camera RAW file from a TIFF.
  * @returns The detected format, or `null` when no supported signature matches.
  */
-export function detectImageFormat(header: Uint8Array): ImageFormat | null {
-  return SIGNATURES.find((signature) => signature.matches(header))?.format ?? null;
+export function detectImageFormat(header: Uint8Array, fileName = ''): ImageFormat | null {
+  const format = SIGNATURES.find((signature) => signature.matches(header))?.format ?? null;
+  return (format === null || format === 'tiff') && isRawFileName(fileName) ? 'raw' : format;
 }

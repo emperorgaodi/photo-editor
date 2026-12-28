@@ -104,6 +104,11 @@ export function photoIdFor(file: File): string {
   return `${file.name}\u0000${file.size}\u0000${file.lastModified}`;
 }
 
+/** The file name inside an id from `photoIdFor`. */
+export function fileNameFromId(id: string): string {
+  return id.split('\u0000')[0] ?? '';
+}
+
 let dbPromise: Promise<IDBPDatabase<LibrarySchema>> | null = null;
 
 function openLibraryDb(): Promise<IDBPDatabase<LibrarySchema>> {

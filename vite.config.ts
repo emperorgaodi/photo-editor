@@ -30,6 +30,20 @@ const copyOrtWasm = {
   },
 };
 
+/** Copies the face-detection weights the app loads to dist/face-models/. */
+const copyFaceModels = {
+  name: 'copy-face-models',
+  writeBundle() {
+    const src = path.resolve('node_modules/@vladmandic/face-api/model');
+    const dest = path.resolve('dist/face-models');
+    fs.mkdirSync(dest, { recursive: true });
+    for (const name of fs.readdirSync(src)) {
+      if (/^(tiny_face_detector|face_landmark_68|face_expression)_model/.test(name))
+        fs.copyFileSync(path.join(src, name), path.join(dest, name));
+    }
+  },
+};
+
 // The Tauri desktop build must NOT ship a service worker: WebView2 persists the
 // precache across launches, so a packaged app keeps serving the old UI even after
 // a rebuild. Tauri sets TAURI_ENV_PLATFORM during its beforeBuildCommand; the web
@@ -40,6 +54,7 @@ export default defineConfig({
   plugins: [
     react(),
     copyOrtWasm,
+    copyFaceModels,
     // Installable, offline-capable app (laptop "Install app" + iPad Add to Home Screen).
     // Omitted for the desktop build — see isTauriBuild above.
     !isTauriBuild &&
@@ -47,7 +62,7 @@ export default defineConfig({
         registerType: 'autoUpdate',
         includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
         workbox: {
-          // The tfjs/face-api chunk is large and is lazy-loaded from a CDN anyway;
+          // The tfjs/face-api chunk is large and is only loaded when faces are analysed;
           // don't try to precache oversized bundles.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
@@ -78,23 +93,20 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Pre-bundling moves libraw-wasm away from its worker file, and RAW decoding then hangs.
+  optimizeDeps: { exclude: ['libraw-wasm'] },
   server: {
     // Don't watch the Rust build output: its .pdb is locked while Tauri builds,
     // and chokidar crashes the dev server with EBUSY when it tries to watch it.
     watch: { ignored: ['**/src-tauri/target/**'] },
     headers: {
-      // Dev server allows 'unsafe-inline' scripts because vitest browser mode
-      // injects inline test orchestration scripts into the iframe.
-      'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://*.supabase.co ws://localhost:*; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'self';",
+      // The Content-Security-Policy lives in index.html only, as in production. Sent as a
+      // header it would also bind the workers, and LibRaw's needs `eval` to open RAW files.
       'X-Content-Type-Options': 'nosniff',
     },
   },
   preview: {
     headers: {
-      // Production build: stricter CSP (no inline scripts needed, no vitest).
-      'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://*.supabase.co; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none';",
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
     },

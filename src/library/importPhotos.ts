@@ -21,7 +21,7 @@ import {
   restorePhotoRecord,
   updatePhotoRecord,
 } from '@/library/db';
-import { detectFormatLabel, FORMAT_SNIFF_BYTES } from '@/io/imageFormat';
+import { detectFormatLabel, FORMAT_SNIFF_BYTES, isRawFileName } from '@/io/imageFormat';
 
 /** Outcome of an import run. */
 export interface ImportResult {
@@ -35,6 +35,7 @@ export type ImportProgress = (done: number, total: number) => void;
 /** True for a file we will try to catalogue (an image by MIME type or extension). */
 export function looksLikeImage(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
+  if (isRawFileName(file.name)) return true;
   return /\.(jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif|jxl|psd)$/i.test(file.name);
 }
 
@@ -42,7 +43,7 @@ export function looksLikeImage(file: File): boolean {
 async function sniffFormat(file: File): Promise<string | undefined> {
   try {
     const header = new Uint8Array(await file.slice(0, FORMAT_SNIFF_BYTES).arrayBuffer());
-    return detectFormatLabel(header) ?? undefined;
+    return detectFormatLabel(header, file.name) ?? undefined;
   } catch {
     return undefined;
   }

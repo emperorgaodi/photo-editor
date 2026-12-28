@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import {
+  fileNameFromId,
   getAllPhotos,
   getDeletedPhotos,
   getBlob,
@@ -22,7 +23,7 @@ import {
 import { importFiles as runImport, type ImportResult } from '@/library/importPhotos';
 import { useJobStore } from '@/store/jobStore';
 import { groupDuplicates } from '@/library/imageAnalysis';
-import { detectFaceSummary } from '@/library/faceDetect';
+import { detectFaceSummary, loadFaceModel } from '@/library/faceDetect';
 import { hasClosedEyes, keeperScore, type FaceSummary } from '@/edits/faceAnalysis';
 
 /** A grid entry: enough to list, organise and open a photo without its blob. */
@@ -310,12 +311,13 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
     const jobs = useJobStore.getState();
     const jobId = jobs.start({ kind: 'ai', label: 'Analysing faces' });
     try {
+      await loadFaceModel(); // Fail once, visibly, rather than skipping every photo.
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i]!;
         const blob = await getBlob(id);
         if (blob) {
           try {
-            const faces: FaceSummary = await detectFaceSummary(blob);
+            const faces: FaceSummary = await detectFaceSummary(blob, fileNameFromId(id));
             await setPhotoFaces(id, faces);
           } catch {
             // Skip a photo the detector chokes on; keep going.

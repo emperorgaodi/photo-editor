@@ -193,3 +193,25 @@ export function createDecoder(options: DecoderOptions = {}): Decoder {
 
   return { decode, dispose };
 }
+
+/** Two at a time: a RAW decode can hold several hundred MB. */
+const BACKGROUND_POOL_SIZE = 2;
+let backgroundDecoder: Decoder | null = null;
+
+/**
+ * Decodes a photo for work that is not the open photo (thumbnails, batch export, face
+ * detection), handling every format the editor can open.
+ *
+ * @param name The photo's file name; stored originals can lose theirs, and RAW needs it.
+ * @returns A bitmap the caller must `close()`.
+ * @throws {DecodeError} When the file cannot be decoded.
+ */
+export async function decodeInBackground(
+  blob: Blob,
+  name = blob instanceof File ? blob.name : '',
+  userQual?: number,
+): Promise<ImageBitmap> {
+  backgroundDecoder ??= createDecoder({ poolSize: BACKGROUND_POOL_SIZE });
+  const { bitmap } = await backgroundDecoder.decode(new File([blob], name), undefined, userQual);
+  return bitmap;
+}

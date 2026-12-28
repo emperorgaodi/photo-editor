@@ -112,7 +112,7 @@ async function readHeader(file: Blob): Promise<Uint8Array | null> {
 /**
  * Validates and decodes an image file.
  *
- * @param file The file to decode. Only its bytes are trusted; name and MIME type are ignored.
+ * @param file The file to decode. Its bytes decide the format; the name only tells RAW from TIFF.
  * @param deps Platform functions, injected for testability.
  * @param limits Size caps. Defaults to {@link DECODE_LIMITS}.
  * @returns A success carrying an upright bitmap, or a failure with a reason code. Never rejects.
@@ -135,7 +135,7 @@ export async function decodeImage(
     );
   }
 
-  const format = detectImageFormat(header);
+  const format = detectImageFormat(header, file instanceof File ? file.name : '');
   if (!format) {
     const supported = SUPPORTED_FORMAT_LABELS.join(', ');
     return failure('unsupported-format', `Unsupported file type. Supported formats: ${supported}.`);
@@ -154,8 +154,8 @@ export async function decodeImage(
       bitmap = await deps.createImageBitmap(imageData, BITMAP_OPTIONS);
     }
   } catch {
-    // HEIC and JPEG XL decode only where the browser supports them natively.
-    if (format === 'heic' || format === 'jxl') {
+    // These decode only where the browser supports them natively.
+    if (format === 'heic' || format === 'jxl' || format === 'avif') {
       return failure(
         'unsupported-format',
         `${formatLabel(format)} is not supported by this browser.`,

@@ -101,7 +101,9 @@ export class PhotoLoader {
   async reopen(userQual?: number): Promise<void> {
     if (!this.current) return;
     if (userQual !== undefined) this.lastUserQual = userQual;
-    await this.load(this.current.file, this.current.key);
+    // A new key, or the renderer takes the new pixels for the ones it already has.
+    this.opened += 1;
+    await this.load(this.current.file, `photo-${this.opened}`);
   }
 
   /**

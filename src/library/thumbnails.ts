@@ -1,11 +1,17 @@
 /**
  * Thumbnail generation and cache (M6). Each library photo gets a small JPEG
  * thumbnail, cached in the `blobs` store under a `thumb:` key so it is generated
- * once and survives reloads. The heavy decode runs off the main thread inside
- * `createImageBitmap`, so no explicit worker is needed (ponytail: a dedicated
- * worker pool is the upgrade only if decoding ever blocks visibly).
+ * once and survives reloads.
  */
-import { getBlob, previewKey, putBlob, setPhotoAnalysis, thumbnailKey } from '@/library/db';
+import { decodeInBackground } from '@/io/decoder';
+import {
+  fileNameFromId,
+  getBlob,
+  previewKey,
+  putBlob,
+  setPhotoAnalysis,
+  thumbnailKey,
+} from '@/library/db';
 import { dHash, toGrayscale, varianceOfLaplacian } from '@/library/imageAnalysis';
 
 /** Long-edge size of a generated thumbnail, in CSS-ish px (retina-friendly). */
@@ -19,6 +25,9 @@ const THUMBNAIL_QUALITY = 0.82;
 
 /** JPEG quality for the larger loupe preview. */
 const PREVIEW_QUALITY = 0.88;
+
+/** LibRaw's quickest demosaic: at thumbnail size nobody can tell. */
+const FAST_DEMOSAIC = 0;
 
 /** Encodes a canvas to a JPEG blob, rejecting if the browser returns none. */
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
@@ -93,7 +102,7 @@ export async function getThumbnail(id: string): Promise<Blob | null> {
 
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(source);
+    bitmap = await decodeInBackground(source, fileNameFromId(id), FAST_DEMOSAIC);
   } catch {
     return null; // unsupported/corrupt file — no thumbnail
   }
@@ -117,9 +126,9 @@ export async function getThumbnail(id: string): Promise<Blob | null> {
 export async function thumbnailFromFile(file: Blob): Promise<Blob | null> {
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file);
+    bitmap = await decodeInBackground(file, undefined, FAST_DEMOSAIC);
   } catch {
-    return null; // unsupported/corrupt file, or no createImageBitmap (e.g. jsdom)
+    return null; // unsupported/corrupt file, or no workers (e.g. jsdom)
   }
   try {
     return await canvasToBlob(scaleToCanvas(bitmap, THUMBNAIL_LONG_EDGE), THUMBNAIL_QUALITY);
@@ -143,7 +152,7 @@ export async function getPreview(id: string): Promise<Blob | null> {
 
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(source);
+    bitmap = await decodeInBackground(source, fileNameFromId(id), FAST_DEMOSAIC);
   } catch {
     return null; // unsupported/corrupt file — no preview
   }

@@ -18,6 +18,7 @@ import { SurveyView } from '@/app/SurveyView';
 import { isDirectoryPickerSupported, pickFolderFiles } from '@/library/importFolder';
 import {
   addWatchedFolder,
+  fileNameFromId,
   getWatchedFolders,
   removeWatchedFolder,
   getBlob,
@@ -25,7 +26,9 @@ import {
 } from '@/library/db';
 import { mergeHdr } from '@/io/hdrMerge';
 import { stitchPanorama } from '@/io/panorama';
+import { decodeInBackground } from '@/io/decoder';
 import { encodeImage } from '@/io/export';
+import { PHOTO_FILE_ACCEPT } from '@/io/imageFormat';
 import {
   PHOTO_DRAG_TYPE,
   PHOTO_LABELS,
@@ -116,7 +119,7 @@ function ImportButton({ onWatchAdded }: { onWatchAdded?: (f: WatchedFolder) => v
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={PHOTO_FILE_ACCEPT}
         multiple
         className="sr-only"
         tabIndex={-1}
@@ -392,7 +395,7 @@ export function LibraryGrid({ loader }: Props) {
         ids.map(async (id) => {
           const blob = await getBlob(id);
           if (!blob) throw new Error(`Blob not found for ${id}`);
-          const bitmap = await createImageBitmap(blob);
+          const bitmap = await decodeInBackground(blob, fileNameFromId(id));
           const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
           canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
           return canvas.getContext('2d')!.getImageData(0, 0, bitmap.width, bitmap.height);
