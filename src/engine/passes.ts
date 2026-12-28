@@ -1,5 +1,5 @@
 /**
- * The engine's built-in passes, compiled once per context and shared.
+ * The engine's built-in passes, compiled on first use, once per context, and shared.
  *
  * Adjustment passes (exposure, tone, colour…) are added here as M2+ lands.
  */
@@ -8,7 +8,7 @@ import type { RenderTarget } from '@/engine/renderTarget';
 import { SHADERS } from '@/engine/shaders';
 
 /** One quantisation step of an 8-bit channel. */
-const EIGHT_BIT_STEP = 1 / 255;
+export const EIGHT_BIT_STEP = 1 / 255;
 
 export interface StandardPasses {
   /** Applies a 3×3 camera-to-working-space color matrix. Reads `u_matrix` (mat3, column-major). */
@@ -97,68 +97,75 @@ export interface StandardPasses {
   dispose(): void;
 }
 
+/** Every pass's debug name and fragment shader. */
+const PASS_SOURCES: Record<Exclude<keyof StandardPasses, 'dispose'>, readonly [string, string]> = {
+  cameraMatrix: ['camera-matrix', SHADERS.cameraMatrixFrag],
+  passthrough: ['passthrough', SHADERS.passthroughFrag],
+  srgbToLinear: ['srgb-to-linear', SHADERS.srgbToLinearFrag],
+  linearToSrgb: ['linear-to-srgb', SHADERS.linearToSrgbFrag],
+  exposureContrast: ['exposure-contrast', SHADERS.exposureContrastFrag],
+  curve: ['curve', SHADERS.curveFrag],
+  luminance: ['luminance', SHADERS.luminanceFrag],
+  blur: ['blur', SHADERS.blurFrag],
+  toneHs: ['tone-hs', SHADERS.toneHsFrag],
+  localContrast: ['local-contrast', SHADERS.localContrastFrag],
+  minChannel: ['min-channel', SHADERS.minChannelFrag],
+  dehaze: ['dehaze', SHADERS.dehazeFrag],
+  sharpen: ['sharpen', SHADERS.sharpenFrag],
+  noiseReduction: ['noise-reduction', SHADERS.noiseReductionFrag],
+  hsl: ['hsl', SHADERS.hslFrag],
+  grading: ['grading', SHADERS.gradingFrag],
+  agx: ['agx', SHADERS.agxFrag],
+  lut3d: ['lut3d', SHADERS.lut3dFrag],
+  maskLinear: ['mask-linear', SHADERS.maskLinearFrag],
+  maskRadial: ['mask-radial', SHADERS.maskRadialFrag],
+  maskLuminance: ['mask-luminance', SHADERS.maskLuminanceFrag],
+  maskColorRange: ['mask-color-range', SHADERS.maskColorRangeFrag],
+  maskBrush: ['mask-brush', SHADERS.maskBrushFrag],
+  maskAi: ['mask-ai', SHADERS.maskAiFrag],
+  maskDepth: ['mask-depth', SHADERS.maskDepthFrag],
+  retouch: ['retouch', SHADERS.retouchFrag],
+  redEye: ['red-eye', SHADERS.redEyeFrag],
+  mixMask: ['mix-mask', SHADERS.mixMaskFrag],
+  maskCombine: ['mask-combine', SHADERS.maskCombineFrag],
+  maskRefine: ['mask-refine', SHADERS.maskRefineFrag],
+  lensCorrection: ['lens-correction', SHADERS.lensCorrectionFrag],
+  wbExposureContrast: ['wb-exposure-contrast', SHADERS.wbExposureContrastFrag],
+  whiteBalance: ['white-balance', SHADERS.whiteBalanceFrag],
+  whitesBlacks: ['whites-blacks', SHADERS.whitesBlacksFrag],
+  vibranceSaturation: ['vibrance-saturation', SHADERS.vibranceSaturationFrag],
+  vignette: ['vignette', SHADERS.vignetteFrag],
+  grain: ['grain', SHADERS.grainFrag],
+  geometry: ['geometry', SHADERS.geometryFrag],
+  perspective: ['perspective', SHADERS.perspectiveFrag],
+  splitOutput: ['split-output', SHADERS.splitOutputFrag],
+  calibration: ['calibration', SHADERS.calibrationFrag],
+};
+
 /**
- * Compiles the standard passes.
- *
- * @throws {ShaderError} If any shader fails; passes compiled before the failure are freed.
+ * The standard passes. Each compiles when first used: compiling all of them up
+ * front held the app's first frame for seconds, for shaders most photos never need.
+ * Reading a pass whose shader fails to compile throws {ShaderError}.
  */
 export function createStandardPasses(gl: WebGL2RenderingContext): StandardPasses {
-  const compiled: Pass[] = [];
-  const compile = (name: string, source: string): Pass => {
-    const pass = new Pass(gl, name, source);
-    compiled.push(pass);
-    return pass;
+  const compiled = new Map<string, Pass>();
+  const passes = {
+    dispose: () => {
+      compiled.forEach((pass) => pass.dispose());
+      compiled.clear();
+    },
   };
-
-  try {
-    return {
-      cameraMatrix: compile('camera-matrix', SHADERS.cameraMatrixFrag),
-      passthrough: compile('passthrough', SHADERS.passthroughFrag),
-      srgbToLinear: compile('srgb-to-linear', SHADERS.srgbToLinearFrag),
-      linearToSrgb: compile('linear-to-srgb', SHADERS.linearToSrgbFrag),
-      exposureContrast: compile('exposure-contrast', SHADERS.exposureContrastFrag),
-      curve: compile('curve', SHADERS.curveFrag),
-      luminance: compile('luminance', SHADERS.luminanceFrag),
-      blur: compile('blur', SHADERS.blurFrag),
-      toneHs: compile('tone-hs', SHADERS.toneHsFrag),
-      localContrast: compile('local-contrast', SHADERS.localContrastFrag),
-      minChannel: compile('min-channel', SHADERS.minChannelFrag),
-      dehaze: compile('dehaze', SHADERS.dehazeFrag),
-      sharpen: compile('sharpen', SHADERS.sharpenFrag),
-      noiseReduction: compile('noise-reduction', SHADERS.noiseReductionFrag),
-      hsl: compile('hsl', SHADERS.hslFrag),
-      grading: compile('grading', SHADERS.gradingFrag),
-      agx: compile('agx', SHADERS.agxFrag),
-      lut3d: compile('lut3d', SHADERS.lut3dFrag),
-      maskLinear: compile('mask-linear', SHADERS.maskLinearFrag),
-      maskRadial: compile('mask-radial', SHADERS.maskRadialFrag),
-      maskLuminance: compile('mask-luminance', SHADERS.maskLuminanceFrag),
-      maskColorRange: compile('mask-color-range', SHADERS.maskColorRangeFrag),
-      maskBrush: compile('mask-brush', SHADERS.maskBrushFrag),
-      maskAi: compile('mask-ai', SHADERS.maskAiFrag),
-      maskDepth: compile('mask-depth', SHADERS.maskDepthFrag),
-      retouch: compile('retouch', SHADERS.retouchFrag),
-      redEye: compile('red-eye', SHADERS.redEyeFrag),
-      mixMask: compile('mix-mask', SHADERS.mixMaskFrag),
-      maskCombine: compile('mask-combine', SHADERS.maskCombineFrag),
-      maskRefine: compile('mask-refine', SHADERS.maskRefineFrag),
-      lensCorrection: compile('lens-correction', SHADERS.lensCorrectionFrag),
-      wbExposureContrast: compile('wb-exposure-contrast', SHADERS.wbExposureContrastFrag),
-      whiteBalance: compile('white-balance', SHADERS.whiteBalanceFrag),
-      whitesBlacks: compile('whites-blacks', SHADERS.whitesBlacksFrag),
-      vibranceSaturation: compile('vibrance-saturation', SHADERS.vibranceSaturationFrag),
-      vignette: compile('vignette', SHADERS.vignetteFrag),
-      grain: compile('grain', SHADERS.grainFrag),
-      geometry: compile('geometry', SHADERS.geometryFrag),
-      perspective: compile('perspective', SHADERS.perspectiveFrag),
-      splitOutput: compile('split-output', SHADERS.splitOutputFrag),
-      calibration: compile('calibration', SHADERS.calibrationFrag),
-      dispose: () => compiled.forEach((pass) => pass.dispose()),
-    };
-  } catch (error) {
-    compiled.forEach((pass) => pass.dispose());
-    throw error;
+  for (const [key, [name, source]] of Object.entries(PASS_SOURCES)) {
+    Object.defineProperty(passes, key, {
+      enumerable: true,
+      get: () => {
+        const pass = compiled.get(key) ?? new Pass(gl, name, source);
+        compiled.set(key, pass);
+        return pass;
+      },
+    });
   }
+  return passes as StandardPasses;
 }
 
 /**

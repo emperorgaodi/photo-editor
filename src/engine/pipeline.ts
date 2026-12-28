@@ -7,7 +7,12 @@
  */
 import type { GlContext } from '@/engine/glContext';
 import type { ExtraTexture, Pass, Uniforms } from '@/engine/pass';
-import { PingPong, type RenderTarget } from '@/engine/renderTarget';
+import {
+  createRenderTarget,
+  deleteRenderTarget,
+  PingPong,
+  type RenderTarget,
+} from '@/engine/renderTarget';
 
 export interface PassStep {
   pass: Pass;
@@ -29,9 +34,10 @@ export interface RenderRequest {
 
 export class Pipeline {
   private readonly buffers: PingPong;
+  private spare: RenderTarget[] = [];
 
   /** @param context Supplies the GL context and the working texture format. */
-  constructor(context: GlContext) {
+  constructor(private readonly context: GlContext) {
     this.buffers = new PingPong(context.gl, context.capabilities.renderFormat);
   }
 
@@ -55,8 +61,45 @@ export class Pipeline {
     last.pass.run(input, output, last.uniforms, last.extraTextures);
   }
 
-  /** Frees the working targets. Passes are owned by the caller and disposed separately. */
+  /**
+   * Like `render`, but keeps the result in a working target. The texture stays valid
+   * until this pipeline is used again.
+   */
+  renderToTexture({ source, width, height, steps }: Omit<RenderRequest, 'output'>): WebGLTexture {
+    this.buffers.ensureSize(width, height);
+    let input = source;
+    for (const step of steps) {
+      step.pass.run(input, this.buffers.write, step.uniforms, step.extraTextures);
+      this.buffers.swap();
+      input = this.buffers.read.texture;
+    }
+    return input;
+  }
+
+  /**
+   * An extra working target with undefined contents, reused from `release` when the
+   * size matches: allocating GPU memory every frame costs more than drawing into it.
+   */
+  acquire(width: number, height: number): RenderTarget {
+    if (this.spare.some((t) => t.width !== width || t.height !== height)) this.freeSpare();
+    const { gl, capabilities } = this.context;
+    return this.spare.pop() ?? createRenderTarget(gl, width, height, capabilities.renderFormat);
+  }
+
+  /** Hands back a target from `acquire` for reuse. */
+  release(target: RenderTarget): void {
+    this.spare.push(target);
+  }
+
+  /** Frees the targets waiting for reuse. */
+  freeSpare(): void {
+    for (const target of this.spare) deleteRenderTarget(this.context.gl, target);
+    this.spare = [];
+  }
+
+  /** Frees the working targets; the next render allocates them again. Passes are owned by the caller and disposed separately. */
   dispose(): void {
     this.buffers.dispose();
+    this.freeSpare();
   }
 }

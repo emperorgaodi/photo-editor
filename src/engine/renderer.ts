@@ -33,7 +33,13 @@ import { Lut3d } from '@/engine/lut3d';
 import { COARSE_SPACING, FINE_SPACING, GuideTexture } from '@/engine/guideTexture';
 import { createGlContext, type GlCapabilities, type GlContext } from '@/engine/glContext';
 import { LinearSourceCache } from '@/engine/linearSource';
-import { createStandardPasses, ditherAmountFor, type StandardPasses } from '@/engine/passes';
+import {
+  createStandardPasses,
+  ditherAmountFor,
+  EIGHT_BIT_STEP,
+  type StandardPasses,
+} from '@/engine/passes';
+import type { Uniforms } from '@/engine/pass';
 import { Pipeline } from '@/engine/pipeline';
 import type { PassStep } from '@/engine/pipeline';
 import {
@@ -81,29 +87,10 @@ export interface RenderOptions {
    */
   cameraMatrix?: Float32Array;
   /**
-   * 'proxy': render at ½ resolution for responsive slider feedback.
-   * 'full' (default): render at native output resolution.
+   * 'proxy': work at no more than half the photo's resolution, for responsive slider
+   * feedback. 'full' (default): work at the resolution the view shows.
    */
   quality?: 'proxy' | 'full';
-}
-
-/** The linear-light chain (geometry + adjustments) for `edits`, or a passthrough if empty. */
-function linearChain(
-  passes: StandardPasses,
-  geometry: Geometry | undefined,
-  edits: EditParams | undefined,
-  curveStep: PassStep | null = null,
-  toneHsStep: PassStep | null = null,
-  presenceSteps: readonly PassStep[] = [],
-  detailSteps: readonly PassStep[] = [],
-  retouchStepList: readonly PassStep[] = [],
-): PassStep[] {
-  const steps = [
-    ...geometrySteps(passes, geometry),
-    ...retouchStepList,
-    ...adjustmentSteps(passes, edits, curveStep, toneHsStep, presenceSteps, detailSteps),
-  ];
-  return steps.length > 0 ? steps : [{ pass: passes.passthrough }];
 }
 
 /**
@@ -185,10 +172,10 @@ function displayedSize(image: Size, geometry: Geometry | undefined): Size {
 function adjustmentSteps(
   passes: StandardPasses,
   edits: EditParams | undefined,
-  curveStep: PassStep | null = null,
-  toneHsStep: PassStep | null = null,
-  presenceSteps: readonly PassStep[] = [],
-  detailSteps: readonly PassStep[] = [],
+  curveStep: PassStep | null,
+  toneHsStep: PassStep | null,
+  presenceSteps: readonly PassStep[],
+  detailSteps: readonly PassStep[],
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
@@ -329,7 +316,10 @@ interface GpuResources {
   context: GlContext;
   passes: StandardPasses;
   source: LinearSourceCache;
+  /** Draws the on-screen preview only; its working targets double as the cached frame. */
   pipeline: Pipeline;
+  /** Histogram, analysis and export renders, whose sizes differ from the preview's. */
+  offscreen: Pipeline;
   curveLut: CurveLut;
   lut3d: Lut3d;
   guide: GuideTexture;
@@ -347,11 +337,12 @@ function createResources(canvas: HTMLCanvasElement): GpuResources {
     passes,
     source: new LinearSourceCache(context, passes),
     pipeline: new Pipeline(context),
+    offscreen: new Pipeline(context),
     curveLut: new CurveLut(context.gl),
     lut3d: new Lut3d(context.gl),
     guide: new GuideTexture(context, passes),
     fineGuide: new GuideTexture(context, passes, FINE_SPACING),
-    hazeGuide: new GuideTexture(context, passes, COARSE_SPACING, passes.minChannel),
+    hazeGuide: new GuideTexture(context, passes, COARSE_SPACING, 'minChannel'),
     analysis: new AnalysisMaps(context),
   };
 }
@@ -393,12 +384,11 @@ function toneHsStepFor(
   edits: EditParams | undefined,
   geometry: Geometry | undefined,
   output: Size,
-  source: { texture: WebGLTexture; width: number; height: number },
-  generation: number,
+  source: Source,
 ): PassStep | null {
   if (!edits || (edits.highlights === 0 && edits.shadows === 0)) return null;
   const geometryStep = geometrySteps(resources.passes, geometry)[0] ?? null;
-  const key = `${generation}:${JSON.stringify(geometry ?? null)}`;
+  const key = `${source.generation}:${JSON.stringify(geometry ?? null)}`;
   const guide = resources.guide.ensure(source, output, geometryStep, key);
   return {
     pass: resources.passes.toneHs,
@@ -417,12 +407,11 @@ function presenceStepsFor(
   edits: EditParams | undefined,
   geometry: Geometry | undefined,
   output: Size,
-  source: { texture: WebGLTexture; width: number; height: number },
-  generation: number,
+  source: Source,
 ): PassStep[] {
   if (!edits || (edits.clarity === 0 && edits.texture === 0 && edits.dehaze === 0)) return [];
   const geometryStep = geometrySteps(resources.passes, geometry)[0] ?? null;
-  const key = `${generation}:${JSON.stringify(geometry ?? null)}`;
+  const key = `${source.generation}:${JSON.stringify(geometry ?? null)}`;
   const steps: PassStep[] = [];
   if (edits.dehaze !== 0) {
     const haze = resources.hazeGuide.ensure(source, output, geometryStep, key);
@@ -453,8 +442,8 @@ function presenceStepsFor(
 
 /**
  * The Detail steps for `edits`: noise reduction then sharpening (empty when both
- * are zero). Both are full-resolution passes that sample their own input at pixel
- * offsets, so each gets the target's texel size. Noise reduction runs first so
+ * are zero). Both sample their own input at offsets of one *photo* pixel, whatever
+ * size is being rendered, so a preview shows what the export will hold. Noise reduction runs first so
  * sharpening does not amplify the noise it would have removed.
  */
 function detailStepsFor(
@@ -593,45 +582,53 @@ function lut3dStepFor(resources: GpuResources, lut: CubeLut | null | undefined):
   ];
 }
 
-/** The full linear-light step list (geometry → adjustments → curve/detail → LUT) for `edits`, minus the display encode. */
+/** The photo on the GPU, with the number of the upload it came from. */
+interface Source {
+  texture: WebGLTexture;
+  width: number;
+  height: number;
+  generation: number;
+}
+
+/**
+ * The full linear-light step list (geometry → adjustments → curve/detail → LUT) for
+ * `options`, minus the display encode. Empty when nothing changes the photo.
+ *
+ * The only place the chain is assembled: preview, split, histogram and export all use
+ * it, so an adjustment cannot be missing from one of them.
+ *
+ * @param displayed The photo's full size after geometry, not the size being rendered.
+ */
 function linearStepsFor(
   resources: GpuResources,
-  edits: EditParams | undefined,
-  geometry: Geometry | undefined,
-  curve: ChannelCurves | undefined,
-  lut: CubeLut | null | undefined,
-  output: Size,
-  source: { texture: WebGLTexture; width: number; height: number },
-  generation: number,
-  retouch: readonly RetouchSpot[] | undefined = undefined,
-  cameraMatrix?: Float32Array,
-  redEye: readonly RedEyeSpot[] | undefined = undefined,
+  source: Source,
+  displayed: Size,
+  options: RenderOptions,
 ): PassStep[] {
-  const steps = [
-    ...geometrySteps(resources.passes, geometry),
-    ...retouchSteps(resources.passes, retouch, output),
-    ...redEyeSteps(resources.passes, redEye, output),
-    ...(cameraMatrix
-      ? [{ pass: resources.passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }]
-      : []),
+  const { passes } = resources;
+  const { edits, geometry, cameraMatrix } = options;
+  return [
+    ...geometrySteps(passes, geometry),
+    ...retouchSteps(passes, options.retouch, displayed),
+    ...redEyeSteps(passes, options.redEye, displayed),
+    ...(cameraMatrix ? [{ pass: passes.cameraMatrix, uniforms: { u_matrix: cameraMatrix } }] : []),
     ...adjustmentSteps(
-      resources.passes,
+      passes,
       edits,
-      curveStepFor(resources, curve, edits),
-      toneHsStepFor(resources, edits, geometry, output, source, generation),
-      presenceStepsFor(resources, edits, geometry, output, source, generation),
-      detailStepsFor(resources.passes, edits, output),
+      curveStepFor(resources, options.curve, edits),
+      toneHsStepFor(resources, edits, geometry, displayed, source),
+      presenceStepsFor(resources, edits, geometry, displayed, source),
+      detailStepsFor(passes, edits, displayed),
     ),
-    ...lut3dStepFor(resources, lut),
+    ...lut3dStepFor(resources, options.lut),
   ];
-  // A pipeline needs at least one pass; an unedited base copies the source.
-  return steps.length > 0 ? steps : [{ pass: resources.passes.passthrough }];
 }
 
 /** What an image-driven mask needs to line its analysis map up with the output. */
 interface MaskView {
   geometry: Geometry | undefined;
-  output: Size;
+  /** The photo's full size after geometry. */
+  displayed: Size;
 }
 
 /** Renders a mask's coverage into `target` (all channels hold the 0..1 value). */
@@ -687,7 +684,7 @@ function renderMaskInto(
     const map = resources.analysis.textureFor(
       mask.kind,
       { step: geometryStep, key: JSON.stringify(view.geometry ?? null) },
-      view.output,
+      view.displayed,
     );
     // Without a depth map the empty texture reads as "depth 0", which a wide range would
     // select: a missing map must cover nothing, so it takes the plain coverage path.
@@ -742,89 +739,83 @@ function refineCoverage(
   return scratchA;
 }
 
+/** Whether `mask` selects by the photo's own colours. */
+function readsPhoto({ kind }: Mask): boolean {
+  return kind === 'luminance' || kind === 'colorRange';
+}
+
 /**
- * Renders the global chain into a linear target, then composites each local
- * adjustment over it by its mask. Returns the target holding the result (the
- * caller frees it). Locals apply only when global `edits` are present.
+ * Renders the global chain into a linear target of size `output`, then composites each
+ * local adjustment over it by its mask. Returns the target holding the result (the
+ * caller releases it to `pipeline`). Locals apply only when global `edits` are present.
+ *
+ * @param displayed The photo's full size after geometry.
  */
 function composeEdited(
   resources: GpuResources,
-  source: { texture: WebGLTexture; width: number; height: number },
+  pipeline: Pipeline,
+  source: Source,
   output: Size,
+  displayed: Size,
   options: RenderOptions,
-  generation: number,
 ): RenderTarget {
-  const { gl } = resources.context;
-  const format = resources.context.capabilities.renderFormat;
-  const base = createRenderTarget(gl, output.width, output.height, format);
-  resources.pipeline.render({
-    source: source.texture,
-    width: output.width,
-    height: output.height,
-    output: base,
-    steps: linearStepsFor(
-      resources,
-      options.edits,
-      options.geometry,
-      options.curve,
-      options.lut,
-      output,
-      source,
-      generation,
-      options.retouch,
-      options.cameraMatrix,
-      options.redEye,
-    ),
-  });
-
+  const { passes } = resources;
   const locals = options.edits ? (options.locals ?? []) : [];
-  if (locals.length === 0) return base;
+  const allocated: RenderTarget[] = [];
+  const allocate = () => {
+    const target = pipeline.acquire(output.width, output.height);
+    allocated.push(target);
+    return target;
+  };
+  const renderChain = (chain: RenderOptions, target: RenderTarget) => {
+    const steps = linearStepsFor(resources, source, displayed, chain);
+    pipeline.render({
+      source: source.texture,
+      ...output,
+      output: target,
+      // A pipeline needs at least one pass; an unedited base copies the source.
+      steps: steps.length > 0 ? steps : [{ pass: passes.passthrough }],
+    });
+  };
 
-  const adjusted = createRenderTarget(gl, output.width, output.height, format);
-  const maskRT = createRenderTarget(gl, output.width, output.height, format);
-  const needsComposite = locals.some((local) => (local.components?.length ?? 0) > 0);
-  const componentRT = needsComposite
-    ? createRenderTarget(gl, output.width, output.height, format)
-    : null;
-  const compositeRT = needsComposite
-    ? createRenderTarget(gl, output.width, output.height, format)
-    : null;
-  const needsRefine = locals.some((local) => isActiveRefine(local.refine));
-  const refineA = needsRefine ? createRenderTarget(gl, output.width, output.height, format) : null;
-  const refineB = needsRefine ? createRenderTarget(gl, output.width, output.height, format) : null;
-  let current = base;
-  let scratch = createRenderTarget(gl, output.width, output.height, format);
+  let current: RenderTarget | null = null;
   try {
+    current = allocate();
+    renderChain(options, current);
+    if (locals.length === 0) return current;
+
+    const adjusted = allocate();
+    const maskRT = allocate();
+    let scratch = allocate();
+    const needsComposite = locals.some((local) => (local.components?.length ?? 0) > 0);
+    const componentRT = needsComposite ? allocate() : null;
+    const compositeRT = needsComposite ? allocate() : null;
+    const needsRefine = locals.some((local) => isActiveRefine(local.refine));
+    const refineA = needsRefine ? allocate() : null;
+    const refineB = needsRefine ? allocate() : null;
+    const maskView: MaskView = { geometry: options.geometry, displayed };
+
+    // Range masks select by the photo's colours, so they need it cropped and turned
+    // like the output; otherwise the mask lands on the wrong part of the picture.
+    let photo = source.texture;
+    const geometryStep = geometrySteps(passes, options.geometry)[0];
+    const masks = locals.flatMap((l) => [l.mask, ...(l.components ?? []).map((c) => c.mask)]);
+    if (geometryStep && masks.some(readsPhoto)) {
+      const aligned = allocate();
+      geometryStep.pass.run(source.texture, aligned, geometryStep.uniforms);
+      photo = aligned.texture;
+    }
+
     for (const local of locals) {
-      const merged = { ...options.edits!, ...local.params };
-      resources.pipeline.render({
-        source: source.texture,
-        width: output.width,
-        height: output.height,
-        output: adjusted,
-        steps: linearStepsFor(
-          resources,
-          merged,
-          options.geometry,
-          options.curve,
-          options.lut,
-          output,
-          source,
-          generation,
-          options.retouch,
-          options.cameraMatrix,
-          options.redEye,
-        ),
-      });
-      const maskView: MaskView = { geometry: options.geometry, output };
-      renderMaskInto(resources, local.mask, source.texture, maskRT, maskView);
+      renderChain({ ...options, edits: { ...options.edits!, ...local.params } }, adjusted);
+      renderMaskInto(resources, local.mask, photo, maskRT, maskView);
       // Ping-pong between maskRT and compositeRT, folding in each component.
       let coverage = maskRT;
       let target = compositeRT;
       if (componentRT && target) {
         for (const component of local.components ?? []) {
-          renderMaskInto(resources, component.mask, source.texture, componentRT, maskView);
-          resources.passes.maskCombine.run(
+          renderMaskInto(resources, component.mask, photo, componentRT, maskView);
+          passes.maskCombine.run(
             coverage.texture,
             target,
             { u_subtract: component.mode === 'subtract' },
@@ -836,24 +827,41 @@ function composeEdited(
       if (refineA && refineB && local.refine && isActiveRefine(local.refine)) {
         coverage = refineCoverage(resources, coverage, local.refine, refineA, refineB);
       }
-      resources.passes.mixMask.run(adjusted.texture, scratch, { u_invert: local.invert }, [
+      passes.mixMask.run(adjusted.texture, scratch, { u_invert: local.invert }, [
         { name: 'u_base', texture: current.texture, unit: 1 },
         { name: 'u_mask', texture: coverage.texture, unit: 2 },
       ]);
-      const tmp = current;
-      current = scratch;
-      scratch = tmp;
+      [current, scratch] = [scratch, current];
     }
     return current;
+  } catch (error) {
+    current = null; // Nothing is returned, so free every target below.
+    throw error;
   } finally {
-    deleteRenderTarget(gl, adjusted);
-    deleteRenderTarget(gl, maskRT);
-    if (componentRT) deleteRenderTarget(gl, componentRT);
-    if (compositeRT) deleteRenderTarget(gl, compositeRT);
-    if (refineA) deleteRenderTarget(gl, refineA);
-    if (refineB) deleteRenderTarget(gl, refineB);
-    deleteRenderTarget(gl, scratch); // the stale result buffer; `current` is returned
+    for (const target of allocated) if (target !== current) pipeline.release(target);
   }
+}
+
+/** The size to render the preview at, given the photo's `displayed` size. */
+function previewSize(view: View, displayed: Size, quality: RenderOptions['quality']): Size {
+  // Rendering more pixels than the screen shows is wasted: a 24 MP photo fitted to a
+  // window is about 1.5 MP. While zooming, the size moves in powers of two so the GPU
+  // textures are not reallocated on every wheel step.
+  const shown = view.mode === 'fit' ? view.zoom : 2 ** Math.ceil(Math.log2(view.zoom));
+  const scale = Math.min(quality === 'proxy' ? 0.5 : 1, shown);
+  return {
+    width: Math.max(1, Math.round(displayed.width * scale)),
+    height: Math.max(1, Math.round(displayed.height * scale)),
+  };
+}
+
+/** The last edited preview, kept so that moving the view re-runs only the final pass. */
+interface CachedFrame {
+  /** Everything the pixels depend on, compared by identity. */
+  key: readonly unknown[];
+  texture: WebGLTexture;
+  /** Set when `texture` is its own target rather than a pipeline buffer. */
+  owned: RenderTarget | null;
 }
 
 /** Whether `options` has any local adjustment to composite (needs global edits present). */
@@ -872,6 +880,8 @@ export class Renderer {
   private resources: GpuResources | null;
   private image: Size | null = null;
   private conversions = 0;
+  private analysisVersion = 0;
+  private frame: CachedFrame | null = null;
 
   /**
    * @param canvas The canvas to draw into. Its `width`/`height` are the drawing
@@ -940,7 +950,9 @@ export class Renderer {
   /** Unloads the photo and frees its GPU memory (including its analysis maps). */
   clearImage(): void {
     this.resources?.source.release();
-    this.resources?.analysis.clear();
+    this.clearAnalysisMaps();
+    this.dropFrame();
+    this.resources?.pipeline.dispose();
     this.image = null;
   }
 
@@ -955,11 +967,13 @@ export class Renderer {
    */
   setAnalysisMap(kind: AnalysisKind, map: AnalysisMap | null): void {
     this.requireResources().analysis.set(kind, map);
+    this.analysisVersion += 1;
   }
 
   /** Drops every analysis map (use when a different photo is opened). */
   clearAnalysisMaps(): void {
     this.resources?.analysis.clear();
+    this.analysisVersion += 1;
   }
 
   /**
@@ -975,162 +989,123 @@ export class Renderer {
     if (!resources || resources.context.gl.isContextLost()) return;
 
     const { gl } = resources.context;
-    const source = resources.source.current;
+    const source = this.currentSource();
     if (!source || !this.image) {
       clearCanvas(gl, background);
       return;
     }
 
-    if (options.split != null) {
-      this.renderSplit(view, background, options, source, this.image);
-      return;
-    }
-
+    const displayed = displayedSize(this.image, options.geometry);
     const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
-    const fullOutput = displayedSize(this.image, options.geometry);
-    const proxyScale = options.quality === 'proxy' ? 0.5 : 1;
-    const output =
-      proxyScale < 1
-        ? {
-            width: Math.max(1, Math.round(fullOutput.width * proxyScale)),
-            height: Math.max(1, Math.round(fullOutput.height * proxyScale)),
-          }
-        : fullOutput;
-
-    // Local adjustments need an offscreen composite; encode it to the canvas.
-    if (hasLocals(options)) {
-      const edited = composeEdited(resources, source, output, options, this.conversions);
-      try {
-        resources.passes.linearToSrgb.run(edited.texture, null, {
-          u_ditherAmount: ditherAmountFor(null),
-          u_uvTransform: uvTransform(view, viewport, output),
-          u_background: background,
-          u_showClipping: options.showClipping ?? false,
-          u_gamutWarn: options.gamutWarn ?? false,
-        });
-      } finally {
-        deleteRenderTarget(gl, edited);
-      }
+    const uniforms = {
+      u_ditherAmount: ditherAmountFor(null),
+      // Always the full size: the view's zoom is measured in photo pixels.
+      u_uvTransform: uvTransform(view, viewport, displayed),
+      u_background: background,
+    };
+    const output = previewSize(view, displayed, options.quality);
+    const edited = this.editedTexture(resources, source, output, displayed, options);
+    if (options.split != null) {
+      this.drawSplit(resources, source, edited, output, options, {
+        ...uniforms,
+        u_split: options.split,
+        u_viewportWidth: viewport.width,
+      });
       return;
     }
-
-    resources.pipeline.render({
-      source: source.texture,
-      width: output.width,
-      height: output.height,
-      steps: [
-        ...geometrySteps(resources.passes, options.geometry),
-        ...retouchSteps(resources.passes, options.retouch, output),
-        ...adjustmentSteps(
-          resources.passes,
-          options.edits,
-          curveStepFor(resources, options.curve, options.edits),
-          toneHsStepFor(
-            resources,
-            options.edits,
-            options.geometry,
-            output,
-            source,
-            this.conversions,
-          ),
-          presenceStepsFor(
-            resources,
-            options.edits,
-            options.geometry,
-            output,
-            source,
-            this.conversions,
-          ),
-          detailStepsFor(resources.passes, options.edits, output),
-        ),
-        ...lut3dStepFor(resources, options.lut),
-        {
-          pass: resources.passes.linearToSrgb,
-          uniforms: {
-            u_ditherAmount: ditherAmountFor(null),
-            u_uvTransform: uvTransform(view, viewport, output),
-            u_background: background,
-            // Set every frame; uniforms persist per program (Pass), so leaving it
-            // unset would let a previous clipping frame leak into later renders.
-            u_showClipping: options.showClipping ?? false,
-            u_gamutWarn: options.gamutWarn ?? false,
-          },
-        },
-      ],
-    });
+    resources.source.withMinification(() =>
+      resources.passes.linearToSrgb.run(edited, null, {
+        ...uniforms,
+        // Set every frame; uniforms persist per program (Pass), so leaving it
+        // unset would let a previous clipping frame leak into later renders.
+        u_showClipping: options.showClipping ?? false,
+        u_gamutWarn: options.gamutWarn ?? false,
+      }),
+    );
   }
 
-  /**
-   * Before/after split: renders the edited and original chains into two linear
-   * targets and composites them to the canvas with a screen-space divider.
-   */
-  private renderSplit(
-    view: View,
-    background: Rgb,
+  /** The edited photo in linear light at `output` size, reused while its inputs are the same. */
+  private editedTexture(
+    resources: GpuResources,
+    source: Source,
+    output: Size,
+    displayed: Size,
     options: RenderOptions,
-    source: { texture: WebGLTexture; width: number; height: number },
-    image: Size,
+  ): WebGLTexture {
+    const { edits, curve, lut, geometry, cameraMatrix } = options;
+    const orNull = <T>(list: readonly T[] | undefined) => (list?.length ? list : null);
+    const key = [
+      ...[source.generation, this.analysisVersion, output.width, output.height],
+      ...[edits, curve, lut, geometry, cameraMatrix],
+      ...[orNull(options.locals), orNull(options.retouch), orNull(options.redEye)],
+    ];
+    if (this.frame && key.every((value, i) => value === this.frame!.key[i])) {
+      return this.frame.texture;
+    }
+    this.dropFrame();
+
+    // Assembling the steps also builds the blurred guides. They are shared with exports,
+    // so build them now, before the photo's sampling is switched for the preview.
+    const steps = linearStepsFor(resources, source, displayed, options);
+    if (steps.length === 0 && !hasLocals(options)) return source.texture;
+    if (hasLocals(options)) {
+      for (const { params } of options.locals ?? []) {
+        const merged = { ...edits!, ...params };
+        toneHsStepFor(resources, merged, geometry, displayed, source);
+        presenceStepsFor(resources, merged, geometry, displayed, source);
+      }
+    }
+    this.frame = resources.source.withMinification((): CachedFrame => {
+      if (!hasLocals(options)) {
+        resources.pipeline.freeSpare(); // Only masks need the extra targets.
+        const request = { source: source.texture, ...output, steps };
+        return { key, texture: resources.pipeline.renderToTexture(request), owned: null };
+      }
+      const { pipeline } = resources;
+      const owned = composeEdited(resources, pipeline, source, output, displayed, options);
+      return { key, texture: owned.texture, owned };
+    });
+    return this.frame.texture;
+  }
+
+  /** Forgets the cached preview. */
+  private dropFrame(): void {
+    const owned = this.frame?.owned;
+    this.frame = null;
+    if (owned) this.resources?.pipeline.release(owned);
+  }
+
+  /** The loaded photo with its upload number, or `null`. */
+  private currentSource(): Source | null {
+    const target = this.resources?.source.current;
+    if (!target) return null;
+    const { texture, width, height } = target;
+    return { texture, width, height, generation: this.conversions };
+  }
+
+  /** Before/after split: the original left of a screen-space divider, the edit right of it. */
+  private drawSplit(
+    resources: GpuResources,
+    source: Source,
+    edited: WebGLTexture,
+    output: Size,
+    { geometry }: RenderOptions,
+    uniforms: Uniforms,
   ): void {
-    const resources = this.requireResources();
-    const { gl } = resources.context;
-    const format = resources.context.capabilities.renderFormat;
-    const output = displayedSize(image, options.geometry);
-    const after = createRenderTarget(gl, output.width, output.height, format);
-    const before = createRenderTarget(gl, output.width, output.height, format);
+    const { gl, capabilities } = resources.context;
+    const step = geometrySteps(resources.passes, geometry)[0];
+    const before = step
+      ? createRenderTarget(gl, output.width, output.height, capabilities.renderFormat)
+      : null;
     try {
-      const chain = { source: source.texture, width: output.width, height: output.height };
-      resources.pipeline.render({
-        ...chain,
-        output: after,
-        steps: [
-          ...linearChain(
-            resources.passes,
-            options.geometry,
-            options.edits,
-            curveStepFor(resources, options.curve, options.edits),
-            toneHsStepFor(
-              resources,
-              options.edits,
-              options.geometry,
-              output,
-              source,
-              this.conversions,
-            ),
-            presenceStepsFor(
-              resources,
-              options.edits,
-              options.geometry,
-              output,
-              source,
-              this.conversions,
-            ),
-            detailStepsFor(resources.passes, options.edits, output),
-            retouchSteps(resources.passes, options.retouch, output),
-          ),
-          ...lut3dStepFor(resources, options.lut),
-        ],
+      resources.source.withMinification(() => {
+        if (step && before) step.pass.run(source.texture, before, step.uniforms);
+        resources.passes.splitOutput.run(edited, null, uniforms, [
+          { name: 'u_before', texture: before?.texture ?? source.texture, unit: 1 },
+        ]);
       });
-      resources.pipeline.render({
-        ...chain,
-        output: before,
-        steps: linearChain(resources.passes, options.geometry, undefined),
-      });
-      const viewport = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
-      resources.passes.splitOutput.run(
-        after.texture,
-        null,
-        {
-          u_ditherAmount: ditherAmountFor(null),
-          u_uvTransform: uvTransform(view, viewport, output),
-          u_background: background,
-          u_split: options.split ?? 0.5,
-          u_viewportWidth: viewport.width,
-        },
-        [{ name: 'u_before', texture: before.texture, unit: 1 }],
-      );
     } finally {
-      deleteRenderTarget(gl, after);
-      deleteRenderTarget(gl, before);
+      if (before) deleteRenderTarget(gl, before);
     }
   }
 
@@ -1151,7 +1126,7 @@ export class Renderer {
     const { width, height } = fitWithin(this.image, maxEdge);
     const target = createRenderTarget(gl, width, height, 'rgba8');
     try {
-      resources.pipeline.render({
+      resources.offscreen.render({
         source: source.texture,
         width,
         height,
@@ -1185,72 +1160,13 @@ export class Renderer {
     lut?: CubeLut | null,
     locals?: readonly LocalAdjustment[],
     retouch?: readonly RetouchSpot[],
+    redEye?: readonly RedEyeSpot[],
   ): ImageData | null {
-    const resources = this.resources;
-    if (!resources || resources.context.gl.isContextLost()) return null;
-    const source = resources.source.current;
-    if (!source || !this.image) return null;
+    if (!this.image || !this.resources || this.resources.context.gl.isContextLost()) return null;
 
-    const { gl } = resources.context;
-    const { width, height } = fitWithin(displayedSize(this.image, geometry), HISTOGRAM_MAX_EDGE);
-    const target = createRenderTarget(gl, width, height, 'rgba8');
-    const options: RenderOptions = { edits, geometry, curve, lut, locals, retouch };
-    try {
-      if (hasLocals(options)) {
-        const edited = composeEdited(
-          resources,
-          source,
-          { width, height },
-          options,
-          this.conversions,
-        );
-        try {
-          resources.passes.linearToSrgb.run(edited.texture, target, {
-            u_ditherAmount: 0,
-            u_background: [0, 0, 0],
-            u_showClipping: false,
-          });
-        } finally {
-          deleteRenderTarget(gl, edited);
-        }
-        const px = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
-        return new ImageData(new Uint8ClampedArray(px.buffer), width, height);
-      }
-      resources.pipeline.render({
-        source: source.texture,
-        width,
-        height,
-        output: target,
-        steps: [
-          ...geometrySteps(resources.passes, geometry),
-          ...retouchSteps(resources.passes, retouch, { width, height }),
-          ...adjustmentSteps(
-            resources.passes,
-            edits,
-            curveStepFor(resources, curve, edits),
-            toneHsStepFor(resources, edits, geometry, { width, height }, source, this.conversions),
-            presenceStepsFor(
-              resources,
-              edits,
-              geometry,
-              { width, height },
-              source,
-              this.conversions,
-            ),
-            detailStepsFor(resources.passes, edits, { width, height }),
-          ),
-          ...lut3dStepFor(resources, lut),
-          {
-            pass: resources.passes.linearToSrgb,
-            uniforms: { u_ditherAmount: 0, u_background: [0, 0, 0], u_showClipping: false },
-          },
-        ],
-      });
-      const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
-      return new ImageData(new Uint8ClampedArray(pixels.buffer), width, height);
-    } finally {
-      deleteRenderTarget(gl, target);
-    }
+    const output = fitWithin(displayedSize(this.image, geometry), HISTOGRAM_MAX_EDGE);
+    const options = { edits, geometry, curve, lut, locals, retouch, redEye };
+    return this.readEdited(output, options, 0);
   }
 
   /**
@@ -1269,60 +1185,51 @@ export class Renderer {
     lut?: CubeLut | null,
     locals?: readonly LocalAdjustment[],
     retouch?: readonly RetouchSpot[],
+    redEye?: readonly RedEyeSpot[],
   ): ImageData {
     const resources = this.requireResources();
-    const source = resources.source.current;
-    if (!source || !this.image) throw new Error('There is no photo to export.');
+    if (!this.image) throw new Error('There is no photo to export.');
+    const options = { edits, geometry, curve, lut, locals, retouch, redEye };
+    try {
+      return this.readEdited(displayedSize(this.image, geometry), options, EIGHT_BIT_STEP);
+    } finally {
+      resources.offscreen.dispose(); // Hand the full-size working memory straight back.
+    }
+  }
 
+  /** Renders the edited photo offscreen at `output` size and reads it back, top row first. */
+  private readEdited(output: Size, options: RenderOptions, dither: number): ImageData {
+    const resources = this.requireResources();
+    const source = this.currentSource();
+    if (!source || !this.image) throw new Error('There is no photo to read.');
     const { gl } = resources.context;
-    const output = displayedSize(this.image, geometry);
+    const { offscreen } = resources;
+    const displayed = displayedSize(this.image, options.geometry);
+    const encode: PassStep = {
+      pass: resources.passes.linearToSrgb,
+      uniforms: {
+        u_ditherAmount: dither,
+        u_background: [0, 0, 0],
+        u_showClipping: false,
+        u_gamutWarn: false,
+      },
+    };
     const target = createRenderTarget(gl, output.width, output.height, 'rgba8');
-    const options: RenderOptions = { edits, geometry, curve, lut, locals, retouch };
     try {
       if (hasLocals(options)) {
-        const edited = composeEdited(resources, source, output, options, this.conversions);
+        const edited = composeEdited(resources, offscreen, source, output, displayed, options);
         try {
-          resources.passes.linearToSrgb.run(edited.texture, target, {
-            u_ditherAmount: ditherAmountFor(target),
-            u_background: [0, 0, 0],
-            u_showClipping: false,
-          });
+          encode.pass.run(edited.texture, target, encode.uniforms);
         } finally {
-          deleteRenderTarget(gl, edited);
+          offscreen.release(edited);
         }
-        const px = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
-        return new ImageData(new Uint8ClampedArray(px.buffer), output.width, output.height);
+      } else {
+        const steps = [...linearStepsFor(resources, source, displayed, options), encode];
+        offscreen.render({ source: source.texture, ...output, output: target, steps });
       }
-      resources.pipeline.render({
-        source: source.texture,
-        width: output.width,
-        height: output.height,
-        output: target,
-        steps: [
-          ...geometrySteps(resources.passes, geometry),
-          ...retouchSteps(resources.passes, retouch, output),
-          ...adjustmentSteps(
-            resources.passes,
-            edits,
-            curveStepFor(resources, curve, edits),
-            toneHsStepFor(resources, edits, geometry, output, source, this.conversions),
-            presenceStepsFor(resources, edits, geometry, output, source, this.conversions),
-            detailStepsFor(resources.passes, edits, output),
-          ),
-          ...lut3dStepFor(resources, lut),
-          {
-            pass: resources.passes.linearToSrgb,
-            uniforms: {
-              u_ditherAmount: ditherAmountFor(target),
-              u_background: [0, 0, 0],
-              u_showClipping: false,
-            },
-          },
-        ],
-      });
       // readPixels always allocates a plain ArrayBuffer; wrap it without copying.
-      const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
       // Offscreen targets keep image row 0 at texture row 0, so no flip is needed.
+      const pixels = readRgba8(gl, target) as Uint8Array<ArrayBuffer>;
       return new ImageData(new Uint8ClampedArray(pixels.buffer), output.width, output.height);
     } finally {
       deleteRenderTarget(gl, target);
@@ -1345,11 +1252,14 @@ export class Renderer {
     const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
     const px = clamp(x * (source.width - 1), source.width - 1);
     const py = clamp(y * (source.height - 1), source.height - 1);
-    const pixel = new Float32Array(4);
+    // GPUs without float render targets keep the photo in 8 bits and can only be read as such.
+    const isFloat = source.format === 'rgba16f';
+    const pixel = isFloat ? new Float32Array(4) : new Uint8Array(4);
+    const scale = isFloat ? 1 : 1 / 255;
     gl.bindFramebuffer(gl.FRAMEBUFFER, source.framebuffer);
-    gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, pixel);
+    gl.readPixels(px, py, 1, 1, gl.RGBA, isFloat ? gl.FLOAT : gl.UNSIGNED_BYTE, pixel);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return [pixel[0] ?? 0, pixel[1] ?? 0, pixel[2] ?? 0];
+    return [(pixel[0] ?? 0) * scale, (pixel[1] ?? 0) * scale, (pixel[2] ?? 0) * scale];
   }
 
   /** Frees all GPU resources and stops listening for context events. */
@@ -1357,12 +1267,14 @@ export class Renderer {
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
     const resources = this.resources;
+    this.dropFrame();
     this.resources = null;
     this.image = null;
     if (!resources || resources.context.gl.isContextLost()) return;
     resources.source.release();
     resources.analysis.dispose();
     resources.pipeline.dispose();
+    resources.offscreen.dispose();
     resources.passes.dispose();
     resources.curveLut.dispose();
     resources.lut3d.dispose();
@@ -1382,6 +1294,7 @@ export class Renderer {
     // Every GPU object is already invalid; there is nothing to delete.
     this.resources = null;
     this.image = null;
+    this.frame = null;
     this.callbacks.onContextLost?.();
   };
 

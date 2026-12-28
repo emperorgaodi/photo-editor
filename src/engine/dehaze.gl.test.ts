@@ -32,7 +32,7 @@ function apply(amount: number): number {
   expect(context.capabilities.hasFloatRenderTargets).toBe(true);
   const { gl } = context;
   const passes = createStandardPasses(gl);
-  const haze = new GuideTexture(context, passes, 0.005, passes.minChannel);
+  const haze = new GuideTexture(context, passes, 0.005, 'minChannel');
   onCleanup(() => {
     passes.dispose();
     haze.dispose();

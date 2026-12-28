@@ -13,6 +13,7 @@ import { uploadImageBitmap, uploadRaw16 } from '@/engine/texture';
 interface CacheEntry {
   key: string;
   target: RenderTarget;
+  hasMipmaps: boolean;
 }
 
 export class LinearSourceCache {
@@ -52,7 +53,7 @@ export class LinearSourceCache {
     try {
       target = createRenderTarget(gl, bitmap.width, bitmap.height, capabilities.renderFormat);
       this.passes.srgbToLinear.run(encoded, target);
-      this.entry = { key, target };
+      this.entry = { key, target, hasMipmaps: this.buildMipmaps(target) };
       return target;
     } catch (error) {
       if (target) deleteRenderTarget(gl, target);
@@ -81,7 +82,7 @@ export class LinearSourceCache {
       // Pixels are already linear — copy into the render target without gamma.
       target = createRenderTarget(gl, width, height, capabilities.renderFormat);
       this.passes.passthrough.run(encoded, target);
-      this.entry = { key, target };
+      this.entry = { key, target, hasMipmaps: this.buildMipmaps(target) };
       return target;
     } catch (error) {
       if (target) deleteRenderTarget(gl, target);
@@ -89,6 +90,37 @@ export class LinearSourceCache {
     } finally {
       gl.deleteTexture(encoded);
     }
+  }
+
+  /**
+   * Runs `draw` with the photo sampled through its mipmaps, so a render at a fraction
+   * of the photo's size averages its pixels instead of skipping most of them.
+   */
+  withMinification<T>(draw: () => T): T {
+    if (!this.entry?.hasMipmaps) return draw();
+    const { gl } = this.context;
+    const { texture } = this.entry.target;
+    const setMinFilter = (filter: number) => {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    };
+    setMinFilter(gl.LINEAR_MIPMAP_LINEAR);
+    try {
+      return draw();
+    } finally {
+      setMinFilter(gl.LINEAR);
+    }
+  }
+
+  /** Builds the photo's mipmaps. `false` if the GPU refuses, and previews go without. */
+  private buildMipmaps(target: RenderTarget): boolean {
+    const { gl } = this.context;
+    while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()); // Drop older errors.
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    return gl.getError() === gl.NO_ERROR;
   }
 
   /** Frees the cached texture. The next `load` converts again. */
