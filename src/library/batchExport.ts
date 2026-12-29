@@ -11,11 +11,13 @@
  */
 import JSZip from 'jszip';
 import { migrate } from '@/edits/migrate';
+import { withoutSections } from '@/edits/sections';
 import { Renderer } from '@/engine/renderer';
 import { encodeImage, exportFileName, type ExportOptions } from '@/io/export';
 import { decodeInBackground } from '@/io/decoder';
 import { fileNameFromId, getBlob, getPhotoRecord, type PhotoRecord } from '@/library/db';
 import { composeSource } from '@/app/patchCompositor';
+import { useUiStore } from '@/store/uiStore';
 
 /** Progress for a running batch export. */
 export interface BatchProgress {
@@ -65,6 +67,12 @@ async function renderToJpeg(
   maxEdge: number,
 ): Promise<Blob> {
   const state = migrate(record.edits);
+  // The switches apply to every photo in the editor, not only the open one.
+  const { params, curve } = withoutSections(
+    state.global,
+    state.curve,
+    useUiStore.getState().disabledSections,
+  );
   const decoded = await decodeInBackground(blob, record.name, state.global.demosaicQual);
   const fitted = await fitToGpu(decoded, maxEdge);
   // Bake content-aware-fill patches onto the source, matching the editor.
@@ -72,9 +80,9 @@ async function renderToJpeg(
   try {
     renderer.setImage(record.id, bitmap);
     const image = renderer.readImage(
-      state.global,
+      params,
       state.geometry,
-      state.curve,
+      curve,
       null,
       state.locals,
       state.retouch,

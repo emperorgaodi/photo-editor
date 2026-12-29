@@ -53,7 +53,7 @@ interface BubbleSectionProps {
  * A standalone glass-card section for the right panel.
  * Has a toggle dot (enabled/disabled) + collapse chevron in the header.
  * When disabled, section content is dimmed and its edit effects are bypassed
- * (Viewport.tsx reads disabledSections from uiStore and filters params).
+ * in the preview and in exports (see `withoutSections`).
  */
 export function BubbleSection({
   id,

@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
 import { getCurrentPhotoId } from '@/app/editPersistence';
 import type { Renderer } from '@/engine/renderer';
+import { withoutSections } from '@/edits/sections';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
+import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 import {
   DEFAULT_EXPORT_OPTIONS,
@@ -89,10 +91,15 @@ export async function renderExport(
   prefs: ExportPrefs,
 ): Promise<Blob> {
   const edit = useEditStore.getState();
-  const image = renderer.readImage(
+  const { params, curve } = withoutSections(
     edit.params,
-    edit.geometry,
     edit.curve,
+    useUiStore.getState().disabledSections,
+  );
+  const image = renderer.readImage(
+    params,
+    edit.geometry,
+    curve,
     useLutStore.getState().cube,
     edit.locals,
     edit.retouch,

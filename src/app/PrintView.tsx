@@ -22,8 +22,10 @@ import {
   type Orientation,
   type PrintSettings,
 } from '@/io/printLayout';
+import { withoutSections } from '@/edits/sections';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
+import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 
 export interface PrintViewProps {
@@ -126,10 +128,15 @@ function toSettings(p: PrintPrefs): PrintSettings {
 function readSource(renderer: ExportRenderer) {
   try {
     const s = useEditStore.getState();
-    const image = renderer.readImage(
+    const { params, curve } = withoutSections(
       s.params,
-      s.geometry,
       s.curve,
+      useUiStore.getState().disabledSections,
+    );
+    const image = renderer.readImage(
+      params,
+      s.geometry,
+      curve,
       useLutStore.getState().cube,
       s.locals,
       s.retouch,
