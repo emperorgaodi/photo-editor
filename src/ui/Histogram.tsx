@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { EDIT_RANGES } from '@/edits/ranges';
+import { withoutSections } from '@/edits/sections';
 import styles from '@/ui/Histogram.module.css';
 import { useHistStore } from '@/store/histStore';
 import {
@@ -27,6 +28,7 @@ import { useMetadataStore } from '@/store/metadataStore';
 import { useEditStore } from '@/store/editStore';
 import { useLutStore } from '@/store/lutStore';
 import { usePhotoStore } from '@/store/photoStore';
+import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 
 /** Drawing resolution: one column per bin; CSS stretches it to the panel width. */
@@ -93,6 +95,7 @@ export function Histogram({ renderer }: HistogramProps) {
   const locals = useEditStore((state) => state.locals);
   const retouch = useEditStore((state) => state.retouch);
   const redEye = useEditStore((state) => state.redEye);
+  const disabledSections = useUiStore((state) => state.disabledSections);
   const metadata = useMetadataStore((state) => state.metadata);
   const [hover, setHover] = useState<ReturnType<typeof histogramRegion> | null>(null);
   const drag = useRef<{
@@ -166,14 +169,15 @@ export function Histogram({ renderer }: HistogramProps) {
 
     // Defer one frame so a just-uploaded photo is on the GPU before we read it.
     const frame = requestAnimationFrame(() => {
+      const shown = withoutSections({ params, curve, locals, redEye }, disabledSections);
       const sample = renderer.readHistogramSample(
-        params,
+        shown.params,
         geometry,
-        curve,
+        shown.curve,
         lut,
-        locals,
+        shown.locals,
         retouch,
-        redEye,
+        shown.redEye,
       );
       if (sample) {
         const bins = computeHistogram(sample);
@@ -184,7 +188,19 @@ export function Histogram({ renderer }: HistogramProps) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderer, image, fileName, params, geometry, curve, lut, locals, retouch, redEye]);
+  }, [
+    renderer,
+    image,
+    fileName,
+    params,
+    geometry,
+    curve,
+    lut,
+    locals,
+    retouch,
+    redEye,
+    disabledSections,
+  ]);
 
   return (
     <section className={styles.root} aria-labelledby="histogram-heading">

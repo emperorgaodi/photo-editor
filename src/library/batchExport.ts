@@ -68,9 +68,8 @@ async function renderToJpeg(
 ): Promise<Blob> {
   const state = migrate(record.edits);
   // The switches apply to every photo in the editor, not only the open one.
-  const { params, curve } = withoutSections(
-    state.global,
-    state.curve,
+  const { params, curve, locals, redEye } = withoutSections(
+    { ...state, params: state.global },
     useUiStore.getState().disabledSections,
   );
   const decoded = await decodeInBackground(blob, record.name, state.global.demosaicQual);
@@ -84,9 +83,9 @@ async function renderToJpeg(
       state.geometry,
       curve,
       null,
-      state.locals,
+      locals,
       state.retouch,
-      state.redEye,
+      redEye,
     );
     return await encodeImage(image, EXPORT_OPTIONS);
   } finally {

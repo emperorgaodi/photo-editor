@@ -91,9 +91,8 @@ export async function renderExport(
   prefs: ExportPrefs,
 ): Promise<Blob> {
   const edit = useEditStore.getState();
-  const { params, curve } = withoutSections(
-    edit.params,
-    edit.curve,
+  const { params, curve, locals, redEye } = withoutSections(
+    edit,
     useUiStore.getState().disabledSections,
   );
   const image = renderer.readImage(
@@ -101,9 +100,9 @@ export async function renderExport(
     edit.geometry,
     curve,
     useLutStore.getState().cube,
-    edit.locals,
+    locals,
     edit.retouch,
-    edit.redEye,
+    redEye,
   );
   const { watermarkText, watermarkOpacity = 0.5, watermarkPosition = 'bottomRight' } = prefs;
   return encodeImage(prefs.longEdge ? resizeImageData(image, prefs.longEdge) : image, {

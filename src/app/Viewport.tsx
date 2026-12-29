@@ -119,9 +119,8 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
       const state = useViewStore.getState();
       const editState = useEditStore.getState();
       const before = state.isShowingBefore;
-      const { params, curve } = withoutSections(
-        editState.params,
-        editState.curve,
+      const { params, curve, locals, redEye } = withoutSections(
+        editState,
         useUiStore.getState().disabledSections,
       );
       renderer.render(state.view, background, {
@@ -130,9 +129,9 @@ export function Viewport({ onRendererChange, onFillAt }: ViewportProps) {
         edits: before ? undefined : params,
         curve: before ? undefined : curve,
         lut: before ? undefined : useLutStore.getState().cube,
-        locals: before ? [] : editState.locals,
+        locals: before ? [] : locals,
         retouch: before ? [] : editState.retouch,
-        redEye: before ? [] : editState.redEye,
+        redEye: before ? [] : redEye,
         geometry: editState.geometry,
         split: state.isSplitting ? state.splitX : undefined,
         // Render the half-res proxy while a slider is being dragged so scrubbing

@@ -128,9 +128,8 @@ function toSettings(p: PrintPrefs): PrintSettings {
 function readSource(renderer: ExportRenderer) {
   try {
     const s = useEditStore.getState();
-    const { params, curve } = withoutSections(
-      s.params,
-      s.curve,
+    const { params, curve, locals, redEye } = withoutSections(
+      s,
       useUiStore.getState().disabledSections,
     );
     const image = renderer.readImage(
@@ -138,9 +137,9 @@ function readSource(renderer: ExportRenderer) {
       s.geometry,
       curve,
       useLutStore.getState().cube,
-      s.locals,
+      locals,
       s.retouch,
-      s.redEye,
+      redEye,
     );
     const full = imageDataToCanvas(image);
     const scale = Math.min(1, PREVIEW_SOURCE_SIDE / Math.max(full.width, full.height));
