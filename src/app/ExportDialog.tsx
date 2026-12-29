@@ -1,10 +1,15 @@
 /**
  * Export dialog — Lightroom-style two-column layout.
  * Left: preset sidebar. Right: collapsible setting sections.
- * All export logic is unchanged; only the UI shell is restructured.
  */
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/ExportDialog.module.css';
+import {
+  chooseExportName,
+  openExportFolder,
+  writeExport,
+  type ExistingFiles,
+} from '@/app/exportFiles';
 import { getCurrentPhotoId } from '@/app/editPersistence';
 import type { Renderer } from '@/engine/renderer';
 import { withoutSections } from '@/edits/sections';
@@ -14,7 +19,6 @@ import { useUiStore } from '@/store/uiStore';
 import { useViewStore } from '@/store/viewStore';
 import {
   DEFAULT_EXPORT_OPTIONS,
-  downloadBlob,
   encodeImage,
   exportFileName,
   resizeImageData,
@@ -27,23 +31,6 @@ import { isDirectoryPickerSupported } from '@/library/importFolder';
 // ponytail: remembered for the session only; persist the handle in IndexedDB if users want it across restarts.
 let chosenFolder: FileSystemDirectoryHandle | null = null;
 
-/** Writes into `folder` (optionally a subfolder), or falls back to a browser download. */
-async function saveFile(
-  blob: Blob,
-  name: string,
-  folder: FileSystemDirectoryHandle | null,
-  subfolder: string | null,
-): Promise<void> {
-  if (!folder) {
-    downloadBlob(blob, name);
-    return;
-  }
-  const dir = subfolder ? await folder.getDirectoryHandle(subfolder, { create: true }) : folder;
-  const writable = await (await dir.getFileHandle(name, { create: true })).createWritable();
-  await writable.write(blob);
-  await writable.close();
-}
-
 export type ExportRenderer = Pick<Renderer, 'readImage' | 'imageSize' | 'capabilities'>;
 
 export interface ExportDialogProps {
@@ -54,6 +41,7 @@ export interface ExportDialogProps {
 
 const TITLE_ID = 'export-dialog-title';
 const PREFS_KEY = 'lumina_export_prefs';
+const PRESETS_KEY = 'lumina_export_presets';
 const MIN_QUALITY = 0.5;
 
 export interface ExportPrefs {
@@ -66,6 +54,33 @@ export interface ExportPrefs {
   watermarkText?: string;
   watermarkOpacity?: number;
   watermarkPosition?: 'bottomRight' | 'bottomLeft' | 'topRight' | 'topLeft' | 'center';
+  extensions?: 'lowercase' | 'uppercase';
+  existingFiles?: ExistingFiles;
+}
+
+/** A named copy of everything in the dialog except the folder, which is picked per session. */
+interface ExportPreset extends ExportPrefs {
+  name: string;
+  subfolder: string;
+  useSubfolder: boolean;
+  exportXmp: boolean;
+}
+
+function loadExportPresets(): ExportPreset[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? '[]');
+    return Array.isArray(parsed) ? (parsed as ExportPreset[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The file name `prefs` gives a photo. */
+export function exportNameFor(sourceName: string, prefs: ExportPrefs): string {
+  const name = exportFileName(sourceName, prefs.format, prefs.filenameTemplate || undefined);
+  if (prefs.extensions !== 'uppercase') return name;
+  const dot = name.lastIndexOf('.');
+  return name.slice(0, dot) + name.slice(dot).toUpperCase();
 }
 
 export function loadExportPrefs(): ExportPrefs | null {
@@ -150,9 +165,15 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(chosenFolder);
   const [subfolder, setSubfolder] = useState('edited');
   const [useSubfolder, setUseSubfolder] = useState(true);
-  const [existingFiles, setExistingFiles] = useState('ask');
-  const [renameFiles, setRenameFiles] = useState(false);
-  const [extensions, setExtensions] = useState<'lowercase' | 'uppercase'>('lowercase');
+  const [existingFiles, setExistingFiles] = useState<ExistingFiles>(
+    savedPrefs?.existingFiles ?? 'ask',
+  );
+  const [renameFiles, setRenameFiles] = useState(!!savedPrefs?.filenameTemplate);
+  const [extensions, setExtensions] = useState<'lowercase' | 'uppercase'>(
+    savedPrefs?.extensions ?? 'lowercase',
+  );
+  const [presets, setPresets] = useState(loadExportPresets);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [watermarkText, setWatermarkText] = useState<string>(savedPrefs?.watermarkText ?? '');
   const [watermarkOpacity, setWatermarkOpacity] = useState<number>(
     savedPrefs?.watermarkOpacity ?? 0.5,
@@ -177,39 +198,96 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     return () => previouslyFocused?.focus?.();
   }, []);
 
+  const prefs: ExportPrefs = {
+    format,
+    quality,
+    colorSpace,
+    longEdge: isLongEdgeLimited ? longEdge : null,
+    outputSharpening,
+    filenameTemplate: renameFiles ? filenameTemplate : '',
+    watermarkText,
+    watermarkOpacity,
+    watermarkPosition,
+    extensions,
+    existingFiles,
+  };
+
+  function storePresets(next: ExportPreset[]): void {
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      setError('The preset could not be saved.');
+      return;
+    }
+    setPresets(next);
+  }
+
+  function addPreset(): void {
+    const name = window.prompt('Preset name')?.trim();
+    if (!name) return;
+    const preset = { ...prefs, name, subfolder, useSubfolder, exportXmp };
+    storePresets([...presets.filter((p) => p.name !== name), preset]);
+    setSelectedPreset(name);
+  }
+
+  function removePreset(): void {
+    storePresets(presets.filter((p) => p.name !== selectedPreset));
+    setSelectedPreset(null);
+  }
+
+  function applyPreset(preset: ExportPreset): void {
+    setSelectedPreset(preset.name);
+    setFormat(preset.format);
+    setQuality(preset.quality);
+    setColorSpace(preset.colorSpace);
+    setIsLongEdgeLimited(preset.longEdge !== null);
+    if (preset.longEdge !== null) setLongEdge(Math.min(preset.longEdge, imageLongEdge));
+    setOutputSharpening(preset.outputSharpening ?? 0);
+    setRenameFiles(!!preset.filenameTemplate);
+    setFilenameTemplate(preset.filenameTemplate ?? '');
+    setWatermarkText(preset.watermarkText ?? '');
+    setWatermarkOpacity(preset.watermarkOpacity ?? 0.5);
+    setWatermarkPosition(preset.watermarkPosition ?? 'bottomRight');
+    setExtensions(preset.extensions ?? 'lowercase');
+    setExistingFiles(preset.existingFiles ?? 'ask');
+    setSubfolder(preset.subfolder);
+    setUseSubfolder(preset.useSubfolder);
+    setExportXmp(preset.exportXmp);
+  }
+
   async function handleExport(): Promise<void> {
     setIsExporting(true);
     setError(null);
     try {
-      const prefs: ExportPrefs = {
-        format,
-        quality,
-        colorSpace,
-        longEdge: isLongEdgeLimited ? longEdge : null,
-        outputSharpening,
-        filenameTemplate,
-        watermarkText,
-        watermarkOpacity,
-        watermarkPosition,
-      };
+      const writesSidecar = exportXmp && !!fileName;
+      const sub = useSubfolder ? subfolder.trim() || null : null;
+      const dir = await openExportFolder(folder, sub);
+      const outName = await chooseExportName(
+        dir,
+        exportNameFor(fileName ?? 'photo', prefs),
+        existingFiles,
+        (taken) => window.confirm(`"${taken}" already exists. Replace it?`),
+        (name) => (writesSidecar ? [name, sidecarFileName(name)] : [name]),
+      );
+      if (outName === null) {
+        // Declined: stay open so another name or folder can be chosen.
+        if (existingFiles === 'skip') onClose();
+        return;
+      }
       const blob = await renderExport(renderer, prefs);
       saveExportPrefs(prefs);
-      const outName = exportFileName(fileName ?? 'photo', format, filenameTemplate || undefined);
-      const sub = folder && useSubfolder && subfolder.trim() ? subfolder.trim() : null;
-      await saveFile(blob, outName, folder, sub);
-      if (exportXmp && fileName) {
+      await writeExport(dir, { name: outName, blob });
+      if (writesSidecar) {
         const photos = useLibraryStore.getState().photos;
         const photo = photos.find((p) => p.id === getCurrentPhotoId());
         const xml = serializeXmp(
           { rating: photo?.rating, flag: photo?.flag, label: photo?.label },
           fileName,
         );
-        await saveFile(
-          new Blob([xml], { type: 'application/rdf+xml' }),
-          sidecarFileName(outName),
-          folder,
-          sub,
-        );
+        await writeExport(dir, {
+          name: sidecarFileName(outName),
+          blob: new Blob([xml], { type: 'application/rdf+xml' }),
+        });
       }
       onClose();
     } catch (caught) {
@@ -232,7 +310,7 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
     });
   }
 
-  const exampleName = exportFileName(fileName ?? 'IMG09321', format, filenameTemplate || undefined);
+  const exampleName = exportNameFor(fileName ?? 'IMG09321', prefs);
 
   return (
     <div className={styles.backdrop} onClick={() => !isExporting && onClose()}>
@@ -257,14 +335,29 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
           <div className={styles.sidebar}>
             <div className={styles.sidebarLabel}>Preset:</div>
             <div className={styles.presetList}>
-              <div className={styles.presetGroup}>▶ Lightroom Presets</div>
-              <div className={styles.presetGroup}>▶ User Presets</div>
+              <div className={styles.presetGroup}>▼ User Presets</div>
+              {presets.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className={styles.presetItem}
+                  aria-pressed={preset.name === selectedPreset}
+                  onClick={() => applyPreset(preset)}
+                >
+                  {preset.name}
+                </button>
+              ))}
             </div>
             <div className={styles.sidebarActions}>
-              <button type="button" className={styles.sidebarBtn}>
+              <button type="button" className={styles.sidebarBtn} onClick={addPreset}>
                 Add
               </button>
-              <button type="button" className={styles.sidebarBtn}>
+              <button
+                type="button"
+                className={styles.sidebarBtn}
+                disabled={selectedPreset === null}
+                onClick={removePreset}
+              >
                 Remove
               </button>
             </div>
@@ -341,8 +434,10 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
                 <span className={styles.rowKey}>Existing Files:</span>
                 <select
                   className={styles.sel}
-                  value={existingFiles}
-                  onChange={(e) => setExistingFiles(e.target.value)}
+                  value={folder ? existingFiles : 'rename'}
+                  disabled={!folder}
+                  title={folder ? undefined : 'Downloads always get a unique name.'}
+                  onChange={(e) => setExistingFiles(e.target.value as ExistingFiles)}
                 >
                   <option value="ask">Ask what to do</option>
                   <option value="overwrite">Overwrite without warning</option>

@@ -77,6 +77,24 @@
   background: var(--c-surface-raised);
 }
 
+.presetItem {
+  display: block;
+  width: 100%;
+  padding: 5px 10px 5px 24px;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.presetItem:hover,
+.presetItem[aria-pressed='true'] {
+  background: var(--c-surface-raised);
+}
+
 .sidebarActions {
   flex: 0 0 auto;
   display: flex;
@@ -96,7 +114,12 @@
   cursor: pointer;
 }
 
-.sidebarBtn:hover {
+.sidebarBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sidebarBtn:hover:not(:disabled) {
   background: var(--c-surface);
   border-color: var(--c-accent);
 }

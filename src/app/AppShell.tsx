@@ -6,13 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '@/app/AppShell.module.css';
-import {
-  AiPanel,
-  BasicPanel,
-  DcpProfilePicker,
-  HslColorPanel,
-  TreatmentToggle,
-} from '@/app/BasicPanel';
+import { AiPanel, BasicPanel, HslColorPanel, TreatmentToggle } from '@/app/BasicPanel';
 import { BubbleSection } from '@/ui/BubbleSection';
 import { SnapshotsPanel } from '@/app/SnapshotsPanel';
 import { CropPanel } from '@/app/CropPanel';
@@ -33,7 +27,7 @@ import { RemoveAreaTooLargeError, fillRegion, removeObject } from '@/app/content
 import { makePatch } from '@/edits/patch';
 import { useJobStore } from '@/store/jobStore';
 import { CurveEditor } from '@/app/CurveEditor';
-import { ExportDialog, loadExportPrefs, renderExport } from '@/app/ExportDialog';
+import { ExportDialog, exportNameFor, loadExportPrefs, renderExport } from '@/app/ExportDialog';
 import { PrintView } from '@/app/PrintView';
 import { Filmstrip } from '@/app/Filmstrip';
 import { GeometryControls } from '@/app/GeometryControls';
@@ -66,7 +60,7 @@ import { useToolStore } from '@/store/toolStore';
 import { useVersionStore } from '@/store/versionStore';
 import { useViewStore } from '@/store/viewStore';
 import { createDecoder } from '@/io/decoder';
-import { DEFAULT_EXPORT_OPTIONS, downloadBlob, exportFileName } from '@/io/export';
+import { DEFAULT_EXPORT_OPTIONS, downloadBlob } from '@/io/export';
 import { usePhotoStore } from '@/store/photoStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { openStoredPhoto } from '@/app/editPersistence';
@@ -294,8 +288,7 @@ export function AppShell() {
     const { fileName: name, failLoading } = usePhotoStore.getState();
     try {
       const blob = await renderExport(renderer, prefs);
-      const template = prefs.filenameTemplate || undefined;
-      downloadBlob(blob, exportFileName(name ?? 'photo', prefs.format, template));
+      downloadBlob(blob, exportNameFor(name ?? 'photo', prefs));
     } catch (error) {
       failLoading(error instanceof Error ? error.message : 'The photo could not be exported.');
     }
@@ -914,7 +907,6 @@ export function AppShell() {
             </BubbleSection>
 
             <BubbleSection id="calibration" label="Calibration" defaultOpen={false}>
-              <DcpProfilePicker />
               <BasicPanel renderer={renderer} include={['calibration']} />
             </BubbleSection>
 

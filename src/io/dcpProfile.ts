@@ -1,5 +1,6 @@
 /**
- * DCP (DNG Camera Profile) parser — issue #65.
+ * DCP (DNG Camera Profile) parser — issue #65. Not offered in the UI yet: `decodeRaw` returns
+ * sRGB, and a ForwardMatrix is only right on camera-native colour (LibRaw `outputColor: 0`).
  *
  * DCP files are TIFF-encoded. We only need the ForwardMatrix tags to build
  * the camera-to-XYZ_D50 transform that feeds the existing cameraMatrix pass.
