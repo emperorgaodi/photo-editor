@@ -436,3 +436,34 @@
     min-height: 44px;
   }
 }
+
+/* Phones: presets above the settings, so the settings get the full width. */
+@media (max-width: 700px) {
+  .body {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    flex: 0 0 auto;
+    border-right: none;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .presetList {
+    flex: 0 1 auto;
+    max-height: 20vh;
+  }
+
+  .sections {
+    flex: 1 1 auto;
+  }
+
+  /* Fills its line, so the Extensions label wraps together with its menu. */
+  .exampleText {
+    flex: 1 0 calc(100% - 108px);
+  }
+
+  .footer {
+    flex-wrap: wrap;
+  }
+}

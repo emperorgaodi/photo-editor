@@ -23,5 +23,13 @@ test('Export can be scrolled to and its menu is not cut off', async ({ page }) =
   await exportButton.tap();
   await page.getByRole('button', { name: 'Export…', exact: true }).tap();
 
-  await expect(page.getByRole('dialog')).toBeInViewport();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeInViewport();
+  const cutOff = await dialog.evaluate((element) => {
+    const right = element.getBoundingClientRect().right;
+    return [...element.querySelectorAll('select, input, button')].filter(
+      (control) => control.getBoundingClientRect().right > right,
+    ).length;
+  });
+  expect(cutOff, 'controls past the edge of the Export window').toBe(0);
 });
