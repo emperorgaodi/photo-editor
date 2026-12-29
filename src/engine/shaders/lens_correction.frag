@@ -5,7 +5,7 @@ precision highp float;
 precision highp sampler2D;
 
 uniform sampler2D u_input;
-// Distortion: k1 coefficient. -100..100 mapped to ±0.5 (barrel=negative).
+// Distortion: positive straightens barrel (bulging) lines, like Lightroom. -100..100.
 uniform float u_distortion;
 // Vignetting correction: positive brightens corners. -100..100.
 uniform float u_lensVignette;
@@ -26,7 +26,7 @@ vec2 distort(vec2 uv, float k1) {
 }
 
 void main() {
-  float k1 = u_distortion * DISTORT_SCALE;
+  float k1 = -u_distortion * DISTORT_SCALE;
   float caR = u_caRed * CA_SCALE;
   float caB = u_caBlue * CA_SCALE;
 

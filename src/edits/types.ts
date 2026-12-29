@@ -122,8 +122,8 @@ export interface EditParams {
    */
   bwAmount: number;
   /**
-   * Lens distortion k1 coefficient. Negative = barrel (bulge), positive = pincushion.
-   * Range -100..100 mapped to ±0.5 in the shader.
+   * Lens distortion correction, signed like Lightroom's: positive straightens barrel (bulging)
+   * lines, negative straightens pincushion ones. -100..100.
    */
   lensDistortion: number;
   /** Lens vignetting correction: positive removes dark corners. -100..100. */

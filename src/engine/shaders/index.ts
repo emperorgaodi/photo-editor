@@ -4,6 +4,7 @@ import calibrationFrag from '@/engine/shaders/calibration.frag?raw';
 import cameraMatrixFrag from '@/engine/shaders/camera_matrix.frag?raw';
 import blurFrag from '@/engine/shaders/blur.frag?raw';
 import curveFrag from '@/engine/shaders/curve.frag?raw';
+import defringeFrag from '@/engine/shaders/defringe.frag?raw';
 import dehazeFrag from '@/engine/shaders/dehaze.frag?raw';
 import exposureContrastFrag from '@/engine/shaders/exposure_contrast.frag?raw';
 import fullscreenVert from '@/engine/shaders/fullscreen.vert?raw';
@@ -55,6 +56,7 @@ export const SHADERS = {
   toneHsFrag,
   localContrastFrag,
   minChannelFrag,
+  defringeFrag,
   dehazeFrag,
   sharpenFrag,
   noiseReductionFrag,

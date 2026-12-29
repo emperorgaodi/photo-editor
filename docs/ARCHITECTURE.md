@@ -315,7 +315,7 @@ A JPEG already carries a display tone curve, so applying AgX on top would tone-m
 
 ```ts
 interface EditState {
-  version: number; // schema version, currently 1
+  version: number; // schema version, currently 2
   global: EditParams;
   locals: LocalAdjustment[];
   retouch: RetouchSpot[];
@@ -331,7 +331,7 @@ type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 /** Keyed by the version being upgraded FROM. */
 const MIGRATIONS: Record<number, Migration> = {};
 
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 /**
  * Upgrades a stored state to CURRENT_VERSION.

@@ -176,6 +176,7 @@ function adjustmentSteps(
   toneHsStep: PassStep | null,
   presenceSteps: readonly PassStep[],
   detailSteps: readonly PassStep[],
+  defringeStep: PassStep | null,
 ): PassStep[] {
   if (!edits) return curveStep ? [curveStep] : [];
   const steps: PassStep[] = [];
@@ -219,6 +220,8 @@ function adjustmentSteps(
       },
     });
   }
+  // After the CA sliders, so it only has to remove the fringes they leave behind.
+  if (defringeStep) steps.push(defringeStep);
   // White balance + exposure + contrast merged (#52): one texture read/write instead of two.
   if (edits.temperature !== 0 || edits.tint !== 0 || edits.exposure !== 0 || edits.contrast !== 0) {
     steps.push({
@@ -469,6 +472,23 @@ function detailStepsFor(
   return steps;
 }
 
+/** The defringe step, or `null` when both sliders are zero. Works in photo pixels, like Detail. */
+function defringeStepFor(
+  passes: StandardPasses,
+  edits: EditParams | undefined,
+  output: Size,
+): PassStep | null {
+  if (!edits || (edits.defringePurpleAmount === 0 && edits.defringeGreenAmount === 0)) return null;
+  return {
+    pass: passes.defringe,
+    uniforms: {
+      u_texel: [1 / output.width, 1 / output.height],
+      u_purple: edits.defringePurpleAmount,
+      u_green: edits.defringeGreenAmount,
+    },
+  };
+}
+
 /** Band order matching the CENTER array in hsl.frag (red → magenta). */
 const HSL_BANDS = [
   'Red',
@@ -619,6 +639,7 @@ function linearStepsFor(
       toneHsStepFor(resources, edits, geometry, displayed, source),
       presenceStepsFor(resources, edits, geometry, displayed, source),
       detailStepsFor(passes, edits, displayed),
+      defringeStepFor(passes, edits, displayed),
     ),
     ...lut3dStepFor(resources, options.lut),
   ];

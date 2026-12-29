@@ -73,6 +73,8 @@ export interface StandardPasses {
   readonly maskRefine: Pass;
   /** Lens corrections: distortion, vignetting, CA. Reads `u_distortion`, `u_lensVignette`, `u_caRed`, `u_caBlue`. */
   readonly lensCorrection: Pass;
+  /** Removes purple/green colour along strong edges. Reads `u_texel`, `u_purple`, `u_green`. */
+  readonly defringe: Pass;
   /** White balance + exposure + contrast merged into one pass (#52). Reads `u_temperature`, `u_tint`, `u_exposure`, `u_contrast`. */
   readonly wbExposureContrast: Pass;
   /** White balance in linear light. Reads `u_temperature`, `u_tint`. */
@@ -130,6 +132,7 @@ const PASS_SOURCES: Record<Exclude<keyof StandardPasses, 'dispose'>, readonly [s
   maskCombine: ['mask-combine', SHADERS.maskCombineFrag],
   maskRefine: ['mask-refine', SHADERS.maskRefineFrag],
   lensCorrection: ['lens-correction', SHADERS.lensCorrectionFrag],
+  defringe: ['defringe', SHADERS.defringeFrag],
   wbExposureContrast: ['wb-exposure-contrast', SHADERS.wbExposureContrastFrag],
   whiteBalance: ['white-balance', SHADERS.whiteBalanceFrag],
   whitesBlacks: ['whites-blacks', SHADERS.whitesBlacksFrag],

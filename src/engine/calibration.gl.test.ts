@@ -776,28 +776,52 @@ describe('lens corrections on a straight line and a high-contrast edge', () => {
     return sum / weight;
   };
 
-  // KNOWN ISSUE: the sign is the reverse of Lightroom's. Here + sampling farther from centre
-  // *adds* barrel bulge (line bows outward ~5px at +50); Lightroom's + corrects barrel. Flipping
-  // it changes how already-saved edits look, so it awaits a decision. Remove `.fails` once flipped.
-  test.fails(
-    'distortion: + straightens a barrel-bent line like Lightroom (drag right corrects barrel)',
-    async () => {
-      // A vertical line left of centre. Barrel distortion bows it outward in the middle;
-      // correcting it (Lightroom: + ) pulls the middle toward the centre.
-      const read = await createRendererFor(
-        await bitmapOf(400, 400, (x) => (x === 80 || x === 81 ? [255, 255, 255] : [0, 0, 0])),
+  test('distortion: + straightens a barrel-bent line like Lightroom (drag right corrects barrel)', async () => {
+    // A vertical line left of centre. Barrel distortion bows it outward in the middle;
+    // correcting it (Lightroom: + ) pulls the middle toward the centre.
+    const read = await createRendererFor(
+      await bitmapOf(400, 400, (x) => (x === 80 || x === 81 ? [255, 255, 255] : [0, 0, 0])),
+    );
+    const bow = (img: ImageData) => lineX(img, 200) - lineX(img, 20); // middle minus top
+    const base = bow(read());
+    const plus = bow(read({ lensDistortion: 50 }));
+    const minus = bow(read({ lensDistortion: -50 }));
+    expect.soft(Math.abs(base), 'untouched line is straight').toBeLessThan(0.5);
+    expect.soft(Math.sign(plus), '+ and − bow opposite ways').toBe(-Math.sign(minus));
+    expect
+      .soft(plus, '+ pulls the middle of a left-side line toward the centre')
+      .toBeGreaterThan(1);
+  });
+
+  test('defringe removes purple or green along an edge, and leaves flat colour alone', async () => {
+    const PURPLE: Rgb8 = [120, 50, 160];
+    const GREEN: Rgb8 = [50, 140, 60];
+    /** White | 3px fringe | black, then a wide flat patch of the same colour. */
+    const target = (fringe: Rgb8) =>
+      bitmapOf(200, 40, (x) =>
+        x < 50 ? [255, 255, 255] : x < 53 ? fringe : x < 100 ? [0, 0, 0] : fringe,
       );
-      const bow = (img: ImageData) => lineX(img, 200) - lineX(img, 20); // middle minus top
-      const base = bow(read());
-      const plus = bow(read({ lensDistortion: 50 }));
-      const minus = bow(read({ lensDistortion: -50 }));
-      expect.soft(Math.abs(base), 'untouched line is straight').toBeLessThan(0.5);
-      expect.soft(Math.sign(plus), '+ and − bow opposite ways').toBe(-Math.sign(minus));
-      expect
-        .soft(plus, '+ pulls the middle of a left-side line toward the centre')
-        .toBeGreaterThan(1);
-    },
-  );
+    const chroma = (img: ImageData, x: number) => {
+      const i = (20 * img.width + x) * 4;
+      const rgb = [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!];
+      return Math.max(...rgb) - Math.min(...rgb);
+    };
+    const purple = await createRendererFor(await target(PURPLE));
+    const green = await createRendererFor(await target(GREEN));
+
+    const fixed = purple({ defringePurpleAmount: 100 });
+    expect.soft(chroma(purple(), 51), 'fringe before').toBeGreaterThan(100);
+    expect.soft(chroma(fixed, 51), 'purple fringe removed').toBeLessThan(15);
+    expect.soft(chroma(fixed, 150), 'flat purple kept').toBeGreaterThan(100);
+    const half = chroma(purple({ defringePurpleAmount: 50 }), 51);
+    expect.soft(half, 'half strength is in between').toBeGreaterThan(15);
+    expect.soft(half, 'half strength is in between').toBeLessThan(100);
+
+    expect.soft(chroma(green({ defringeGreenAmount: 100 }), 51), 'green removed').toBeLessThan(15);
+    expect
+      .soft(chroma(green({ defringePurpleAmount: 100 }), 51), 'purple slider leaves green')
+      .toBeGreaterThan(80);
+  });
 
   test('chromatic aberration shifts the red/blue edge radially, signed, and in proportion', async () => {
     const read = await createRendererFor(

@@ -31,7 +31,7 @@ import type { EditParams } from '@/edits/types';
 
 /** The persisted edit state for one photo. */
 export interface EditState {
-  /** Schema version, currently 1. Bump when a field is renamed, removed or changes meaning. */
+  /** Schema version, currently 2. Bump when a field is renamed, removed or changes meaning. */
   version: number;
   /** Global adjustments (the Basic panel and effects). */
   global: EditParams;
@@ -50,13 +50,22 @@ export interface EditState {
 }
 
 /** The version this build writes. */
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 /** A migration upgrades a stored state from one version to the next. */
 type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 
 /** Keyed by the version being upgraded FROM. Ascending, pure, never deleted. */
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // v2 turned Lens Distortion round to match Lightroom.
+  1: (state) => ({ ...state, global: flipLensDistortion(state.global) }),
+};
+
+/** Reverses a pre-v2 distortion value, so the photo it was saved with looks the same. */
+export function flipLensDistortion<T>(params: T): T {
+  if (!isRecord(params) || typeof params.lensDistortion !== 'number') return params;
+  return { ...params, lensDistortion: 0 - params.lensDistortion };
+}
 
 /** Thrown when stored edits cannot be loaded (newer build, or unrecoverable shape). */
 export class EditMigrationError extends Error {

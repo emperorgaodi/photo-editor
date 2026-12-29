@@ -43,6 +43,11 @@ describe('toEditState', () => {
     expect(migrated.retouch[1]?.kind).toBe('heal'); // unknown kind → heal
   });
 
+  it('reverses Lens Distortion saved before v2, so the photo looks the same', () => {
+    expect(migrate({ version: 1, global: { lensDistortion: 30 } }).global.lensDistortion).toBe(-30);
+    expect(migrate({ version: 2, global: { lensDistortion: 30 } }).global.lensDistortion).toBe(30);
+  });
+
   it('round-trips through JSON and back via migrate', () => {
     const params = { ...createDefaultEdits(false), contrast: 40, saturation: -20 };
     const geometry = { ...IDENTITY_GEOMETRY, rotate90: 1 as const, flipH: true };

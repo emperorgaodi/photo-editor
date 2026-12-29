@@ -5,19 +5,27 @@
  * work (idx20) lands.
  */
 import { create } from 'zustand';
+import { flipLensDistortion } from '@/edits/migrate';
 import { makeUserPreset, type Preset } from '@/edits/presets';
 import type { EditParams } from '@/edits/types';
 import { safeStorage } from '@/store/safeStorage';
 
-const STORAGE_KEY = 'photo-editor:presets';
+const STORAGE_KEY = 'photo-editor:presets:v2';
+/** Presets saved before Lens Distortion was turned round. Read until the next save, never changed. */
+const V1_STORAGE_KEY = 'photo-editor:presets';
 
 /** Reads saved user presets, tolerating missing or corrupt data. */
 function loadUserPresets(): Preset[] {
-  const raw = safeStorage.getItem(STORAGE_KEY);
+  const current = safeStorage.getItem(STORAGE_KEY);
+  const raw = current ?? safeStorage.getItem(V1_STORAGE_KEY);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as Preset[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    const presets = parsed as Preset[];
+    return current
+      ? presets
+      : presets.map((preset) => ({ ...preset, params: flipLensDistortion(preset.params) }));
   } catch {
     return [];
   }
