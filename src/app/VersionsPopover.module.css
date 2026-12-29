@@ -111,3 +111,12 @@
 .action.danger:hover {
   color: var(--c-danger);
 }
+
+/* See the phone top bar rules in AppShell.module.css. */
+@media (max-width: 700px) {
+  .popover {
+    position: fixed;
+    top: var(--header-h);
+    right: var(--s-2);
+  }
+}

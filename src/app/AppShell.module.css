@@ -1745,6 +1745,33 @@
   border: none;
 }
 
+/* The top bar is wider than a phone, so its rows scroll sideways. A scrolling row cuts off
+   anything that hangs below it, hence the fixed position for everything that drops down. */
+@media (max-width: 700px) {
+  .menuRow,
+  .toolRow {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolRow {
+    gap: var(--s-2);
+  }
+
+  .topbarLeft,
+  .topbarRight {
+    flex: 0 0 auto;
+  }
+
+  .topbar .exportDropdownMenu,
+  .topbar .jobsList {
+    position: fixed;
+    top: var(--header-h);
+    right: var(--s-2);
+    max-width: calc(100vw - 2 * var(--s-2));
+  }
+}
+
 /* Touch devices need 44px targets; --topbar-h grows to match (see theme.css). */
 @media (pointer: coarse) {
   .moduleButton {

@@ -134,3 +134,12 @@
   padding: 4px 0;
   z-index: 1001;
 }
+
+/* See the phone top bar rules in AppShell.module.css. */
+@media (max-width: 700px) {
+  .menuPanel {
+    position: fixed;
+    top: var(--menubar-h);
+    left: var(--s-2);
+  }
+}
