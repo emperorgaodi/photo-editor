@@ -687,9 +687,6 @@ export function ExportDialog({ renderer, fileName, onClose }: ExportDialogProps)
         )}
 
         <div className={styles.footer}>
-          <button type="button" className={styles.pluginBtn}>
-            Plug-in Manager…
-          </button>
           <div className={styles.footerRight}>
             <button
               type="button"
